@@ -1,0 +1,18 @@
+# Large or third-party material kept out of this repo
+/dataset/
+/chatgphish-dataset/
+/dataset_repo/
+/tools/
+/llm_judge_unzipped/
+/.commandcode/
+*.zip
+/strong_baselines.py
+# training outputs (checkpoints are large)
+/runs/
+/baselines_strong/out/
+__pycache__/
+*.pt
+*.safetensors
+*.bin
+.DS_Store
+.commandcode/
