@@ -1,0 +1,294 @@
+"""Build frozen-test tables, the decision, figures and the manifest (Section VIII).
+
+Run ``python -m fusion.report``; score files are read, never produced.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score, roc_curve
+
+from . import report_data, stats
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS, FIGURES = ROOT / "results", ROOT / "results" / "figures"
+ENCODERS = ("roberta_base_seed13", "modernbert_base_seed13", "deberta_v3_base_seed13")
+COMPARATORS = ("nb", "lr_all", "protectai", "judge_qwen")
+B, SEED = 2000, 13
+
+
+def _load(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def _json(path: Path, payload: Any) -> None:
+    _write(path, json.dumps(payload, indent=2))
+
+
+def _fmt(value: Any, digits: int = 4) -> str:
+    if isinstance(value, float):
+        return f"{value:.{digits}f}" if np.isfinite(value) else "n/a"
+    return "n/a" if value is None else str(value)
+
+
+def _table(header: tuple[str, ...], rows: list[list[Any]]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
+    lines.extend("| " + " | ".join(str(value) for value in row) + " |" for row in rows)
+    return "\n".join(lines)
+
+
+def _thresholds(meta: dict[str, Any] | None) -> dict[str, float]:
+    values = (meta or {}).get("thresholds") or {}
+
+    def pick(*keys: str) -> float:
+        for key in keys:
+            if values.get(key) is not None:
+                return float(values[key])
+        return 0.5
+
+    return {"thr_1pct": pick("fpr_1pct", "val_1pct_fpr"),
+            "thr_5pct": pick("fpr_5pct", "val_5pct_fpr"),
+            "thr_f1": pick("best_f1")}
+
+
+def _digest(path: Path) -> str | None:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def _git_head() -> str | None:
+    try:
+        done = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                              capture_output=True, text=True)
+    except OSError:
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def _main_table(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+                clusters: np.ndarray, labels: np.ndarray) -> dict[str, Any]:
+    payload: dict[str, Any] = {}
+    for name, meta in models.items():
+        if name not in frame:
+            continue
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        y, scores = labels[mask], values[mask]
+        thresholds = _thresholds(meta)
+        m = stats.metrics(y, scores, thresholds["thr_1pct"], thresholds["thr_5pct"],
+                          thresholds["thr_f1"])
+        ci = stats.cluster_ci(y, scores, clusters[mask], B=B, seed=SEED)
+        payload[name] = {"thresholds": thresholds, "metrics": m,
+                         "auroc_ci95": [ci["ci95_low"], ci["ci95_high"]],
+                         "n_attack_clusters": ci["n_attack_clusters"],
+                         "n_benign_clusters": ci["n_benign_clusters"], "n_rows": int(mask.sum())}
+    keys = ("auroc", "auprc", "pauroc_0_05", "tpr_at_oof_1pct", "fpr_at_oof_1pct",
+            "tpr_at_oof_5pct", "fpr_at_oof_5pct", "f1_at_oof_f1", "mcc_at_oof_f1",
+            "ece", "brier")
+    header = ("Model", "AUROC", "95% CI", "AUPRC", "pAUROC@5%", "TPR@1%", "FPR@1%",
+              "TPR@5%", "FPR@5%", "F1", "MCC", "ECE", "Brier", "thr_1%", "thr_5%",
+              "thr_F1", "attack cl.", "benign cl.")
+    rows = []
+    for name in sorted(payload, key=lambda n: payload[n]["metrics"]["auroc"], reverse=True):
+        cell, m = payload[name], payload[name]["metrics"]
+        rows.append([name, _fmt(m["auroc"]),
+                     f"[{_fmt(cell['auroc_ci95'][0])}, {_fmt(cell['auroc_ci95'][1])}]",
+                     *[_fmt(m[k]) for k in keys[1:]], _fmt(cell["thresholds"]["thr_1pct"]),
+                     _fmt(cell["thresholds"]["thr_5pct"]), _fmt(cell["thresholds"]["thr_f1"]),
+                     str(cell["n_attack_clusters"]), str(cell["n_benign_clusters"])])
+    n_attack = len(set(clusters[labels == 1].tolist()))
+    n_benign = len(set(clusters[labels == 0].tolist()))
+    note = (f"{len(labels)} unpaired rows; {n_attack} attack and {n_benign} benign clusters. "
+            "AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF.")
+    _write(RESULTS / "main_table.md", "\n\n".join(["# Main results", note, _table(header, rows)]))
+    _json(RESULTS / "main_table.json",
+          {"n_rows": len(labels), "n_attack_clusters": n_attack,
+           "n_benign_clusters": n_benign, "models": payload})
+    return payload
+
+
+def _decision(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+              clusters: np.ndarray, labels: np.ndarray) -> dict[str, Any]:
+    proposed = next((name for name in models if name.startswith("fusion")), None)
+    ranked = [(float(meta["val_auroc"]), name) for name, meta in models.items()
+              if name in ENCODERS and meta.get("val_auroc") is not None]
+    best = max(ranked)[1] if ranked else None
+    payload: dict[str, Any] = {"proposed": proposed, "best_encoder": None, "comparisons": {}}
+    if best is not None:
+        payload["best_encoder"] = {"name": best, "val_auroc": models[best]["val_auroc"]}
+    lines = ["# Statistical decision (frozen test set)"]
+    if proposed is None:
+        lines.append("No fusion column was available, so no decision test was run.")
+    else:
+        names = [n for n in (*COMPARATORS, best) if n and n in frame and n != proposed]
+        fusion = frame[proposed].to_numpy(dtype=float)
+        records: dict[str, dict[str, Any]] = {}
+        for name in dict.fromkeys(names):
+            scores = frame[name].to_numpy(dtype=float)
+            mask = np.isfinite(fusion) & np.isfinite(scores)
+            records[name] = stats.paired_bootstrap(labels[mask], fusion[mask], scores[mask],
+                                                   clusters[mask], B=B, seed=SEED)
+            records[name]["n_rows"] = int(mask.sum())
+        adjusted = stats.holm({name: float(item["p_value"]) for name, item in records.items()})
+        for name, item in records.items():
+            item["p_adjusted"] = adjusted[name]["p_adjusted"]
+            item["reject"] = adjusted[name]["reject"]
+            item["wording"] = ("superior" if item["delta"] > 0 else "inferior") \
+                if item["reject"] else "no significant difference"
+        payload["comparisons"] = records
+        encoder = "none" if best is None else \
+            f"{best} (val AUROC {_fmt(float(models[best]['val_auroc']))})"
+        lines.append(f"Proposed model: **{proposed}**. Best encoder on val AUROC: {encoder}. "
+                     f"Comparators: {', '.join(records) or 'none'}. Paired two-level cluster "
+                     f"bootstrap, B = {B}, seed {SEED}; Holm at alpha = {stats.ALPHA}.")
+        rows = [[name, _fmt(i["delta"]), f"[{_fmt(i['ci95_low'])}, {_fmt(i['ci95_high'])}]",
+                 _fmt(i["p_value"]), _fmt(i["p_adjusted"]), str(i["n_attack_clusters"]),
+                 str(i["n_benign_clusters"]), i["wording"]] for name, i in records.items()]
+        lines.append(_table(("Comparator", "Delta AUROC", "95% CI", "p (raw)", "p (Holm)",
+                             "attack cl.", "benign cl.", "Wording"), rows))
+    _write(RESULTS / "decision.md", "\n\n".join(lines))
+    _json(RESULTS / "decision.json", payload)
+    return payload
+
+
+def _ablations(root: Path) -> list[str]:
+    paths = sorted((root / "runs" / "phase2").glob("*/summary.json"))
+    rows = []
+    for path in paths:
+        doc = _load(path)
+        rows.append([doc.get("config") or path.parent.name, _fmt(doc.get("per_seed_mean_auroc")),
+                     _fmt(doc.get("per_seed_sd_auroc")), _fmt(doc.get("chosen_epoch"))])
+    _write(RESULTS / "ablations.md", "\n\n".join([
+        "# Ablations", "5x5 repeated grouped CV; descriptive only (Section VIII-D).",
+        _table(("Config", "mean AUROC", "SD", "Chosen epoch"), rows)]))
+    return [str(path) for path in paths]
+
+
+def _generalisation(root: Path) -> list[str]:
+    paths, rows, enc = [], [], []
+    for path in sorted((root / "runs" / "phase3").glob("*/*/results.json")):
+        doc = _load(path)
+        paths.append(str(path))
+        for condition, cell in sorted((doc.get("conditions") or {}).items()):
+            rows.append([doc.get("config") or path.parent.parent.name,
+                         doc.get("test") or path.parent.name, condition, _fmt(cell.get("auroc")),
+                         _fmt(cell.get("auprc")), _fmt(cell.get("n_attack")),
+                         _fmt(cell.get("n_benign"))])
+    for path in sorted((root / "runs" / "phase3" / "roberta").glob("*/report.json")):
+        doc = _load(path)
+        paths.append(str(path))
+        head = (doc.get("metrics") or {}).get("headline_unpaired") or {}
+        enc.append([doc.get("model") or "roberta", doc.get("test") or path.parent.name,
+                    doc.get("condition") or path.parent.name, _fmt(head.get("auroc"))])
+    lines = ["# Generalisation (Phase 3)"]
+    if rows:
+        lines += ["## Retrained conditions", _table(
+            ("Model", "Test", "Condition", "AUROC", "AUPRC", "attack", "benign"), rows)]
+    if enc:
+        lines += ["## Fine-tuned encoder reports",
+                  _table(("Model", "Test", "Condition", "AUROC"), enc)]
+    if not rows and not enc:
+        lines.append("No Phase 3 results were found.")
+    _write(RESULTS / "generalisation.md", "\n\n".join(lines))
+    return paths
+
+
+def _figures(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+             labels: np.ndarray, root: Path) -> list[str]:
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(7, 6))
+    for name in sorted(models):
+        if name not in frame:
+            continue
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        if np.unique(labels[mask]).size < 2:
+            continue
+        fpr, tpr, _ = roc_curve(labels[mask], values[mask])
+        ax.plot(fpr, tpr, linewidth=1.3,
+                label=f"{name} ({roc_auc_score(labels[mask], values[mask]):.3f})")
+    ax.plot([0, 1], [0, 1], "--", color="0.6", linewidth=1)
+    ax.set(xlabel="False positive rate", ylabel="True positive rate",
+           title="ROC on the unpaired test view")
+    ax.legend(loc="lower right", fontsize=7, frameon=False)
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "roc.png", dpi=200)
+    plt.close(fig)
+    choice_path = root / "runs" / "phase2" / "pooling_choice.json"
+    choice = _load(choice_path).get("choice") if choice_path.is_file() else None
+    ids = frame[["instance_id", "label"]].copy()
+    ids["instance_id"] = ids["instance_id"].astype(str)
+    paths, plotted = [], False
+    fig, ax = plt.subplots(figsize=(7, 5))
+    for config in dict.fromkeys(name for name in (choice, "lr_all") if name):
+        path = root / "runs" / "final" / str(config) / "obfuscation_scores.parquet"
+        if not path.is_file():
+            continue
+        paths.append(str(path))
+        scores = pd.read_parquet(path, columns=["instance_id", "rate", "score"])
+        scores["instance_id"] = scores["instance_id"].astype(str)
+        scores = scores.merge(ids, on="instance_id", how="inner")
+        rates = sorted(scores["rate"].unique())
+        aurocs = [roc_auc_score(scores.loc[scores["rate"] == r, "label"],
+                                scores.loc[scores["rate"] == r, "score"]) for r in rates]
+        ax.plot([float(r) for r in rates], aurocs, marker="o", label=str(config))
+        plotted = True
+    if plotted:
+        ax.legend(frameon=False)
+    else:
+        ax.text(0.5, 0.5, "no obfuscation scores found", ha="center", va="center",
+                transform=ax.transAxes)
+    ax.set(xlabel="Obfuscation rate", ylabel="AUROC",
+           title="Obfuscation sweep on the unpaired test view")
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "obfuscation.png", dpi=200)
+    plt.close(fig)
+    return paths + ([str(choice_path)] if choice_path.is_file() else [])
+
+
+def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
+    entries = {}
+    for raw in dict.fromkeys([*files, *extra]):
+        target = Path(raw) if Path(raw).is_absolute() else root / raw
+        try:
+            key = str(target.resolve().relative_to(root.resolve()))
+        except ValueError:
+            key = str(raw)
+        entries[key] = _digest(target)
+    _json(RESULTS / "RESULTS_MANIFEST.json", {
+        "git_head": _git_head(), "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "files": dict(sorted(entries.items()))})
+
+
+def main() -> None:
+    frame, models, files = report_data.load_unpaired_scores(ROOT)
+    clusters = stats.cluster_ids(frame)
+    labels = frame["label"].to_numpy(dtype=np.int64)
+    _main_table(frame, models, clusters, labels)
+    _decision(frame, models, clusters, labels)
+    summary_files = _ablations(ROOT)
+    generalisation_files = _generalisation(ROOT)
+    figure_files = _figures(frame, models, labels, ROOT)
+    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files])
+
+
+if __name__ == "__main__":
+    main()
