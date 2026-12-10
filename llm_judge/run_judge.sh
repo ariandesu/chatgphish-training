@@ -1,5 +1,7 @@
 #!/bin/bash
 J="$(cd "$(dirname "$0")" && pwd)"
+[ -f "$J/PROMPT.txt" ] || { echo "error: missing $J/PROMPT.txt" >&2; exit 1; }
+[ -d "$J/jobs" ] || { echo "error: missing jobs folder $J/jobs" >&2; exit 1; }
 JUDGE_CLI="${JUDGE_CLI:-cmdc}"
 JUDGE_MODEL="${JUDGE_MODEL:-gpt-6-luna}"
 O="$J/out_${JUDGE_MODEL}"

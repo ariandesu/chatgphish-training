@@ -390,6 +390,7 @@ def parse_args():
     parser.add_argument("--max-len", type=int, default=512)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--boot-seed", type=int, default=DEFAULT_SEED)  # fixed across runs so CIs use identical resamples
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--grad-checkpointing", action="store_true")
     args = parser.parse_args()
@@ -409,7 +410,7 @@ def main():
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
-    RNG = np.random.default_rng(args.seed)
+    RNG = np.random.default_rng(args.boot_seed)
 
     device = resolve_device(args.device)
     out_dir = args.out or Path("out") / f"{args.model}_seed{args.seed}"
@@ -517,6 +518,7 @@ def main():
             "grad_accum": args.grad_accum if args.model == "finetune" else None,
             "max_len": score_max_len,
             "seed": args.seed,
+            "boot_seed": args.boot_seed,
             "lr": args.lr if args.model == "finetune" else None,
             "bf16": device.type == "cuda",
             "grad_checkpointing": bool(args.grad_checkpointing and args.model == "finetune"),

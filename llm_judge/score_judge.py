@@ -13,6 +13,7 @@ import strong_baselines as S                               # thr_at_fpr, cell, b
 parser = argparse.ArgumentParser()
 parser.add_argument("--data-root", type=Path, default=None)
 parser.add_argument("--out-dir", type=Path, default=Path("out"))
+parser.add_argument("--model-name", default=os.environ.get("JUDGE_MODEL", "gpt-6-luna"))
 args = parser.parse_args()
 data_root = args.data_root or os.environ.get("CHATGPHISH_DATA_ROOT")
 if not data_root:
@@ -47,8 +48,10 @@ for name, mask in {"in_distribution": ~te_u.holdout_family, "heldout_F4_F7": te_
 att, ben = te_u[te_u.label == 1], te_u[te_u.label == 0]
 m["recall_by_family_at_val_5pct_unpaired"] = {f: round(float((su[g.index] > t5).mean()), 4) for f, g in att.groupby("family")}
 m["fpr_by_benign_kind_at_val_5pct_unpaired"] = {k: round(float((su[g.index] > t5).mean()), 4) for k, g in ben.groupby("benign_kind")}
-rep = {"model": "llm_judge", "model_name": "gpt-6-luna via Command Code CLI (blind, zero-shot, batches of 60, shuffled)",
-       "caveat": "gpt-6-luna also wrote about 37-43% of the dataset's paraphrases", "metrics": m}
+rep = {"model": f"llm_judge_{args.model_name}",
+       "model_name": f"{args.model_name} via Command Code CLI (blind, zero-shot, batches of 60, shuffled)",
+       "caveat": "gpt-6-luna also wrote about 37-43% of the dataset's paraphrases" if "luna" in args.model_name.lower() else None,
+       "metrics": m}
 json.dump(rep, open(out_dir / "report.json", "w"), indent=2)
 pd.DataFrame({"instance_id": list(va.instance_id) + list(te_u.instance_id), "split": ["val"] * len(va) + ["test_unpaired"] * len(te_u),
               "label": list(va.label) + list(te_u.label), "score": list(sv) + list(su)}).to_csv(out_dir / "scores.csv", index=False)
