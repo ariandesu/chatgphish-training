@@ -282,7 +282,7 @@ def train_finetune(train_df, val_df, tokenizer, device, args):
     return model, epoch_results
 
 
-def load_sets(data_root, limit):
+def load_sets(data_root, limit, train_query=None, test_query=None):
     sys.path.insert(0, str(data_root))
     from chatgphish_loader import load_setA, load_setB
 
@@ -318,6 +318,22 @@ def load_sets(data_root, limit):
     te = A[A.split == "test"].reset_index(drop=True)
     te_u["cluster"] = np.where(te_u.label == 1, "S:" + te_u.seed_id.astype(str), "R:" + te_u.benign_root_id.astype(str))
     te_u["hard"] = te_u.benign_kind.str.startswith("hard", na=False)
+
+    if train_query is not None:
+        tr = tr.query(train_query).reset_index(drop=True)
+        va = va.query(train_query).reset_index(drop=True)
+    if test_query is not None:
+        te = te.query(test_query).reset_index(drop=True)
+        te_u = te_u.query(test_query).reset_index(drop=True)
+
+    for name, frame, flag, query in (
+        ("train", tr, "--train-query", train_query),
+        ("validation", va, "--train-query", train_query),
+        ("test", te, "--test-query", test_query),
+        ("test_unpaired", te_u, "--test-query", test_query),
+    ):
+        if query is not None and frame.label.nunique() < 2:
+            raise ValueError(f"{flag} {query!r} left the {name} frame with only one label class")
 
     return tr, va, te, te_u, sb
 
@@ -390,6 +406,8 @@ def parse_args():
     parser.add_argument("--grad-accum", type=int, default=2)
     parser.add_argument("--max-len", type=int, default=512)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--train-query", default=None)
+    parser.add_argument("--test-query", default=None)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--boot-seed", type=int, default=DEFAULT_SEED)  # fixed across runs so CIs use identical resamples
     parser.add_argument("--lr", type=float, default=2e-5)
@@ -419,7 +437,12 @@ def main():
     out_dir = args.out or Path("out") / f"{args.model}_seed{args.seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    tr, va, te, te_u, sb = load_sets(args.data_root, args.limit)
+    tr, va, te, te_u, sb = load_sets(
+        args.data_root,
+        args.limit,
+        train_query=args.train_query,
+        test_query=args.test_query,
+    )
     sizes = {
         "train_rows": len(tr),
         "val_rows": len(va),
@@ -527,6 +550,8 @@ def main():
             "grad_checkpointing": bool(args.grad_checkpointing and args.model == "finetune"),
             "bootstrap_replicates": NBOOT,
             "limit": args.limit,
+            "train_query": args.train_query,
+            "test_query": args.test_query,
         },
         "sizes": sizes,
         "val_auroc_per_epoch": epoch_results,
