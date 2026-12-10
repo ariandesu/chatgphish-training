@@ -142,13 +142,13 @@ flowchart LR
         J1["GPT-6 Luna judge<br/>0.964 · in-family"]
         J2["DeepSeek V4 Pro judge<br/>out-of-family"]
     end
-    FT -->|"best on val"| ENC
     subgraph SPAN["ChatGPhish-Span (proposed)"]
         IN["Masked page text ≤512 tokens"] --> ENC["Encoder"]
         ENC --> H1["Sequence head<br/>= detector score"]
         ENC --> H2["Span head<br/>training only"]
         ENC --> H3["Twin-pair ranking loss<br/>training only"]
     end
+    FT -->|"best on val"| ENC
 ```
 
 Numbers are test AUROC under protocol v2 (unpaired view, 1,342 rows). The proposed model uses the dataset's structure **only during training**:
