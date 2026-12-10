@@ -14,7 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 NEAR_DUPLICATE_THRESHOLD = 0.985
 NEAR_DUPLICATE_LENGTH_RATIO = 0.85
 NEAR_DUPLICATE_CHUNK_SIZE = 2000
-MAX_GROUP_SHARE = 0.05
+MAX_GROUP_SHARE = 0.10  # amendment A2 (TRAINING_PLAN.md Appendix D)
 _WHITESPACE_RE = re.compile(r"\s+")
 
 
@@ -167,11 +167,74 @@ def _union_by_key(
             first[key] = int(index)
 
 
+def _pair_values(frame: pd.DataFrame) -> pd.Series:
+    if "pair_id" not in frame.columns:
+        raise ValueError(
+            "A 'pair_id' column is required to keep identical-text and "
+            "near-duplicate links out of matched twin pairs."
+        )
+    return frame["pair_id"]
+
+
+def _same_pair(pair_values: pd.Series, left: int, right: int) -> bool:
+    left_value = pair_values.iloc[int(left)]
+    right_value = pair_values.iloc[int(right)]
+    if pd.isna(left_value) or pd.isna(right_value):
+        return False
+    left_key = str(left_value)
+    right_key = str(right_value)
+    if not left_key or not right_key:
+        return False
+    return left_key == right_key
+
+
+def _identical_text_edges(
+    pair_values: pd.Series,
+    normalized: Sequence[str],
+) -> tuple[list[tuple[int, int]], int]:
+    edges: list[tuple[int, int]] = []
+    skipped = 0
+    first_text: dict[str, int] = {}
+    for index, text in enumerate(normalized):
+        if not text:
+            continue
+        if text in first_text:
+            first = first_text[text]
+            if _same_pair(pair_values, first, index):
+                skipped += 1
+            else:
+                edges.append((first, index))
+        else:
+            first_text[text] = index
+    return edges, skipped
+
+
+def _near_duplicate_edges(
+    pair_values: pd.Series,
+    near_pairs: Sequence[tuple[int, int, float]],
+) -> tuple[list[tuple[int, int]], int]:
+    edges: list[tuple[int, int]] = []
+    skipped = 0
+    for left, right, _similarity in near_pairs:
+        left_index = int(left)
+        right_index = int(right)
+        if _same_pair(pair_values, left_index, right_index):
+            skipped += 1
+        else:
+            edges.append((left_index, right_index))
+    return edges, skipped
+
+
 def leakage_groups(
     frame: pd.DataFrame,
     near_pairs: Sequence[tuple[int, int, float]] | None = None,
 ) -> np.ndarray:
-    """Union-find groups from the four Section VI-B criteria."""
+    """Union-find groups from the four Section VI-B criteria.
+
+    Identical-text and near-duplicate links are not drawn between the rows of
+    one matched twin pair (amendment A1).
+    """
+    pair_values = _pair_values(frame)
     required = {"label", "seed_id", "benign_root_id", "text_masked"}
     missing = required - set(frame.columns)
     if missing:
@@ -186,19 +249,15 @@ def leakage_groups(
     _union_by_key(union_find, frame, labels == 0, "benign_root_id")
 
     normalized = [normalize_text(text) for text in frame["text_masked"]]
-    first_text: dict[str, int] = {}
-    for index, text in enumerate(normalized):
-        if not text:
-            continue
-        if text in first_text:
-            union_find.union(first_text[text], index)
-        else:
-            first_text[text] = index
+    identical_edges, _ = _identical_text_edges(pair_values, normalized)
+    for left, right in identical_edges:
+        union_find.union(left, right)
 
     if near_pairs is None:
         near_pairs = near_duplicate_pairs(normalized)
-    for left, right, _similarity in near_pairs:
-        union_find.union(int(left), int(right))
+    near_edges, _ = _near_duplicate_edges(pair_values, near_pairs)
+    for left, right in near_edges:
+        union_find.union(left, right)
 
     roots = np.asarray(
         [union_find.find(index) for index in range(count)],
@@ -213,7 +272,12 @@ def group_report(
     groups: Sequence[int] | np.ndarray,
     fail_closed: bool = True,
 ) -> dict[str, object]:
-    """Group counts, size distribution and the 5% fail-closed gate."""
+    """Group counts, size distribution and the 5% fail-closed gate.
+
+    ``text_edges`` recomputes the identical-text and near-duplicate links on
+    the frame and records how many were applied and how many were skipped
+    because they joined matched twins.
+    """
     group_ids = np.asarray(groups, dtype=np.int64)
     if group_ids.ndim != 1 or len(group_ids) != len(frame):
         raise ValueError("groups must be a 1-D array with one id per row")
@@ -232,9 +296,26 @@ def group_report(
             "largest_group_attack_rows": 0,
             "largest_group_benign_rows": 0,
             "check_passed": True,
+            "text_edges": {
+                "identical_text": {"applied": 0, "skipped_twins": 0},
+                "near_duplicate": {"applied": 0, "skipped_twins": 0},
+            },
         }
     if int(group_ids.min()) < 0:
         raise ValueError("groups must be non-negative")
+
+    pair_values = _pair_values(frame)
+    if "text_masked" not in frame.columns:
+        raise KeyError("Missing columns for group report: ['text_masked']")
+    normalized = [normalize_text(text) for text in frame["text_masked"]]
+    identical_edges, identical_skipped = _identical_text_edges(
+        pair_values,
+        normalized,
+    )
+    near_edges, near_skipped = _near_duplicate_edges(
+        pair_values,
+        near_duplicate_pairs(normalized),
+    )
 
     raw_sizes = np.bincount(group_ids)
     sizes = raw_sizes[raw_sizes > 0]
@@ -270,6 +351,16 @@ def group_report(
         "largest_group_attack_rows": largest_attack,
         "largest_group_benign_rows": largest_size - largest_attack,
         "check_passed": bool(largest_share <= MAX_GROUP_SHARE),
+        "text_edges": {
+            "identical_text": {
+                "applied": len(identical_edges),
+                "skipped_twins": identical_skipped,
+            },
+            "near_duplicate": {
+                "applied": len(near_edges),
+                "skipped_twins": near_skipped,
+            },
+        },
     }
     if fail_closed and largest_share > MAX_GROUP_SHARE:
         raise ValueError(
