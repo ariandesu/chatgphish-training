@@ -228,12 +228,12 @@ NVIDIA Nemotron is excluded as a judge because it wrote about half of the paraph
 \mathcal{L}_{\text{pair}} = \frac{1}{|P_B|}\sum_{(x^{a},x^{b})\in P_B}\max\!\Big(0,\; m - \big(z(x^{a}) - z(x^{b})\big)\Big) \qquad (4)
 ```
 
-Here $B$ is the batch, $T_x$ the non-padding tokens of $x$, $P_B$ the complete twin pairs in $B$, and $m=1.0$ the margin. The weights are chosen on validation AUROC from $\lambda_{\text{span}},\lambda_{\text{pair}}\in\{0.25, 0.5, 1.0\}$. Twins left without a partner after `strict` filtering are batched normally and contribute only to (2) and (3).
+Here $B$ is the batch, $T_x$ the non-padding tokens of $x$, $P_B$ the complete twin pairs in $B$, and $m=1.0$ the margin. The weights are chosen on validation AUROC from $\lambda_{\text{span}},\lambda_{\text{pair}}\in\lbrace 0.25, 0.5, 1.0 \rbrace$. Twins left without a partner after `strict` filtering are batched normally and contribute only to (2) and (3).
 
 **Inference.** The headline score is $s(x)=p(x)$. The variant
 
 ```math
-s'(x)=\max\Big(p(x),\ \tfrac{1}{k}\textstyle\sum_{t\in\text{top-}k}q_t(x)\Big),\quad k\in\{5,10\}, \qquad (5)
+s'(x)=\max\Big(p(x),\ \tfrac{1}{k}\textstyle\sum_{t\in\text{top-}k}q_t(x)\Big),\quad k\in\lbrace 5,10 \rbrace, \qquad (5)
 ```
 
 is adopted only if it improves validation AUROC. At test time the model sees only `text_masked`, one row at a time.
@@ -261,7 +261,7 @@ is adopted only if it improves validation AUROC. At test time the model sees onl
 | Precision | bf16 autocast; loss and softmax in fp32 |
 | Memory fallback | gradient checkpointing, or batch 4 × accumulation 4 |
 | Seeds | training 13, 42, 2026; bootstrap seed fixed at 13 |
-| Span loss weights | $\lambda_{\text{span}}, \lambda_{\text{pair}} \in \{0.25, 0.5, 1.0\}$, margin $m = 1.0$ |
+| Span loss weights | $\lambda_{\text{span}}, \lambda_{\text{pair}} \in \lbrace 0.25, 0.5, 1.0 \rbrace$, margin $m = 1.0$ |
 
 </div>
 
@@ -335,7 +335,7 @@ The full model is trained with three seeds and reported as mean ± standard devi
 - **Whole pages (Set B).**
   - Score 250-word windows with stride 125 and take the page maximum.
   - Score two views: visible text, and all text extracted from HTML, which is needed for B2.
-  - Report false alarms on the 59 clean B4 pages with a Wilson CI [9], TPR on B1/B2/B3, and precision at base rates $r\in\{100, 1000, 10000\}$:
+  - Report false alarms on the 59 clean B4 pages with a Wilson CI [9], TPR on B1/B2/B3, and precision at base rates $r\in\lbrace 100, 1000, 10000 \rbrace$:
 
 ```math
 \text{Precision}_r = \frac{\text{TPR}}{\text{TPR} + \text{FPR}\cdot(r-1)} \qquad (6)
