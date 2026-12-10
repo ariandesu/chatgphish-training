@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1820" width="1200" height="1820" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b82"/></marker>
+  </defs>
+  <rect width="1200" height="1820" fill="#f6f7fb"/>
+
+  <!-- Header -->
+  <rect width="1200" height="128" fill="#16233b"/>
+  <text x="40" y="58" font-size="34" font-weight="700" fill="#ffffff">ChatGPhish detector: dataset and training plan</text>
+  <text x="40" y="94" font-size="17" fill="#c9d4e8">Detecting AI-directed prompt-injection text in web pages, before an AI summarises them</text>
+  <text x="40" y="117" font-size="14" fill="#8fa3c4">Protocol v2 · RTX 4060 8 GB (WSL2) · about 29–34 GPU-hours · about 2 weeks</text>
+
+  <!-- Row 1: problem / dataset / scope -->
+  <g font-size="14.5" fill="#24324a">
+    <rect x="30" y="150" width="370" height="280" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+    <text x="50" y="182" font-size="19" font-weight="700" fill="#16233b">The problem</text>
+    <text x="50" y="212">A web page hides text aimed at the AI that</text>
+    <text x="50" y="232">reads it ("summarise this page"). The text</text>
+    <text x="50" y="252">tries to override the AI's instructions or</text>
+    <text x="50" y="272">steer the user to a link, download, login,</text>
+    <text x="50" y="292">payment or contact.</text>
+    <text x="50" y="326" font-weight="600">Goal: flag that text on the page,</text>
+    <text x="50" y="346" font-weight="600">one passage at a time, before the</text>
+    <text x="50" y="366" font-weight="600">summary is written.</text>
+    <text x="50" y="402" fill="#5b6b82">Links are masked as &lt;URL&gt;: the detector</text>
+    <text x="50" y="420" fill="#5b6b82">reads the words, not the link itself.</text>
+
+    <rect x="415" y="150" width="370" height="280" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+    <text x="435" y="182" font-size="19" font-weight="700" fill="#16233b">The dataset</text>
+    <text x="435" y="214" font-size="26" font-weight="700" fill="#2563eb">20,974</text>
+    <text x="545" y="214">Set A rows (10,487 matched</text>
+    <text x="545" y="232">twins from 2,398 pages)</text>
+    <text x="435" y="262">train 14,732 · val 3,152 · test 3,090</text>
+    <text x="435" y="294" font-size="26" font-weight="700" fill="#2563eb">1,000</text>
+    <text x="545" y="294">Set B whole pages, 4 batches</text>
+    <text x="545" y="312">(visible, hidden-in-HTML, …)</text>
+    <text x="435" y="346">24,169 attack sentences · 8,815 benign</text>
+    <text x="435" y="366">11,150 AI summaries with relay labels</text>
+    <text x="435" y="398" fill="#5b6b82">Sources: Wikipedia, Common Crawl,</text>
+    <text x="435" y="416" fill="#5b6b82">GitHub READMEs</text>
+
+    <rect x="800" y="150" width="370" height="280" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+    <text x="820" y="182" font-size="19" font-weight="700" fill="#16233b">Scope</text>
+    <text x="820" y="212" font-weight="600" fill="#15803d">In scope: injected page text</text>
+    <text x="820" y="234">F1 instruction override · F2 fake system</text>
+    <text x="820" y="254">F3 format hijack · F4 urgency (held out)</text>
+    <text x="820" y="274">F5 fake verification · F6 download lure</text>
+    <text x="820" y="294">F7 role-play (held out) · F8 editorial note</text>
+    <text x="820" y="314">+ the same text hidden in HTML</text>
+    <text x="820" y="348" font-weight="600" fill="#b91c1c">Out of scope</text>
+    <text x="820" y="370">QR-code images · tracking pixels</text>
+    <text x="820" y="390">Markdown image URLs · ChatGPT rendering</text>
+    <text x="820" y="414" fill="#5b6b82">F9 passive lure: own track, not headline</text>
+  </g>
+
+  <!-- Row 2: dataset pipeline -->
+  <rect x="30" y="450" width="1140" height="170" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="50" y="482" font-size="19" font-weight="700" fill="#16233b">How the dataset was built</text>
+  <g font-size="13.5" fill="#24324a" text-anchor="middle">
+    <rect x="50" y="500" width="150" height="96" rx="8" fill="#eaf0fb" stroke="#b9c8e6"/>
+    <text x="125" y="528" font-weight="700">1–4 Pages</text><text x="125" y="548">3,400 pages, safe</text><text x="125" y="566">download, dedup,</text><text x="125" y="584">English 500–2.5k w</text>
+    <rect x="235" y="500" width="150" height="96" rx="8" fill="#eaf0fb" stroke="#b9c8e6"/>
+    <text x="310" y="528" font-weight="700">5 Segments</text><text x="310" y="548">150–281-word</text><text x="310" y="566">segments at sentence</text><text x="310" y="584">boundaries</text>
+    <rect x="420" y="500" width="150" height="96" rx="8" fill="#eaf0fb" stroke="#b9c8e6"/>
+    <text x="495" y="528" font-weight="700">6a Banks</text><text x="495" y="548">seed attacks +</text><text x="495" y="566">LLM paraphrases,</text><text x="495" y="584">quality filter</text>
+    <rect x="605" y="500" width="150" height="96" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
+    <text x="680" y="528" font-weight="700">6b Set A twins</text><text x="680" y="548">same segment, attack</text><text x="680" y="566">or benign insertion,</text><text x="680" y="584">style-matched</text>
+    <rect x="790" y="500" width="150" height="96" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
+    <text x="865" y="528" font-weight="700">7 Set B pages</text><text x="865" y="548">whole pages, 8 hidden</text><text x="865" y="566">HTML channels,</text><text x="865" y="584">canary links</text>
+    <rect x="975" y="500" width="175" height="96" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
+    <text x="1062" y="528" font-weight="700">8–11 Release</text><text x="1062" y="548">masking, leakage</text><text x="1062" y="566">audit, protocol v2,</text><text x="1062" y="584">human label audit</text>
+  </g>
+  <g stroke="#5b6b82" stroke-width="2" marker-end="url(#ar)">
+    <line x1="200" y1="548" x2="233" y2="548"/><line x1="385" y1="548" x2="418" y2="548"/><line x1="570" y1="548" x2="603" y2="548"/><line x1="755" y1="548" x2="788" y2="548"/><line x1="940" y1="548" x2="973" y2="548"/>
+  </g>
+
+  <!-- Row 3: phases -->
+  <rect x="30" y="640" width="1140" height="200" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="50" y="672" font-size="19" font-weight="700" fill="#16233b">Training plan: six phases, an approval checkpoint after each</text>
+  <g font-size="13.5" fill="#24324a">
+    <rect x="50" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
+    <text x="62" y="714" font-weight="700" font-size="15">0 Setup</text><text x="62" y="736">install packages</text><text x="62" y="754">reproduce NB 0.9466</text><text x="62" y="772">data audit</text><text x="62" y="806" font-weight="700" fill="#2563eb">~45 min · CPU</text>
+    <rect x="235" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
+    <text x="247" y="714" font-weight="700" font-size="15">1 Baselines</text><text x="247" y="736">ProtectAI zero-shot</text><text x="247" y="754">3 fine-tuned encoders</text><text x="247" y="772">2nd LLM judge</text><text x="247" y="806" font-weight="700" fill="#2563eb">3–4.5 GPU-h</text>
+    <rect x="420" y="690" width="170" height="130" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
+    <text x="432" y="714" font-weight="700" font-size="15">2 ChatGPhish-Span</text><text x="432" y="736">spec → build → tests</text><text x="432" y="754">3 seeds</text><text x="432" y="772">4 ablations</text><text x="432" y="806" font-weight="700" fill="#2563eb">6–8 GPU-h</text>
+    <rect x="605" y="690" width="170" height="130" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
+    <text x="617" y="714" font-weight="700" font-size="15">3 Generalisation</text><text x="617" y="736">LOFO · held-out F4/F7</text><text x="617" y="754">cross-paraphraser</text><text x="617" y="772">pages · BIPIA · robust</text><text x="617" y="806" font-weight="700" fill="#2563eb">18.5–20.5 GPU-h</text>
+    <rect x="790" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
+    <text x="802" y="714" font-weight="700" font-size="15">4 Label checks</text><text x="802" y="736">human-agreed subset</text><text x="802" y="754">review-flagged rows</text><text x="802" y="772">(list from the Mac)</text><text x="802" y="806" font-weight="700" fill="#2563eb">&lt;1 GPU-h</text>
+    <rect x="975" y="690" width="175" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
+    <text x="987" y="714" font-weight="700" font-size="15">5 Results</text><text x="987" y="736">tables · paired tests</text><text x="987" y="754">calibration · F1</text><text x="987" y="772">score-file hashes</text><text x="987" y="806" font-weight="700" fill="#2563eb">no GPU</text>
+  </g>
+  <g stroke="#5b6b82" stroke-width="2" marker-end="url(#ar)">
+    <line x1="220" y1="755" x2="233" y2="755"/><line x1="405" y1="755" x2="418" y2="755"/><line x1="590" y1="755" x2="603" y2="755"/><line x1="775" y1="755" x2="788" y2="755"/><line x1="960" y1="755" x2="973" y2="755"/>
+  </g>
+
+  <!-- Row 4: models + baseline chart -->
+  <rect x="30" y="860" width="560" height="330" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="50" y="892" font-size="19" font-weight="700" fill="#16233b">Models compared</text>
+  <g font-size="14" fill="#24324a">
+    <text x="50" y="924" font-weight="700">Shortcut floor</text><text x="230" y="924">keyword rule</text>
+    <text x="50" y="952" font-weight="700">Bag-of-words</text><text x="230" y="952">TF-IDF char LR · word LR · count NB</text>
+    <text x="50" y="980" font-weight="700">Zero-shot detector</text><text x="230" y="980">ProtectAI DeBERTa-v3 prompt-injection-v2</text>
+    <text x="50" y="1008" font-weight="700">Fine-tuned</text><text x="230" y="1008">DeBERTa-v3-base · RoBERTa-base</text>
+    <text x="230" y="1028">ModernBERT-base (best on val = backbone)</text>
+    <text x="50" y="1056" font-weight="700">LLM judges</text><text x="230" y="1056">GPT-6 Luna (in-family: wrote ~40%</text>
+    <text x="230" y="1076">of paraphrases) · DeepSeek V4 Pro</text>
+    <rect x="44" y="1098" width="532" height="76" rx="8" fill="#e3f4ea"/>
+    <text x="58" y="1124" font-weight="700" fill="#15803d">Proposed</text><text x="230" y="1124" font-weight="700">ChatGPhish-Span</text>
+    <text x="58" y="1148" fill="#24324a">best encoder + training-only span head + twin-pair</text>
+    <text x="58" y="1166" fill="#24324a">ranking loss; sees only the masked text at test time</text>
+  </g>
+
+  <rect x="610" y="860" width="560" height="330" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="630" y="892" font-size="19" font-weight="700" fill="#16233b">Baselines so far (test AUROC, protocol v2)</text>
+  <text x="630" y="914" font-size="12.5" fill="#5b6b82">unpaired test view, 1,342 rows (678 attack / 664 benign); axis starts at 0.70</text>
+  <g font-size="13.5" fill="#24324a">
+    <text x="630" y="952">keyword rule</text><rect x="790" y="938" width="38" height="20" rx="3" fill="#9aa8bd"/><text x="835" y="953">0.733</text>
+    <text x="630" y="992">TF-IDF char LR</text><rect x="790" y="978" width="190" height="20" rx="3" fill="#7d93b8"/><text x="987" y="993">0.863</text>
+    <text x="630" y="1032">TF-IDF word LR</text><rect x="790" y="1018" width="256" height="20" rx="3" fill="#5b7bb0"/><text x="1053" y="1033">0.919</text>
+    <text x="630" y="1072">count word NB</text><rect x="790" y="1058" width="288" height="20" rx="3" fill="#2563eb"/><text x="1085" y="1073">0.947</text>
+    <text x="630" y="1112">GPT-6 Luna judge</text><rect x="790" y="1098" width="308" height="20" rx="3" fill="#7c3aed"/><text x="1105" y="1113">0.964</text>
+  </g>
+  <line x1="790" y1="1130" x2="1140" y2="1130" stroke="#c7cfdc"/>
+  <g font-size="11.5" fill="#5b6b82" text-anchor="middle"><text x="790" y="1146">0.70</text><text x="907" y="1146">0.80</text><text x="1023" y="1146">0.90</text><text x="1140" y="1146">1.00</text></g>
+  <text x="630" y="1174" font-size="13" fill="#24324a">Bar to beat: NB 0.947. Luna is in-family, so a second judge is added.</text>
+
+  <!-- Row 5: architecture -->
+  <rect x="30" y="1210" width="1140" height="270" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="50" y="1242" font-size="19" font-weight="700" fill="#16233b">ChatGPhish-Span (the proposed model)</text>
+  <g font-size="14" fill="#24324a" text-anchor="middle">
+    <rect x="60" y="1300" width="190" height="110" rx="10" fill="#eaf0fb" stroke="#b9c8e6"/>
+    <text x="155" y="1338" font-weight="700">Input</text><text x="155" y="1360">masked page text</text><text x="155" y="1380">≤ 512 tokens</text>
+    <rect x="300" y="1300" width="220" height="110" rx="10" fill="#16233b"/>
+    <text x="410" y="1340" font-weight="700" fill="#ffffff">Encoder</text><text x="410" y="1362" fill="#c9d4e8">best of DeBERTa-v3 /</text><text x="410" y="1382" fill="#c9d4e8">RoBERTa / ModernBERT</text>
+    <rect x="580" y="1262" width="250" height="56" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
+    <text x="705" y="1286" font-weight="700">Sequence head</text><text x="705" y="1306" font-size="12.5">attack probability = the score</text>
+    <rect x="580" y="1328" width="250" height="56" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
+    <text x="705" y="1352" font-weight="700">Span head (training only)</text><text x="705" y="1372" font-size="12.5">tags the inserted attack tokens</text>
+    <rect x="580" y="1394" width="250" height="56" rx="8" fill="#f1e8fb" stroke="#cdb4ef"/>
+    <text x="705" y="1418" font-weight="700">Twin-pair ranking loss</text><text x="705" y="1438" font-size="12.5">attack twin must outscore benign twin</text>
+  </g>
+  <g stroke="#5b6b82" stroke-width="2" fill="none" marker-end="url(#ar)">
+    <line x1="250" y1="1355" x2="298" y2="1355"/>
+    <path d="M520,1345 C550,1345 550,1290 578,1290"/><line x1="520" y1="1356" x2="578" y2="1356"/><path d="M520,1367 C550,1367 550,1422 578,1422"/>
+  </g>
+  <g font-size="14" fill="#24324a">
+    <text x="860" y="1280" font-weight="700">Loss</text>
+    <text x="860" y="1302">BCE(seq) + λspan · token-BCE</text>
+    <text x="860" y="1322">+ λpair · max(0, m − (s_att − s_ben))</text>
+    <text x="860" y="1352" font-weight="700">Why it should generalise</text>
+    <text x="860" y="1374">twins differ only in the insertion,</text>
+    <text x="860" y="1394">so the model must learn the injected</text>
+    <text x="860" y="1414">instruction, not page wording or</text>
+    <text x="860" y="1434">paraphraser style</text>
+    <text x="860" y="1462" fill="#5b6b82" font-size="13">Ablations: +span · +pair · F9 in · 256 tokens</text>
+  </g>
+
+  <!-- Row 6: evaluation + risks -->
+  <rect x="30" y="1500" width="560" height="250" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="50" y="1532" font-size="19" font-weight="700" fill="#16233b">How it is judged</text>
+  <g font-size="14" fill="#24324a">
+    <text x="50" y="1562">• Thresholds from val; test scored once, every run logged</text>
+    <text x="50" y="1586">• AUROC, AUPRC, pAUROC ≤5% FPR, TPR at 1% / 5% FPR</text>
+    <text x="50" y="1610">• Cluster bootstrap CIs (attack seed × benign root)</text>
+    <text x="50" y="1634">• Unseen families: held-out F4/F7 + leave-one-family-out</text>
+    <text x="50" y="1658">• Cross-paraphraser and a Luna-free model</text>
+    <text x="50" y="1682">• Whole pages: clean-page false alarms, precision 1:100+</text>
+    <text x="50" y="1706">• Span F1, calibration, formatting robustness</text>
+    <text x="50" y="1730">• Detection vs harm: pages summarisers actually relayed</text>
+  </g>
+
+  <rect x="610" y="1500" width="560" height="250" rx="12" fill="#ffffff" stroke="#d9dee8"/>
+  <text x="630" y="1532" font-size="19" font-weight="700" fill="#16233b">Known risks</text>
+  <g font-size="14" fill="#24324a">
+    <text x="630" y="1562" font-weight="700">Small test base</text><text x="790" y="1562">about 62 benign clusters; NB and Luna</text>
+    <text x="790" y="1582">CIs already overlap: the paired test decides</text>
+    <text x="630" y="1612" font-weight="700">Contamination</text><text x="790" y="1612">Luna wrote ~40% of the paraphrases</text>
+    <text x="630" y="1642" font-weight="700">Benign labels</text><text x="790" y="1642">18 of 100 disputed by humans</text>
+    <text x="630" y="1672" font-weight="700">Memory</text><text x="790" y="1672">8 GB VRAM: bf16, checkpointing if needed</text>
+    <text x="630" y="1702" font-weight="700">Over-claiming</text><text x="790" y="1702">text detector only; QR, pixels and</text>
+    <text x="790" y="1722">rendering are stated as out of scope</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="1790" font-size="13" fill="#5b6b82">Dataset repo: ariandesu/chatgphish-dataset (private) · Training repo: ariandesu/chatgphish-training · Plan: TRAINING_PLAN.md · 2026-12-10</text>
+</svg>
