@@ -25,6 +25,7 @@ DEFAULT_SEED = 13
 RNG = np.random.default_rng(DEFAULT_SEED)
 FINETUNE_BASE = os.environ.get("CHATGPHISH_FINETUNE_BASE", "microsoft/deberta-v3-base")  # Elephant edit: DeBERTa-v3 diverges (NaN) on Apple MPS
 INFERENCE_BATCH_SIZE = int(os.environ.get("CHATGPHISH_INFER_BATCH", 16))  # Elephant edit: 8 GB M2
+USE_BF16 = True
 
 
 def thr_at_fpr(y, s, fpr):
@@ -104,7 +105,7 @@ def clear_device_cache(device):
 
 
 def autocast_context(device):
-    if device.type == "cuda":
+    if device.type == "cuda" and USE_BF16:
         return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
     return contextlib.nullcontext()
 
@@ -393,6 +394,7 @@ def parse_args():
     parser.add_argument("--boot-seed", type=int, default=DEFAULT_SEED)  # fixed across runs so CIs use identical resamples
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--grad-checkpointing", action="store_true")
+    parser.add_argument("--no-bf16", action="store_true")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch < 1 or args.grad_accum < 1 or args.max_len < 2:
         parser.error("--epochs, --batch, --grad-accum, and --max-len must be positive")
@@ -402,8 +404,9 @@ def parse_args():
 
 
 def main():
-    global RNG
+    global RNG, USE_BF16
     args = parse_args()
+    USE_BF16 = not args.no_bf16
     started = time.time()
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -520,7 +523,7 @@ def main():
             "seed": args.seed,
             "boot_seed": args.boot_seed,
             "lr": args.lr if args.model == "finetune" else None,
-            "bf16": device.type == "cuda",
+            "bf16": device.type == "cuda" and not args.no_bf16,
             "grad_checkpointing": bool(args.grad_checkpointing and args.model == "finetune"),
             "bootstrap_replicates": NBOOT,
             "limit": args.limit,

@@ -580,7 +580,7 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 
 **A3 (2026-12-11, before any FusionNN training).**
 - **What happened.** In P4 (equation 2), a plain average of the top-$k$ sentence embeddings gives the suspicion scorer $a_i$ no gradient, because the top-$k$ selection is not differentiable, so the scorer could never learn.
-- **Amendment.** P4 uses a gated top-$k$, $e^{\text{top-}k}=\tfrac{1}{k}\sum_{i\in\text{top-}k(a)}\sigma(a_i)\,e_i$, so the selected sentences are weighted by their own scores. This also applies when $k=1$. Max pooling treats a row with no valid sentence as a zero vector.
+- **Amendment.** P4 uses a gated top-$k$, $e^{\text{top-}k}=\tfrac{1}{k}\sum_{i\in\text{top-}k(a)}\sigma(a_i)\,e_i$, so the selected sentences are weighted by their own scores. This also applies when $k=1$. When a passage has fewer than $k$ valid sentences, the sum is divided by the number of valid selected sentences, not by $k$. Max pooling treats a row with no valid sentence as a zero vector.
 
 ## APPENDIX C — CHANGES FROM VERSION 2
 
