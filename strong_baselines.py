@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -20,8 +21,9 @@ from transformers import (
 
 
 NBOOT = int(os.environ.get("CHATGPHISH_NBOOT", 1000))
-RNG = np.random.default_rng(13)
-FINETUNE_BASE = os.environ.get("CHATGPHISH_FINETUNE_BASE", "distilroberta-base")  # Elephant edit: DeBERTa-v3 diverges (NaN) on Apple MPS
+DEFAULT_SEED = 13
+RNG = np.random.default_rng(DEFAULT_SEED)
+FINETUNE_BASE = os.environ.get("CHATGPHISH_FINETUNE_BASE", "microsoft/deberta-v3-base")  # Elephant edit: DeBERTa-v3 diverges (NaN) on Apple MPS
 INFERENCE_BATCH_SIZE = int(os.environ.get("CHATGPHISH_INFER_BATCH", 16))  # Elephant edit: 8 GB M2
 
 
@@ -101,6 +103,12 @@ def clear_device_cache(device):
         torch.cuda.empty_cache()
 
 
+def autocast_context(device):
+    if device.type == "cuda":
+        return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+    return contextlib.nullcontext()
+
+
 def with_special_tokens(token_ids, tokenizer):
     # Elephant edit: transformers 5.x tokenizers have no build_inputs_with_special_tokens; DeBERTa = [CLS] x [SEP]
     return [tokenizer.cls_token_id] + list(token_ids) + [tokenizer.sep_token_id]
@@ -149,8 +157,9 @@ def score_finetuned(texts, model, tokenizer, device, max_len):
                 for text in texts[start:start + INFERENCE_BATCH_SIZE]
             ]
             inputs = padded_inputs(sequences, tokenizer, device)
-            logits = model(**inputs).logits
-            scores.extend(torch.softmax(logits, dim=-1)[:, 1].cpu().tolist())
+            with autocast_context(device):
+                logits = model(**inputs).logits
+            scores.extend(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().tolist())
     return np.asarray(scores, dtype=float)
 
 
@@ -175,8 +184,9 @@ def score_protectai(texts, model, tokenizer, device):
     with torch.no_grad():
         for start in range(0, len(flat_sequences), INFERENCE_BATCH_SIZE):
             inputs = padded_inputs(flat_sequences[start:start + INFERENCE_BATCH_SIZE], tokenizer, device)
-            logits = model(**inputs).logits
-            window_scores.extend(torch.softmax(logits, dim=-1)[:, injection_id].cpu().tolist())
+            with autocast_context(device):
+                logits = model(**inputs).logits
+            window_scores.extend(torch.softmax(logits.float(), dim=-1)[:, injection_id].cpu().tolist())
 
     scores = []
     offset = 0
@@ -196,8 +206,11 @@ def train_finetune(train_df, val_df, tokenizer, device, args):
     model = AutoModelForSequenceClassification.from_pretrained(
         FINETUNE_BASE,
         num_labels=2,
-    ).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-5, weight_decay=0.01)
+    )
+    if args.grad_checkpointing:
+        model.gradient_checkpointing_enable()
+    model = model.to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
 
     train_sequences = [
         encode_preserving_ends(text, tokenizer, args.max_len)
@@ -237,7 +250,8 @@ def train_finetune(train_df, val_df, tokenizer, device, args):
                     dtype=torch.long,
                     device=device,
                 )
-                loss = model(**inputs, labels=labels).loss
+                with autocast_context(device):
+                    loss = model(**inputs, labels=labels).loss.float()
                 losses.append(float(loss.detach().cpu()))
                 (loss / len(group)).backward()
 
@@ -375,6 +389,9 @@ def parse_args():
     parser.add_argument("--grad-accum", type=int, default=2)
     parser.add_argument("--max-len", type=int, default=512)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--grad-checkpointing", action="store_true")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch < 1 or args.grad_accum < 1 or args.max_len < 2:
         parser.error("--epochs, --batch, --grad-accum, and --max-len must be positive")
@@ -384,16 +401,18 @@ def parse_args():
 
 
 def main():
+    global RNG
     args = parse_args()
     started = time.time()
-    random.seed(13)
-    np.random.seed(13)
-    torch.manual_seed(13)
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
     if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(13)
+        torch.cuda.manual_seed_all(args.seed)
+    RNG = np.random.default_rng(args.seed)
 
     device = resolve_device(args.device)
-    out_dir = args.out or Path("out") / args.model
+    out_dir = args.out or Path("out") / f"{args.model}_seed{args.seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tr, va, te, te_u, sb = load_sets(args.data_root, args.limit)
@@ -497,7 +516,10 @@ def main():
             "batch": args.batch if args.model == "finetune" else INFERENCE_BATCH_SIZE,
             "grad_accum": args.grad_accum if args.model == "finetune" else None,
             "max_len": score_max_len,
-            "seed": 13,
+            "seed": args.seed,
+            "lr": args.lr if args.model == "finetune" else None,
+            "bf16": device.type == "cuda",
+            "grad_checkpointing": bool(args.grad_checkpointing and args.model == "finetune"),
             "bootstrap_replicates": NBOOT,
             "limit": args.limit,
         },

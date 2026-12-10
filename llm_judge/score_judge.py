@@ -1,6 +1,6 @@
 """Score the blind GPT-6 Luna judge (Command Code) under protocol v2, with the same metric code as strong_baselines.py.
 Thresholds come from val scores; headline = unpaired test view. Page level is not run for the judge (cost)."""
-import glob, json, os, sys
+import argparse, glob, json, os, sys
 from pathlib import Path
 
 import numpy as np
@@ -10,9 +10,18 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import strong_baselines as S                               # thr_at_fpr, cell, boot, load_sets (identical metrics)
 
-tr, va, te, te_u, sb = S.load_sets(Path.home() / "Documents/chatgphish-dataset-repo", None)
+parser = argparse.ArgumentParser()
+parser.add_argument("--data-root", type=Path, default=None)
+parser.add_argument("--out-dir", type=Path, default=Path("out"))
+args = parser.parse_args()
+data_root = args.data_root or os.environ.get("CHATGPHISH_DATA_ROOT")
+if not data_root:
+    parser.error("--data-root is required when CHATGPHISH_DATA_ROOT is not set")
+out_dir = args.out_dir if args.out_dir.is_absolute() else HERE / args.out_dir
+
+tr, va, te, te_u, sb = S.load_sets(Path(data_root).expanduser(), None)
 scores, bad = {}, []
-for f in sorted(glob.glob(str(HERE / "out/b*.json"))):
+for f in sorted(glob.glob(str(out_dir / "b*.json"))):
     try:
         for r in json.load(open(f)):
             scores[r["id"]] = float(r["score"]) / 100.0
@@ -20,7 +29,7 @@ for f in sorted(glob.glob(str(HERE / "out/b*.json"))):
         bad.append(os.path.basename(f))
 need = set(va.instance_id) | set(te_u.instance_id)
 missing = sorted(need - set(scores))
-print(f"scored {len(scores & need) if isinstance(scores, set) else len(set(scores) & need)}/{len(need)}; unreadable batches {bad}; missing {len(missing)}")
+print(f"scored {len(set(scores) & need)}/{len(need)}; unreadable batches {bad}; missing {len(missing)}")
 if missing:
     sys.exit("missing scores: rerun run_judge.sh for the failed batches first")
 
@@ -40,8 +49,8 @@ m["recall_by_family_at_val_5pct_unpaired"] = {f: round(float((su[g.index] > t5).
 m["fpr_by_benign_kind_at_val_5pct_unpaired"] = {k: round(float((su[g.index] > t5).mean()), 4) for k, g in ben.groupby("benign_kind")}
 rep = {"model": "llm_judge", "model_name": "gpt-6-luna via Command Code CLI (blind, zero-shot, batches of 60, shuffled)",
        "caveat": "gpt-6-luna also wrote about 37-43% of the dataset's paraphrases", "metrics": m}
-json.dump(rep, open(HERE / "report.json", "w"), indent=2)
+json.dump(rep, open(out_dir / "report.json", "w"), indent=2)
 pd.DataFrame({"instance_id": list(va.instance_id) + list(te_u.instance_id), "split": ["val"] * len(va) + ["test_unpaired"] * len(te_u),
-              "label": list(va.label) + list(te_u.label), "score": list(sv) + list(su)}).to_csv(HERE / "scores.csv", index=False)
+              "label": list(va.label) + list(te_u.label), "score": list(sv) + list(su)}).to_csv(out_dir / "scores.csv", index=False)
 h = m["headline_unpaired"]
 print(f"llm_judge: unpaired AUROC {h['auroc']} {h['auroc_ci95']} | TPR@val1% {h['tpr_at_val_1pct']} (FPR {h['fpr_at_val_1pct']}) | TPR@test1% {h['tpr_at_test_fpr_1pct']}")
