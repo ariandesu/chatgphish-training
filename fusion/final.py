@@ -1,0 +1,237 @@
+"""Score the frozen test set, Set B and the obfuscation sweep once per model.
+
+Run ``python -m fusion.final --config fusion_P3``. The model is fitted on the
+whole development set with the epoch and thresholds frozen by Phase 2 CV; the
+paired test split, both Set B views and four rates are scored once, and each
+run appends one line to ``runs/TEST_LOG.md`` (Section VIII-E).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+import torch
+from sentence_transformers import SentenceTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+from . import cv, cvdata, data, embed, trainloop
+from .features import build_tfidf, split_sentences, structural_matrix, transform
+from .model import LEXICAL_DIM, SEMANTIC_DIM, STRUCTURAL_DIM, FusionNN
+
+ZWSP = "\u200b"
+HOMOGLYPHS = {"a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у"}
+RATES = (0.0, 0.05, 0.10, 0.20)
+DEFAULT_POOLING = "P3"
+
+
+def git_commit() -> str:
+    result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else "unknown"
+
+
+def obfuscate(text: str, rate: float, rng: random.Random) -> str:
+    if rate <= 0.0:
+        return text
+    swapped = [
+        HOMOGLYPHS[c] if c in HOMOGLYPHS and rng.random() < rate else c for c in text
+    ]
+    noisy: list[str] = []
+    for character in swapped:
+        noisy.append(character)
+        if rng.random() < rate:
+            noisy.append(ZWSP)
+        if character.isspace() and rng.random() < rate:
+            noisy.append(character)
+    return "".join(noisy)
+
+
+def embed_texts(encoder, texts) -> list[np.ndarray]:
+    rows = [split_sentences(text) for text in texts]
+    flat = [sentence for row in rows for sentence in row]
+    if flat:
+        vectors = encoder.encode(
+            flat, batch_size=embed.EMBEDDING_BATCH_SIZE,
+            convert_to_numpy=True, show_progress_bar=False,
+        )
+        vectors = np.asarray(vectors, dtype=np.float32)
+    else:
+        width = int(encoder.get_sentence_embedding_dimension())
+        vectors = np.zeros((0, width), dtype=np.float32)
+    result, start = [], 0
+    for row in rows:
+        result.append(vectors[start:start + len(row)])
+        start += len(row)
+    return result
+
+
+def apply_views(scaler, tfidf, texts):
+    structural = np.asarray(scaler.transform(structural_matrix(texts)), dtype=np.float32)
+    lexical = np.asarray(transform(tfidf, texts).toarray(), dtype=np.float32)
+    return structural, lexical
+
+
+def lr_matrix(view, sentences, structural, lexical):
+    parts = []
+    if view in ("P1", "P2", "P3", "all"):
+        parts.append(cvdata.pooled(sentences, "P3" if view == "all" else view))
+    if view in ("structural", "all"):
+        parts.append(structural)
+    if view in ("lexical", "all"):
+        parts.append(lexical)
+    return parts[0] if len(parts) == 1 else sp.hstack(parts).tocsr()
+
+
+def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device):
+    kwargs = dict(spec.get("model", {}))
+    kwargs["pooling"] = cv._pooling(spec["pooling"], DEFAULT_POOLING)
+    base = cv._view_model(spec["view_keep"]) if spec.get("view_keep") is not None else FusionNN
+    captured = {}
+
+    def factory(*args, **kw):
+        captured["model"] = base(*args, **kw)
+        return captured["model"]
+
+    loss_cfg = {"lambda_sent": 0.0, "lambda_fam": 0.0, "lambda_pair": 0.0, "margin": 1.0}
+    loss_cfg.update(spec.get("loss", {}))
+    extra = cv._extra(name, bundle["frame"], np.arange(len(bundle["frame"]), dtype=np.int64))
+    original = trainloop.FusionNN
+    trainloop.FusionNN = factory
+    try:
+        trainloop.train_fusion(
+            bundle["sentences"], structural, lexical, bundle["labels"],
+            bundle["sentences"], structural, lexical, bundle["labels"],
+            kwargs, loss_cfg, epochs, seed, device, extra,
+        )
+    finally:
+        trainloop.FusionNN = original
+    return captured["model"]
+
+
+def fit_model(name, bundle, scaler, tfidf, epochs, seed, device):
+    spec = cv.CONFIGS[name]
+    structural = np.asarray(scaler.transform(bundle["structural"]), dtype=np.float32)
+    lexical = np.asarray(transform(tfidf, bundle["texts"]).toarray(), dtype=np.float32)
+    if spec["kind"] == "lr":
+        view = spec["view"]
+        matrix = lr_matrix(view, bundle["sentences"], structural, lexical)
+        lr_scaler = StandardScaler(with_mean=not sp.issparse(matrix))
+        model = LogisticRegression(max_iter=2000)
+        model.fit(lr_scaler.fit_transform(matrix), bundle["labels"])
+        return {"kind": "lr", "view": view, "model": model, "scaler": lr_scaler}
+    model = fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device)
+    return {"kind": "fusion", "model": model}
+
+
+def score(state, scaler, tfidf, sentences, texts, device):
+    structural, lexical = apply_views(scaler, tfidf, texts)
+    if state["kind"] == "fusion":
+        return trainloop.predict(state["model"], sentences, structural, lexical, device)
+    matrix = lr_matrix(state["view"], sentences, structural, lexical)
+    return state["model"].predict_proba(state["scaler"].transform(matrix))[:, 1]
+
+
+def main() -> None:
+    args = parse_args()
+    device = torch.device(args.device)
+    cvdata.assert_no_forbidden(["text_masked"])
+    summary_path = args.cv_dir / args.config / "summary.json"
+    with summary_path.open("r", encoding="utf-8") as handle:
+        summary = json.load(handle)
+    spec = cv.CONFIGS[args.config]
+    epochs = summary.get("chosen_epoch")
+    if spec["kind"] == "fusion" and (not isinstance(epochs, int) or epochs < 1):
+        raise ValueError(f"{args.config} has no frozen epoch in {summary_path}")
+
+    bundle = cvdata.load_dev_bundle(args.cache)
+    scaler = StandardScaler().fit(bundle["structural"])
+    tfidf = build_tfidf(bundle["texts"], bundle["labels"])
+    state = fit_model(args.config, bundle, scaler, tfidf, epochs, args.seed, device)
+
+    test_frame = data.load_test(unpaired=False)[0].reset_index(drop=True)
+    test_ids = test_frame["instance_id"].astype(str).to_numpy()
+    test_texts = data.model_text(test_frame).to_numpy()
+    test_sentences = embed.load_sentence_embeddings(args.cache / "test.npz", test_frame)
+    test_scores = score(state, scaler, tfidf, test_sentences, test_texts, device)
+
+    windows = pd.read_parquet(args.cache / "setb_windows.parquet")
+    setb_rows = []
+    for view in ("visible", "alltext"):
+        subset = windows.loc[windows["view"] == view].reset_index(drop=True)
+        frame = pd.DataFrame({
+            "instance_id": subset["window_id"].astype(str),
+            "text_masked": subset["text"].astype(str),
+        })
+        sentences = embed.load_sentence_embeddings(args.cache / f"setb_{view}.npz", frame)
+        scores = score(state, scaler, tfidf, sentences, frame["text_masked"].to_numpy(), device)
+        setb_rows.append(pd.DataFrame({
+            "instance_id": subset["instance_id"].astype(str),
+            "view": view,
+            "score": scores,
+        }))
+    setb = pd.concat(setb_rows, ignore_index=True).groupby(
+        ["instance_id", "view"], as_index=False
+    )["score"].max()
+
+    encoder = SentenceTransformer(embed.MODEL_NAME, device=str(device)).eval()
+    obfuscation_rows = []
+    for rate in RATES:
+        rng = random.Random(13 + int(rate * 1000))
+        noisy = [obfuscate(text, rate, rng) for text in test_texts]
+        scores = score(state, scaler, tfidf, embed_texts(encoder, noisy), noisy, device)
+        obfuscation_rows.append(pd.DataFrame(
+            {"instance_id": test_ids, "rate": float(rate), "score": scores}
+        ))
+    obfuscation = pd.concat(obfuscation_rows, ignore_index=True)
+
+    out_dir = args.out / args.config
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"instance_id": test_ids, "score": test_scores}).to_parquet(
+        out_dir / "test_scores.parquet", index=False
+    )
+    setb.to_parquet(out_dir / "setb_scores.parquet", index=False)
+    obfuscation.to_parquet(out_dir / "obfuscation_scores.parquet", index=False)
+    if state["kind"] == "fusion":
+        torch.save(
+            {"config": args.config, "state_dict": state["model"].state_dict()},
+            out_dir / "model.pt",
+        )
+
+    timestamp = datetime.now(timezone.utc).isoformat()
+    commit = git_commit()
+    meta = {
+        "config": args.config, "E": epochs, "seed": args.seed,
+        "thresholds": summary.get("thresholds"), "git_commit": commit,
+        "timestamp_utc": timestamp,
+    }
+    with (out_dir / "meta.json").open("w", encoding="utf-8") as handle:
+        json.dump(meta, handle, indent=2)
+
+    log_path = Path("runs/TEST_LOG.md")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    outputs = ", ".join(sorted(path.name for path in out_dir.iterdir()))
+    with log_path.open("a", encoding="utf-8") as handle:
+        handle.write(f"- {timestamp} | config={args.config} | commit={commit} | {out_dir} ({outputs})\n")
+    print(f"[{args.config}] wrote {out_dir}", flush=True)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", choices=tuple(cv.CONFIGS), required=True)
+    parser.add_argument("--cv-dir", type=Path, default=Path("runs/phase2"))
+    parser.add_argument("--cache", type=Path, default=Path("runs/cache"))
+    parser.add_argument("--out", type=Path, default=Path("runs/final"))
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default="cuda")
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    main()
