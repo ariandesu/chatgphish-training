@@ -16,3 +16,7 @@ __pycache__/
 *.bin
 .DS_Store
 .commandcode/
+
+/baselines_strong/llm_judge/out_deepseek/
+/results/
+/trac 9.1 (3).ipynb
