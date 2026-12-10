@@ -144,7 +144,7 @@ def _lr_inputs(view, semantic, features, train_idx, val_idx):
         val_parts.append(features["lexical_val"])
     if len(train_parts) == 1:
         return train_parts[0], val_parts[0]
-    return sp.hstack(train_parts).tocsr(), sp.hstack(val_parts).tocsr()
+    return np.hstack(train_parts), np.hstack(val_parts)
 
 def _summarise(name, spec, oof, chosen, best_epochs, started, args):
     labels, scores = oof["label"].to_numpy(), oof["score"].to_numpy()
