@@ -86,7 +86,7 @@ def lr_matrix(view, sentences, structural, lexical):
         parts.append(structural)
     if view in ("lexical", "all"):
         parts.append(lexical)
-    return parts[0] if len(parts) == 1 else sp.hstack(parts).tocsr()
+    return parts[0] if len(parts) == 1 else np.hstack(parts)
 
 
 def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device):
