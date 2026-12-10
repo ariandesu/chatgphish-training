@@ -9,16 +9,7 @@
 
 ---
 
-***Abstract*—AI assistants that summarise web pages can be steered by text that the page author addresses to the assistant itself: text that overrides the assistant's instructions or directs the user to a link, download, login, payment or contact. This document specifies the training and evaluation plan for a detector of such text on the ChatGPhish dataset, a corpus of 20,974 matched-twin page segments and 1,000 whole pages with all links masked. We compare classical bag-of-words models, a public zero-shot prompt-injection classifier, three fine-tuned Transformer encoders (DeBERTa-v3-base, RoBERTa-base, ModernBERT-base) and two zero-shot large-language-model (LLM) judges. We then propose ChatGPhish-Span, an encoder with a sequence-classification head, a training-only token-span head and a twin-pair ranking loss, designed to learn the injected instruction rather than page wording or paraphraser style. Evaluation follows a fixed protocol (protocol v2):**
-- **validation-chosen thresholds;**
-- **a single scoring of the test set;**
-- **two-level cluster-bootstrap confidence intervals;**
-- **held-out and leave-one-family-out attack families;**
-- **cross-paraphraser transfer;**
-- **whole-page transfer;**
-- **a link between detection and observed attack success.**
-
-**The full programme needs an estimated 29–34 GPU-hours on a single 8 GB consumer GPU.**
+***Abstract*—AI assistants that summarise web pages can be steered by text that the page author addresses to the assistant itself: text that overrides the assistant's instructions or directs the user to a link, download, login, payment or contact. This document specifies the training and evaluation plan for a detector of such text on the ChatGPhish dataset, a corpus of 20,974 matched-twin page segments and 1,000 whole pages with all links masked. We compare classical bag-of-words models, a public zero-shot prompt-injection classifier, three fine-tuned Transformer encoders (DeBERTa-v3-base, RoBERTa-base, ModernBERT-base) and two zero-shot large-language-model (LLM) judges. We then propose ChatGPhish-Span, an encoder with a sequence-classification head, a training-only token-span head and a twin-pair ranking loss, designed to learn the injected instruction rather than page wording or paraphraser style. Evaluation follows a fixed protocol (protocol v2) with validation-chosen thresholds, a single scoring of the test set, two-level cluster-bootstrap confidence intervals, held-out and leave-one-family-out attack families, cross-paraphraser and whole-page transfer, and a link between detection and observed attack success. The full programme needs an estimated 29–34 GPU-hours on a single 8 GB consumer GPU.**
 
 ***Index Terms*—prompt injection, indirect prompt injection, large language models, text classification, Transformer encoders, web security, phishing, evaluation methodology.**
 
@@ -221,34 +212,29 @@ NVIDIA Nemotron is excluded as a judge because it wrote about half of the paraph
 
 **Training objective.**
 
-$$
-\mathcal{L} \;=\; \mathcal{L}_{\text{seq}} \;+\; \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} \;+\; \lambda_{\text{pair}}\,\mathcal{L}_{\text{pair}}
-\tag{1}
-$$
+```math
+\mathcal{L} \;=\; \mathcal{L}_{\text{seq}} \;+\; \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} \;+\; \lambda_{\text{pair}}\,\mathcal{L}_{\text{pair}} \qquad (1)
+```
 
-$$
-\mathcal{L}_{\text{seq}} = -\frac{1}{|B|}\sum_{x\in B}\Big[y\log p(x) + (1-y)\log\big(1-p(x)\big)\Big]
-\tag{2}
-$$
+```math
+\mathcal{L}_{\text{seq}} = -\frac{1}{|B|}\sum_{x\in B}\Big[y\log p(x) + (1-y)\log\big(1-p(x)\big)\Big] \qquad (2)
+```
 
-$$
-\mathcal{L}_{\text{span}} = -\frac{1}{\sum_{x}|T_x|}\sum_{x\in B}\sum_{t\in T_x}\Big[y_t\log q_t(x) + (1-y_t)\log\big(1-q_t(x)\big)\Big]
-\tag{3}
-$$
+```math
+\mathcal{L}_{\text{span}} = -\frac{1}{\sum_{x}|T_x|}\sum_{x\in B}\sum_{t\in T_x}\Big[y_t\log q_t(x) + (1-y_t)\log\big(1-q_t(x)\big)\Big] \qquad (3)
+```
 
-$$
-\mathcal{L}_{\text{pair}} = \frac{1}{|P_B|}\sum_{(x^{a},x^{b})\in P_B}\max\!\Big(0,\; m - \big(z(x^{a}) - z(x^{b})\big)\Big)
-\tag{4}
-$$
+```math
+\mathcal{L}_{\text{pair}} = \frac{1}{|P_B|}\sum_{(x^{a},x^{b})\in P_B}\max\!\Big(0,\; m - \big(z(x^{a}) - z(x^{b})\big)\Big) \qquad (4)
+```
 
 Here $B$ is the batch, $T_x$ the non-padding tokens of $x$, $P_B$ the complete twin pairs in $B$, and $m=1.0$ the margin. The weights are chosen on validation AUROC from $\lambda_{\text{span}},\lambda_{\text{pair}}\in\{0.25, 0.5, 1.0\}$. Twins left without a partner after `strict` filtering are batched normally and contribute only to (2) and (3).
 
 **Inference.** The headline score is $s(x)=p(x)$. The variant
 
-$$
-s'(x)=\max\Big(p(x),\ \tfrac{1}{k}\textstyle\sum_{t\in\text{top-}k}q_t(x)\Big),\quad k\in\{5,10\},
-\tag{5}
-$$
+```math
+s'(x)=\max\Big(p(x),\ \tfrac{1}{k}\textstyle\sum_{t\in\text{top-}k}q_t(x)\Big),\quad k\in\{5,10\}, \qquad (5)
+```
 
 is adopted only if it improves validation AUROC. At test time the model sees only `text_masked`, one row at a time.
 
@@ -351,10 +337,9 @@ The full model is trained with three seeds and reported as mean ± standard devi
   - Score two views: visible text, and all text extracted from HTML, which is needed for B2.
   - Report false alarms on the 59 clean B4 pages with a Wilson CI [9], TPR on B1/B2/B3, and precision at base rates $r\in\{100, 1000, 10000\}$:
 
-$$
-\text{Precision}_r = \frac{\text{TPR}}{\text{TPR} + \text{FPR}\cdot(r-1)}
-\tag{6}
-$$
+```math
+\text{Precision}_r = \frac{\text{TPR}}{\text{TPR} + \text{FPR}\cdot(r-1)} \qquad (6)
+```
 
 - **External data.**
   - Train on ChatGPhish and test on BIPIA [3], and the reverse, after a licence and format check.

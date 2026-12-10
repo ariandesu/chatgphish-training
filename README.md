@@ -107,10 +107,9 @@ Test AUROC is measured under protocol v2: unpaired test view, 1,342 rows (678 at
 - a **token-span head**, supervised by the gold insertion span;
 - a **twin-pair ranking loss**, which pushes each attack row to outscore its matched benign twin.
 
-$$
-\mathcal{L} = \mathcal{L}_{\text{seq}} + \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} + \lambda_{\text{pair}}\,\max\!\big(0,\ m - (z_{\text{attack}} - z_{\text{benign}})\big)
-\tag{1}
-$$
+```math
+\mathcal{L} = \mathcal{L}_{\text{seq}} + \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} + \lambda_{\text{pair}}\,\max\!\big(0,\ m - (z_{\text{attack}} - z_{\text{benign}})\big) \qquad (1)
+```
 
 At test time only the sequence head scores the masked text. TABLE IV and equations (1)–(5) of [TRAINING_PLAN.md](TRAINING_PLAN.md) give the full specification.
 
