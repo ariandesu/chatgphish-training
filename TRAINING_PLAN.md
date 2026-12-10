@@ -578,6 +578,10 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 - **What happened.** After A1, the largest leakage group held 5.36% of the development set (802 rows). It contains two large benign roots (`link_neutral_25`, `hard_cta_67`) and one attack seed, joined by genuine near-duplicate text. It is a real group, not a chaining artifact.
 - **Amendment.** The fail-closed limit is raised from 5% to 10%. The limit exists to catch runaway components such as the 71% one in A1. A 5.4% group fits easily inside one of five folds, each about 20% of the data. The group is kept intact, not split.
 
+**A3 (2026-12-11, before any FusionNN training).**
+- **What happened.** In P4 (equation 2), a plain average of the top-$k$ sentence embeddings gives the suspicion scorer $a_i$ no gradient, because the top-$k$ selection is not differentiable, so the scorer could never learn.
+- **Amendment.** P4 uses a gated top-$k$, $e^{\text{top-}k}=\tfrac{1}{k}\sum_{i\in\text{top-}k(a)}\sigma(a_i)\,e_i$, so the selected sentences are weighted by their own scores. This also applies when $k=1$. Max pooling treats a row with no valid sentence as a zero vector.
+
 ## APPENDIX C — CHANGES FROM VERSION 2
 
 - The proposed model changes from ChatGPhish-Span (a fine-tuned encoder with a token-span head) to ChatGPhish-FusionNN, adapted from the project's FusionNN notebook (`trac 9.1`).
