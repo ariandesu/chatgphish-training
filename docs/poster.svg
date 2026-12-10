@@ -8,7 +8,7 @@
   <rect width="1200" height="128" fill="#16233b"/>
   <text x="40" y="58" font-size="34" font-weight="700" fill="#ffffff">ChatGPhish detector: dataset and training plan</text>
   <text x="40" y="94" font-size="17" fill="#c9d4e8">Detecting AI-directed prompt-injection text in web pages, before an AI summarises them</text>
-  <text x="40" y="117" font-size="14" fill="#8fa3c4">Protocol v2 · RTX 4060 8 GB (WSL2) · about 29–34 GPU-hours · about 2 weeks</text>
+  <text x="40" y="117" font-size="14" fill="#8fa3c4">Protocol v2 · RTX 4060 8 GB (WSL2) · about 12–17 GPU-hours · about 1.5–2 weeks</text>
 
   <!-- Row 1: problem / dataset / scope -->
   <g font-size="14.5" fill="#24324a">
@@ -79,17 +79,17 @@
   <text x="50" y="672" font-size="19" font-weight="700" fill="#16233b">Training plan: six phases, an approval checkpoint after each</text>
   <g font-size="13.5" fill="#24324a">
     <rect x="50" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
-    <text x="62" y="714" font-weight="700" font-size="15">0 Setup</text><text x="62" y="736">install packages</text><text x="62" y="754">reproduce NB 0.9466</text><text x="62" y="772">data audit</text><text x="62" y="806" font-weight="700" fill="#2563eb">~45 min · CPU</text>
+    <text x="62" y="714" font-weight="700" font-size="15">0 Freeze + audit</text><text x="62" y="736">tag frozen spec</text><text x="62" y="754">reproduce NB 0.9466</text><text x="62" y="772">leakage groups</text><text x="62" y="806" font-weight="700" fill="#2563eb">≈0.5 GPU-h</text>
     <rect x="235" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
-    <text x="247" y="714" font-weight="700" font-size="15">1 Baselines</text><text x="247" y="736">ProtectAI zero-shot</text><text x="247" y="754">3 fine-tuned encoders</text><text x="247" y="772">2nd LLM judge</text><text x="247" y="806" font-weight="700" fill="#2563eb">3–4.5 GPU-h</text>
+    <text x="247" y="714" font-weight="700" font-size="15">1 Baselines</text><text x="247" y="736">classical + per-view LR</text><text x="247" y="754">ProtectAI · 3 encoders</text><text x="247" y="772">2nd LLM judge</text><text x="247" y="806" font-weight="700" fill="#2563eb">3.5–5 GPU-h</text>
     <rect x="420" y="690" width="170" height="130" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
-    <text x="432" y="714" font-weight="700" font-size="15">2 ChatGPhish-Span</text><text x="432" y="736">spec → build → tests</text><text x="432" y="754">3 seeds</text><text x="432" y="772">4 ablations</text><text x="432" y="806" font-weight="700" fill="#2563eb">6–8 GPU-h</text>
+    <text x="432" y="714" font-weight="700" font-size="15">2 FusionNN</text><text x="432" y="736">pooling choice P1–P4</text><text x="432" y="754">11 ablation rows</text><text x="432" y="772">5×5 grouped CV</text><text x="432" y="806" font-weight="700" fill="#2563eb">1.5–2.5 GPU-h</text>
     <rect x="605" y="690" width="170" height="130" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
-    <text x="617" y="714" font-weight="700" font-size="15">3 Generalisation</text><text x="617" y="736">LOFO · held-out F4/F7</text><text x="617" y="754">cross-paraphraser</text><text x="617" y="772">pages · BIPIA · robust</text><text x="617" y="806" font-weight="700" fill="#2563eb">18.5–20.5 GPU-h</text>
+    <text x="617" y="714" font-weight="700" font-size="15">3 Generalisation</text><text x="617" y="736">LOFO · held-out F4/F7</text><text x="617" y="754">domains · paraphraser</text><text x="617" y="772">obfuscation · pages</text><text x="617" y="806" font-weight="700" fill="#2563eb">7–9 GPU-h</text>
     <rect x="790" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
-    <text x="802" y="714" font-weight="700" font-size="15">4 Label checks</text><text x="802" y="736">human-agreed subset</text><text x="802" y="754">review-flagged rows</text><text x="802" y="772">(list from the Mac)</text><text x="802" y="806" font-weight="700" fill="#2563eb">&lt;1 GPU-h</text>
+    <text x="802" y="714" font-weight="700" font-size="15">4 Label checks</text><text x="802" y="736">human-agreed subset</text><text x="802" y="754">review-flagged rows</text><text x="802" y="772">sentence-head check</text><text x="802" y="806" font-weight="700" fill="#2563eb">no GPU</text>
     <rect x="975" y="690" width="175" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
-    <text x="987" y="714" font-weight="700" font-size="15">5 Results</text><text x="987" y="736">tables · paired tests</text><text x="987" y="754">calibration · F1</text><text x="987" y="772">score-file hashes</text><text x="987" y="806" font-weight="700" fill="#2563eb">no GPU</text>
+    <text x="987" y="714" font-weight="700" font-size="15">5 Results</text><text x="987" y="736">bootstrap + Holm</text><text x="987" y="754">error analysis</text><text x="987" y="772">figures · gates</text><text x="987" y="806" font-weight="700" fill="#2563eb">no GPU</text>
   </g>
   <g stroke="#5b6b82" stroke-width="2" marker-end="url(#ar)">
     <line x1="220" y1="755" x2="233" y2="755"/><line x1="405" y1="755" x2="418" y2="755"/><line x1="590" y1="755" x2="603" y2="755"/><line x1="775" y1="755" x2="788" y2="755"/><line x1="960" y1="755" x2="973" y2="755"/>
@@ -104,12 +104,12 @@
     <text x="50" y="980" font-weight="700">Zero-shot detector</text><text x="230" y="980">ProtectAI DeBERTa-v3 prompt-injection-v2</text>
     <text x="50" y="1008" font-weight="700">Fine-tuned</text><text x="230" y="1008">DeBERTa-v3-base · RoBERTa-base</text>
     <text x="230" y="1028">ModernBERT-base (best on val = backbone)</text>
-    <text x="50" y="1056" font-weight="700">LLM judges</text><text x="230" y="1056">GPT-6 Luna (in-family: wrote ~40%</text>
-    <text x="230" y="1076">of paraphrases) · DeepSeek V4 Pro</text>
+    <text x="50" y="1056" font-weight="700">Per-view LR</text><text x="230" y="1056">LR-Semantic · Structural · Lexical · All</text>
+    <text x="50" y="1080" font-weight="700">LLM judges</text><text x="230" y="1080">GPT-6 Luna (in-family) · DeepSeek V4 Pro</text>
     <rect x="44" y="1098" width="532" height="76" rx="8" fill="#e3f4ea"/>
-    <text x="58" y="1124" font-weight="700" fill="#15803d">Proposed</text><text x="230" y="1124" font-weight="700">ChatGPhish-Span</text>
-    <text x="58" y="1148" fill="#24324a">best encoder + training-only span head + twin-pair</text>
-    <text x="58" y="1166" fill="#24324a">ranking loss; sees only the masked text at test time</text>
+    <text x="58" y="1124" font-weight="700" fill="#15803d">Proposed</text><text x="230" y="1124" font-weight="700">ChatGPhish-FusionNN</text>
+    <text x="58" y="1148" fill="#24324a">MiniLM sentence embeddings + 30 features + TF-IDF,</text>
+    <text x="58" y="1166" fill="#24324a">fused by attention; &lt; 1 M trainable parameters</text>
   </g>
 
   <rect x="610" y="860" width="560" height="330" rx="12" fill="#ffffff" stroke="#d9dee8"/>
@@ -128,46 +128,45 @@
 
   <!-- Row 5: architecture -->
   <rect x="30" y="1210" width="1140" height="270" rx="12" fill="#ffffff" stroke="#d9dee8"/>
-  <text x="50" y="1242" font-size="19" font-weight="700" fill="#16233b">ChatGPhish-Span (the proposed model)</text>
-  <g font-size="14" fill="#24324a" text-anchor="middle">
-    <rect x="60" y="1300" width="190" height="110" rx="10" fill="#eaf0fb" stroke="#b9c8e6"/>
-    <text x="155" y="1338" font-weight="700">Input</text><text x="155" y="1360">masked page text</text><text x="155" y="1380">≤ 512 tokens</text>
-    <rect x="300" y="1300" width="220" height="110" rx="10" fill="#16233b"/>
-    <text x="410" y="1340" font-weight="700" fill="#ffffff">Encoder</text><text x="410" y="1362" fill="#c9d4e8">best of DeBERTa-v3 /</text><text x="410" y="1382" fill="#c9d4e8">RoBERTa / ModernBERT</text>
-    <rect x="580" y="1262" width="250" height="56" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
-    <text x="705" y="1286" font-weight="700">Sequence head</text><text x="705" y="1306" font-size="12.5">attack probability = the score</text>
-    <rect x="580" y="1328" width="250" height="56" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
-    <text x="705" y="1352" font-weight="700">Span head (training only)</text><text x="705" y="1372" font-size="12.5">tags the inserted attack tokens</text>
-    <rect x="580" y="1394" width="250" height="56" rx="8" fill="#f1e8fb" stroke="#cdb4ef"/>
-    <text x="705" y="1418" font-weight="700">Twin-pair ranking loss</text><text x="705" y="1438" font-size="12.5">attack twin must outscore benign twin</text>
+  <text x="50" y="1242" font-size="19" font-weight="700" fill="#16233b">ChatGPhish-FusionNN (the proposed model)</text>
+  <g font-size="13.5" fill="#24324a" text-anchor="middle">
+    <rect x="50" y="1300" width="170" height="110" rx="10" fill="#eaf0fb" stroke="#b9c8e6"/>
+    <text x="135" y="1340" font-weight="700">Input</text><text x="135" y="1362">masked passage,</text><text x="135" y="1380">split into sentences</text>
+    <rect x="265" y="1262" width="260" height="56" rx="8" fill="#e3f4ea" stroke="#a9d8bb"/>
+    <text x="395" y="1285" font-weight="700">Semantic view</text><text x="395" y="1305" font-size="12.5">MiniLM per sentence → pooling</text>
+    <rect x="265" y="1328" width="260" height="56" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
+    <text x="395" y="1351" font-weight="700">Structural view</text><text x="395" y="1371" font-size="12.5">30 injection-text features</text>
+    <rect x="265" y="1394" width="260" height="56" rx="8" fill="#f1e8fb" stroke="#cdb4ef"/>
+    <text x="395" y="1417" font-weight="700">Lexical view</text><text x="395" y="1437" font-size="12.5">TF-IDF 1–2-grams, χ² top 1,000</text>
+    <rect x="570" y="1300" width="230" height="110" rx="10" fill="#16233b"/>
+    <text x="685" y="1334" font-weight="700" fill="#ffffff">Attention fusion</text><text x="685" y="1356" fill="#c9d4e8">4 heads · 3 modality tokens</text><text x="685" y="1376" fill="#c9d4e8">+ residual · modality</text><text x="685" y="1394" fill="#c9d4e8">dropout 0.3 → p(attack)</text>
   </g>
   <g stroke="#5b6b82" stroke-width="2" fill="none" marker-end="url(#ar)">
-    <line x1="250" y1="1355" x2="298" y2="1355"/>
-    <path d="M520,1345 C550,1345 550,1290 578,1290"/><line x1="520" y1="1356" x2="578" y2="1356"/><path d="M520,1367 C550,1367 550,1422 578,1422"/>
+    <path d="M220,1345 C243,1345 243,1290 263,1290"/><line x1="220" y1="1356" x2="263" y2="1356"/><path d="M220,1367 C243,1367 243,1422 263,1422"/>
+    <path d="M525,1290 C548,1290 548,1340 568,1340"/><line x1="525" y1="1356" x2="568" y2="1356"/><path d="M525,1422 C548,1422 548,1372 568,1372"/>
   </g>
   <g font-size="14" fill="#24324a">
-    <text x="860" y="1280" font-weight="700">Loss</text>
-    <text x="860" y="1302">BCE(seq) + λspan · token-BCE</text>
-    <text x="860" y="1322">+ λpair · max(0, m − (s_att − s_ben))</text>
-    <text x="860" y="1352" font-weight="700">Why it should generalise</text>
-    <text x="860" y="1374">twins differ only in the insertion,</text>
-    <text x="860" y="1394">so the model must learn the injected</text>
-    <text x="860" y="1414">instruction, not page wording or</text>
-    <text x="860" y="1434">paraphraser style</text>
-    <text x="860" y="1462" fill="#5b6b82" font-size="13">Ablations: +span · +pair · F9 in · 256 tokens</text>
+    <text x="830" y="1280" font-weight="700">Pooling compared (CV)</text>
+    <text x="830" y="1300">mean · max · mean+max · learned top-k</text>
+    <text x="830" y="1330" font-weight="700">Why sentence pooling</text>
+    <text x="830" y="1350">twins share the page text, so one</text>
+    <text x="830" y="1370">injected sentence must stand out</text>
+    <text x="830" y="1400" font-weight="700">Training-only ablation heads</text>
+    <text x="830" y="1420">sentence-insertion · twin-pair · family</text>
+    <text x="830" y="1450" fill="#5b6b82" font-size="13">&lt; 1 M trainable · MiniLM frozen · trains</text>
+    <text x="830" y="1467" fill="#5b6b82" font-size="13">in minutes per fold</text>
   </g>
-
   <!-- Row 6: evaluation + risks -->
   <rect x="30" y="1500" width="560" height="250" rx="12" fill="#ffffff" stroke="#d9dee8"/>
   <text x="50" y="1532" font-size="19" font-weight="700" fill="#16233b">How it is judged</text>
   <g font-size="14" fill="#24324a">
-    <text x="50" y="1562">• Thresholds from val; test scored once, every run logged</text>
+    <text x="50" y="1562">• 5×5 grouped CV on leakage groups (descriptive only)</text>
     <text x="50" y="1586">• AUROC, AUPRC, pAUROC ≤5% FPR, TPR at 1% / 5% FPR</text>
-    <text x="50" y="1610">• Cluster bootstrap CIs (attack seed × benign root)</text>
+    <text x="50" y="1610">• Decision: paired cluster bootstrap B=2,000 + Holm</text>
     <text x="50" y="1634">• Unseen families: held-out F4/F7 + leave-one-family-out</text>
     <text x="50" y="1658">• Cross-paraphraser and a Luna-free model</text>
     <text x="50" y="1682">• Whole pages: clean-page false alarms, precision 1:100+</text>
-    <text x="50" y="1706">• Span F1, calibration, formatting robustness</text>
+    <text x="50" y="1706">• Held-out domains, obfuscation sweep, calibration</text>
     <text x="50" y="1730">• Detection vs harm: pages summarisers actually relayed</text>
   </g>
 

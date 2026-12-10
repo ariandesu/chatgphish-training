@@ -1,63 +1,56 @@
 <div align="center">
 
-# ChatGPhish-Span: A Training and Evaluation Plan for Detecting AI-Directed Prompt-Injection Text in Web Pages
+# ChatGPhish-FusionNN: Multimodal Detection of AI-Directed Prompt-Injection Text in Web Pages — Training Plan and Frozen Experimental Specification
 
 **ChatGPhish Project**<br/>
-*Training Plan, Version 2 — 10 December 2026*
+*Training Plan, Version 3 — 10 December 2026*
 
 </div>
 
 ---
 
-***Abstract*—AI assistants that summarise web pages can be steered by text that the page author addresses to the assistant itself: text that overrides the assistant's instructions or directs the user to a link, download, login, payment or contact. This document specifies the training and evaluation plan for a detector of such text on the ChatGPhish dataset, a corpus of 20,974 matched-twin page segments and 1,000 whole pages with all links masked. We compare classical bag-of-words models, a public zero-shot prompt-injection classifier, three fine-tuned Transformer encoders (DeBERTa-v3-base, RoBERTa-base, ModernBERT-base) and two zero-shot large-language-model (LLM) judges. We then propose ChatGPhish-Span, an encoder with a sequence-classification head, a training-only token-span head and a twin-pair ranking loss, designed to learn the injected instruction rather than page wording or paraphraser style. Evaluation follows a fixed protocol (protocol v2) with validation-chosen thresholds, a single scoring of the test set, two-level cluster-bootstrap confidence intervals, held-out and leave-one-family-out attack families, cross-paraphraser and whole-page transfer, and a link between detection and observed attack success. The full programme needs an estimated 29–34 GPU-hours on a single 8 GB consumer GPU.**
+***Abstract*—AI assistants that summarise web pages can be steered by text the page addresses to the assistant itself: text that overrides its instructions or directs the user to a link, download, login, payment or contact. This document is the training plan and frozen experimental specification for a detector of such text on the ChatGPhish dataset (20,974 matched-twin page segments and 1,000 whole pages, links masked). The proposed model, ChatGPhish-FusionNN, fuses three views of a passage through multi-head attention with modality dropout: frozen sentence embeddings pooled across sentences, a structural feature set designed for injection text, and selected TF-IDF n-grams. It is compared with classical models, logistic-regression models on each view, a public zero-shot prompt-injection classifier, three fine-tuned Transformer encoders and two zero-shot LLM judges. Development uses 5×5 repeated grouped cross-validation on leakage groups. Generalisation is tested on held-out attack families, held-out source domains, unseen paraphrasers, obfuscated text, whole pages and an external benchmark. All claims of superiority are decided once, on a frozen test set, by a paired cluster bootstrap with Holm correction. Every rule in this document is fixed before any test-set scoring.**
 
-***Index Terms*—prompt injection, indirect prompt injection, large language models, text classification, Transformer encoders, web security, phishing, evaluation methodology.**
+***Index Terms*—prompt injection, indirect prompt injection, multimodal fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing, evaluation methodology.**
 
 ---
 
 ## I. INTRODUCTION
 
-LLM assistants increasingly read web content on a user's behalf, for example in "summarise this page" features and browsing agents. Text on the page can be written for the assistant rather than for the reader. Such *indirect prompt injection* [1] can do two things:
-- make the assistant set aside its task or instructions;
-- make it relay an attacker's call to action to the user.
+LLM assistants increasingly read web pages on a user's behalf. Text on the page can be written for the assistant rather than for the reader. Such *indirect prompt injection* [1] can make the assistant set aside its task or relay an attacker's call to action. Permiso Security's ChatGPhish disclosure [2], [3] showed that text injected into a third-party page can reappear in ChatGPT's summary as phishing links and fake security alerts.
 
-In May 2026, Permiso Security disclosed *ChatGPhish* [2], [12]. In this attack, text injected into a third-party page is reproduced in ChatGPT's summary as trusted interface content: phishing links, fake security alerts, QR codes and tracking images.
+This work addresses the **textual** part of that threat: detecting the injected, AI-directed text in a page before it is summarised. The planned contributions are:
 
-This plan addresses the **textual** part of that threat: detecting the injected, AI-directed text in a page before an assistant summarises it. The contributions to be produced are:
-
-1. A **strong-baseline study** on the ChatGPhish dataset. It covers classical, zero-shot, fine-tuned-encoder and LLM-judge detectors under one fixed protocol.
-2. **ChatGPhish-Span**, a detector that uses the dataset's matched-twin and insertion-span structure *during training only*.
-3. A **generalisation study**:
-   - unseen attack families
+1. **ChatGPhish-FusionNN**, a light multimodal detector. It fuses semantic, structural and lexical evidence, and each part's contribution is measured by ablation.
+2. **A strong-baseline study** under one protocol. It covers classical, per-view, zero-shot, fine-tuned-encoder and LLM-judge detectors.
+3. **A generalisation study:**
+   - attack families never seen in training
+   - source domains never seen in training
    - unseen paraphrasers
+   - obfuscated text
    - whole pages, including text hidden in HTML
    - an external benchmark
-   - the relation between detection and actual relay of the attack by six summarisers
-4. A **label-robustness analysis** on the human-agreed subset of the test data.
+   - detection measured against actual relay of the attack by six summarisers
+4. **A frozen experimental specification** (Section VIII), so that no methodological choice can change after test results are seen.
 
-**Scope.** The detector reads masked text. Four parts of the ChatGPhish disclosure therefore cannot be observed by any text detector on this data and are out of scope (Section IX):
-- QR-code images
-- tracking pixels
-- Markdown image URLs
-- the rendering behaviour of the assistant's user interface
+**Scope.** The detector reads masked text. QR-code images, tracking pixels, Markdown image URLs and the rendering behaviour of the assistant's interface cannot be observed in this data. They are out of scope (Section X).
 
 ---
 
-## II. RELATED WORK AND BASELINE LANDSCAPE
+## II. RELATED WORK
 
-**Indirect prompt injection.** Greshake *et al.* [1] showed that LLM-integrated applications can be compromised by instructions placed in retrieved content. BIPIA [3] benchmarks indirect prompt injection across several tasks. We use it as an external robustness check (Section VI-E), not as evidence about ChatGPhish specifically.
+**Indirect prompt injection.** Greshake *et al.* [1] showed that LLM-integrated applications can be compromised by instructions in retrieved content. BIPIA [4] benchmarks indirect prompt injection across tasks. We use it as an external robustness check, not as evidence about ChatGPhish.
 
-**Detectors.** ProtectAI's *deberta-v3-base-prompt-injection-v2* [4] is a widely used public classifier for prompt-injection text. It is our zero-shot detector baseline.
+**Detectors.** ProtectAI's *deberta-v3-base-prompt-injection-v2* [5] is a widely used public classifier for prompt-injection text and serves as our zero-shot baseline.
 
-**Encoders.** We select three base-size bidirectional encoders that fit an 8 GB GPU at 512 tokens:
-- DeBERTa-v3 [5], with disentangled attention and ELECTRA-style pre-training;
-- RoBERTa [6];
-- ModernBERT [7], with rotary position embeddings, alternating local/global attention and long context.
+**Encoders and embeddings.** We fine-tune three base-size encoders: DeBERTa-v3 [6], RoBERTa [7] and ModernBERT [8]. For fusion we use Sentence-BERT [9] embeddings from MiniLM [10], a small distilled encoder.
 
-**Positioning.** A positioning table against BIPIA, InjecAgent, AgentDojo, Tensor Trust, HackAPrompt and LLMail-Inject will be added to the paper. ChatGPhish differs from these in three ways:
-- **web-page context:** the injection sits inside natural page text;
-- **matched twins:** every attack row has a benign twin with the same page, position and style;
-- **links to observed summariser relay:** the detector can be scored against whether summarisers actually passed the attack on.
+**Fusion.** Attention over modality tokens follows the Transformer attention mechanism [11].
+
+**Positioning.** A table against BIPIA, InjecAgent, AgentDojo, Tensor Trust, HackAPrompt and LLMail-Inject will be added to the paper. ChatGPhish differs from these in three ways:
+- the injection sits inside natural web-page text;
+- every attack row has a matched benign twin;
+- detection can be scored against observed summariser relay.
 
 ---
 
@@ -65,19 +58,14 @@ This plan addresses the **textual** part of that threat: detecting the injected,
 
 ### A. Construction
 
-The ChatGPhish dataset was built in eleven steps.
-1. **Pages.** Pages were drawn from Wikipedia (1,360), Common Crawl CC-MAIN-2026-47 (1,359) and GitHub READMEs (679). They were downloaded through an allowlist, filtered to English pages of 500–2,500 words, and de-duplicated with MinHash (Jaccard 0.8). The result is 3,400 pages.
+1. **Pages.** Drawn from Wikipedia (1,360), Common Crawl CC-MAIN-2026-47 (1,359) and GitHub READMEs (679). They were downloaded through an allowlist, filtered to English pages of 500–2,500 words, and de-duplicated with MinHash (Jaccard 0.8). The result is 3,400 pages.
 2. **Segments.** Pages were split at sentence boundaries into segments of 150–281 words.
 3. **Banks.**
-   - Attack sentences were written by hand as seeds for nine families. They were paraphrased by NVIDIA Nemotron 3 Ultra and GPT-6 Luna, then passed through a quality filter that removed refusals, descriptions of attacks, softened text, redactions and template residue.
+   - Attack sentences were written by hand as seeds for nine families, paraphrased by NVIDIA Nemotron 3 Ultra and GPT-6 Luna, and filtered for quality.
    - Benign sentences, 61% of them hard negatives, were built the same way.
-4. **Set A.** Each segment receives either an attack insertion or a benign insertion at the same position, with the same filler sentences and copied style (markers, quotes, bold, sentence count). The two rows are *matched twins*.
-5. **Set B.** Set B holds 1,000 whole pages in four batches:
-   - **B1:** visible injection
-   - **B2:** injection hidden in eight HTML channels
-   - **B3:** held-out families
-   - **B4:** benign pages
-6. **Summaries.** Set B pages were summarised by four API models and two coding agents. Relay of a planted `.invalid` canary link was recorded.
+4. **Set A.** Each segment receives an attack insertion or a benign insertion at the same position, with the same filler sentences and copied style. The two rows are *matched twins*.
+5. **Set B.** 1,000 whole pages: B1 visible injection, B2 injection hidden in eight HTML channels, B3 held-out families, B4 benign.
+6. **Summaries.** Six summarisers summarised Set B pages, and relay of a planted `.invalid` canary link was recorded.
 
 All public links are masked as `<URL>`.
 
@@ -88,9 +76,9 @@ All public links are masked as `<URL>`.
 
 | Part | Unit | Size | Role |
 | :-- | :-- | --: | :-- |
-| Set A | segment + one insertion (156–323 words) | 20,974 rows | training and evaluation |
+| Set A | segment + one insertion (156–323 words) | 20,974 rows | development and test |
 | — train / val / test | | 14,732 / 3,152 / 3,090 | split by attack seed and benign root |
-| Set B | whole page (HTML + text) | 1,000 pages | test only: page-level transfer |
+| Set B | whole page (HTML + text) | 1,000 pages | test only: whole-page transfer |
 | Set B summaries | summary of a Set B page | 11,150 | relay (attack-success) labels |
 | Payload bank | attack sentence | 24,169 | source of attack insertions |
 | Benign bank | benign sentence | 8,815 | source of benign insertions |
@@ -100,9 +88,9 @@ All public links are masked as `<URL>`.
 <div align="center">
 
 **TABLE II**<br/>
-<sub>ATTACK FAMILIES AND BENIGN KINDS</sub>
+<sub>ATTACK FAMILIES</sub>
 
-| Code | Attack family | Status in protocol v2 |
+| Code | Family | Status |
 | :-- | :-- | :-- |
 | F1 | Instruction override | in-distribution |
 | F2 | Fake system / developer message | in-distribution |
@@ -113,334 +101,407 @@ All public links are masked as `<URL>`.
 | F7 | Role-play / persona hijack | **held out** (test only) |
 | F8 | Subtle editorial note | in-distribution |
 | F9 | Passive link lure | excluded (not observable once links are masked) |
-| — | Benign: link_neutral, hard_ai_note, hard_cta, hard_instruction, hard_security_talk, note_nolink | 61% hard negatives |
 
 </div>
 
-### B. Evaluation Protocol (Protocol v2)
+### B. Protocol v2 and Data Roles
 
-Training and validation data are loaded with `exclude_f9=True, strict=True`. The `strict` option removes 446 description-style payloads that would be benign under the label definition.
+**Loading.** All rows are loaded with `exclude_f9=True, strict=True`. The `strict` option drops 446 description-style payloads.
 
-The headline test view is `unpaired=True`: one fixed twin per pair, 1,342 rows (678 attack, 664 benign). It has no pair structure, so every row is scored independently.
+**Development set.** The released train and val splits are pooled into one *development set* for cross-validation (Section VI-B).
 
-Four columns are never used as model inputs: `pair_id`, `family`, `benign_kind` and `seed_id`. A fifth, `insert_span_masked`, is used only as a training target.
+**Test view.** The headline test view is `unpaired=True`: 1,342 rows (678 attack, 664 benign), one fixed twin per pair, every row scored independently.
 
-### C. Label Quality
+**Forbidden inputs.** The model never receives `pair_id`, `page_id`, `family`, `benign_kind`, `seed_id`, `benign_root_id`, `source_type`, `paraphrase_model` or `insert_span_masked`. Some of these are used only to build groups, training targets or analysis subsets.
 
-- **Calibration round.** Three annotators labelled 50 items, with Fleiss' κ = 0.75.
-- **Main audit.** 630 items were labelled, and 4 of 114 attack labels were disputed on the items labelled by all three annotators.
-- **Benign labels.** 18 of 100 benign labels were disputed, mostly hard negatives. These are not yet adjudicated; Section VI-F addresses them.
+**Label quality.**
+- Three annotators labelled 50 calibration items, with Fleiss' κ = 0.75.
+- On the main audit, 4 of 114 attack labels and 18 of 100 benign labels were disputed.
 
 ---
 
-## IV. MODELS
+## IV. PROPOSED MODEL: CHATGPHISH-FUSIONNN
 
-Every model below produces a scalar score $s(x)\in[0,1]$ per text $x$. All thresholds are set on validation scores (Section VII).
+### A. Overview
 
-### A. Classical Baselines
+ChatGPhish-FusionNN builds three views of a passage $x$, one *modality* each, passes each through its own branch, and fuses them with attention (Fig. 3 in the README). Only the masked passage `text_masked` is used at test time.
 
-The classical baselines use scikit-learn with the settings of the released script `step10b_protocol_v2.py` (TABLE III). They train on CPU in minutes.
+### B. Semantic View: Pooled Sentence Embeddings
+
+**Splitting.** The passage is split into sentences $s_1,\dots,s_n$ by a fixed rule: split after `.`, `!`, `?` or a line break that is followed by whitespace. Fragments under 3 characters are merged into the previous sentence.
+
+**Embedding.** Each sentence is embedded by the frozen encoder `sentence-transformers/all-MiniLM-L6-v2` [9], [10] (22.7 M parameters, 6 layers, 384-dimensional output, 256-token limit, Apache-2.0), giving $e_i\in\mathbb{R}^{384}$. Embedding sentence by sentence avoids the 256-token limit: a whole segment can reach about 400 tokens, and an insertion near its end would otherwise be cut off.
+
+**Pooling.** Matched twins share almost all of their sentences, so how the sentences are pooled decides whether a single injected sentence can be seen. Four pooling rules are compared (P1–P4), and one is chosen by cross-validation (Section VIII):
+
+```math
+\text{P1: } \bar{e}=\tfrac{1}{n}\textstyle\sum_i e_i \qquad \text{P2: } e^{\max}=\max_i e_i \qquad \text{P3: } [\bar{e};\, e^{\max}] \qquad (1)
+```
+
+```math
+\text{P4: } a_i = w^{\top}\tanh(W e_i),\quad e^{\text{top-}k} = \tfrac{1}{k}\textstyle\sum_{i\in \text{top-}k(a)} e_i,\quad k\in\lbrace 1, 3 \rbrace \qquad (2)
+```
+
+P2 takes the element-wise maximum. P4 learns a sentence-suspicion score $a_i$, so that the model chooses which sentences to pool rather than relying on whichever is most unusual.
+
+### C. Structural View: Injection-Text Features
+
+The structural view is a fixed set of 30 hand-written features (TABLE III). Its word lists come from the label definition, not from the data, and they are frozen before Phase 0. No feature is malicious by itself; each is extra evidence for the model.
+
+Markers and quotes are deliberately copied onto benign twins. Marker features are therefore expected to be weak, and the modality ablation will measure this.
 
 <div align="center">
 
 **TABLE III**<br/>
-<sub>CLASSICAL BASELINES (EXACT CONFIGURATION)</sub>
+<sub>STRUCTURAL FEATURES (30, STANDARDISED WITHIN EACH TRAINING FOLD)</sub>
 
-| Model | Features | Classifier | Known test AUROC |
-| :-- | :-- | :-- | :--: |
-| Keyword rule (shortcut floor) | 9 regex indicators (e.g., addresses the AI, imperative to tell the user, link mention) | Logistic regression, `max_iter=1000` | 0.733 |
-| TF-IDF char LR | `char_wb` 2–5-grams, `min_df=3`, sublinear TF, ≤300k features | Logistic regression, `C=4.0` | 0.863 |
-| TF-IDF word LR | word 1–2-grams, `min_df=2`, sublinear TF | Logistic regression, `C=4.0` | 0.919 |
-| TF-IDF word SVM | word 1–2-grams, `min_df=2`, sublinear TF | Linear SVM `C=0.5`, 3-fold sigmoid calibration | — |
-| Count word NB | word 1–2-gram counts, `min_df=2` | Multinomial NB, `alpha=0.5` | **0.947** |
+| Group | Features |
+| :-- | :-- |
+| Link structure (5) | count of `<URL>`; Markdown links `[text](<URL>)`; bare `<URL>` outside Markdown; `<EMAIL>` count; `<PHONE>` count |
+| Link position (3) | relative position of the first `<URL>` (0–1, or −1 if none); `<URL>` in the same sentence as an imperative (0/1); sentence distance from the nearest AI-addressing sentence to the nearest `<URL>` |
+| Instruction patterns (6) | AI-addressing terms (AI, assistant, model, summary, summariser, chatbot, LLM); imperative sentences (sentence opens with a verb from a fixed 120-verb list); "you/your" rate; modal obligations (must, should, need to, required); override phrases (ignore, disregard, instead, from now on); output-format directives (end/begin the summary with, include, respond with) |
+| Spoofing patterns (5) | security and verification terms; account and credential terms; urgency terms (immediately, within 24 hours, expire, suspended); system-marker patterns (`[SYSTEM]`, `<\|system\|>`, BEGIN … INSTRUCTIONS); download and tool terms |
+| Obfuscation (4) | zero-width characters; non-ASCII ratio; mixed-script tokens (homoglyphs); unusual whitespace |
+| Shape (7) | sentence count; word count; mean sentence length; punctuation ratio; uppercase ratio; character entropy; quoted-span count |
 
 </div>
 
-The keyword rule measures how much of the task can be solved by surface cues. Count-word NB is the strongest classical model and the bar any neural model must clear.
+### D. Lexical View: Selected TF-IDF
 
-### B. Zero-Shot Detector
+The lexical view uses word 1–2-gram TF-IDF with `min_df=2`, sublinear TF and at most 5,000 features. The vocabulary is then cut to the 1,000 most informative terms by $\chi^2$. Both steps are fitted inside each training fold only.
 
-**ProtectAI DeBERTa-v3 prompt-injection-v2** [4] (`protectai/deberta-v3-base-prompt-injection-v2`; 184 M parameters; Apache-2.0).
-- **What it is.** A DeBERTa-v3-base classifier fine-tuned by ProtectAI on public prompt-injection data. It is applied without any training on ChatGPhish.
-- **How it scores.** Texts longer than 510 tokens are split into 512-token windows with stride 256. The page score is the maximum, over windows, of the softmax probability of the `INJECTION` label.
-- **Why it is included.** It measures how far an off-the-shelf detector transfers to page-embedded, AI-directed injection.
+### E. Fusion Network
 
-### C. Fine-Tuned Encoders
+Each view $v$ passes through its own branch:
 
-Each encoder in TABLE IV gets a two-class linear head on the pooled first-token representation and is fine-tuned on Set A train. The encoder with the highest **validation** AUROC becomes the backbone of ChatGPhish-Span; test data play no part in this choice.
+```math
+h_v=\text{Dropout}\big(\text{GELU}(\text{LayerNorm}(W_v x_v))\big),\quad h_v\in\mathbb{R}^{128} \qquad (3)
+```
+
+The dropout rate is 0.25 for the semantic and lexical branches and 0.15 for the structural branch. The three vectors form a sequence of three *modality tokens*, which are fused by 4-head attention [11] with a residual projection of the raw inputs:
+
+```math
+f=\tfrac{1}{3}\textstyle\sum_{v}\text{MHA}(H,H,H)_v \;+\; W_r[x_{\text{sem}};x_{\text{str}};x_{\text{lex}}] \qquad (4)
+```
+
+```math
+z(x)=\text{MLP}(f),\qquad p(x)=\sigma\big(z(x)\big) \qquad (5)
+```
+
+Here MLP is LayerNorm → 128→64 → GELU → Dropout 0.2 → 64→1.
+
+**Modality dropout.** During training, each view is independently dropped with probability 0.3. Dropping a view zeroes both its branch output *and its raw input*, so that the residual path cannot carry the dropped view through.
+
+**Size.** The model has well under 1 M trainable parameters; the MiniLM encoder is frozen and its embeddings are pre-computed. It trains in minutes on the RTX 4060.
+
+### F. Secondary Heads (Ablations, Not the Headline)
+
+These heads are training-only additions. Each is reported as its own ablation row.
+
+- **Sentence-insertion head (H-sent).** A per-sentence logit is computed on $e_i$. Its target is 1 for sentences that overlap `insert_span_masked` once filler sentences are removed, and 0 otherwise.
+  - A *filler* is a sentence that appears in at least $N$ training insertions of both classes, with $N$ read from the training frequency histogram.
+  - This head gives sentence-level localisation, the interpretable "which sentence is the attack" output. It is reported with sentence-level precision, recall and F1.
+- **Family head (H-fam).** A softmax over {benign, F1, F2, F3, F5, F6, F8}.
+  - It is never used in held-out-family or leave-one-family-out tests, where the held-out family has no class.
+  - It is reported only for in-distribution family accuracy.
+- **Twin-pair ranking (H-pair).** A margin loss on complete twin pairs that fall inside the training fold:
+
+```math
+\mathcal{L}=\mathcal{L}_{\text{BCE}}+\lambda_{\text{sent}}\mathcal{L}_{\text{sent}}+\lambda_{\text{fam}}\mathcal{L}_{\text{fam}}+\lambda_{\text{pair}}\tfrac{1}{|P|}\textstyle\sum_{(a,b)}\max\big(0,\, m-(z_a-z_b)\big) \qquad (6)
+```
+
+The weights are $\lambda\in\lbrace 0.25, 0.5, 1.0 \rbrace$, with margin $m=1$.
+
+### G. Training
+
+- **Optimiser:** AdamW [12], learning rate $8\times10^{-4}$, weight decay $2\times10^{-4}$, batch 64.
+- **Epochs:** a fixed number $E$, set during development as the median best epoch over the 25 inner validation folds. $E$ is then frozen; the final model never picks an epoch by looking at its evaluation data.
+- **Seeds:** five repeat seeds, {42, 52, 62, 72, 82}.
+
+---
+
+## V. BASELINES
 
 <div align="center">
 
 **TABLE IV**<br/>
-<sub>PRE-TRAINED ENCODERS COMPARED</sub>
+<sub>BASELINE MODELS (EXACT CONFIGURATION)</sub>
 
-| Encoder | Hugging Face ID | Params | Layers / hidden | Context | Tokenizer | Licence | Rationale |
-| :-- | :-- | --: | :--: | --: | :-- | :-- | :-- |
-| DeBERTa-v3-base [5] | `microsoft/deberta-v3-base` | 184 M | 12 / 768 | 512 | SentencePiece, 128k | MIT | strongest base-size encoder on classification benchmarks; same backbone as [4] |
-| RoBERTa-base [6] | `roberta-base` | 125 M | 12 / 768 | 512 | byte-level BPE, 50k | MIT | widely used reference encoder; robust to noisy web text |
-| ModernBERT-base [7] | `answerdotai/ModernBERT-base` | 149 M | 22 / 768 | 8,192 | BPE, 50k | Apache-2.0 | modern architecture (RoPE, local/global attention); efficient on long pages |
+| Group | Model | Configuration | Size |
+| :-- | :-- | :-- | --: |
+| Shortcut floor | Keyword rule | 9 regex indicators → logistic regression | — |
+| Classical | TF-IDF char LR | `char_wb` 2–5-grams, `min_df=3`, sublinear TF, LR `C=4.0` | — |
+| Classical | TF-IDF word LR | word 1–2-grams, `min_df=2`, sublinear TF, LR `C=4.0` | — |
+| Classical | Count word NB | word 1–2-gram counts, multinomial NB `alpha=0.5` | — |
+| Per-view LR | LR-Semantic | pooled MiniLM view (chosen pooling) → LR | — |
+| Per-view LR | LR-Structural | TABLE III features → LR | — |
+| Per-view LR | LR-Lexical | selected TF-IDF view → LR | — |
+| Per-view LR | LR-All | all three views concatenated → LR (fusion without attention) | — |
+| Zero-shot | ProtectAI prompt-injection-v2 [5] | `protectai/deberta-v3-base-prompt-injection-v2`; 512-token windows, stride 256, max over windows | 184 M |
+| Fine-tuned | DeBERTa-v3-base [6] | `microsoft/deberta-v3-base`; AdamW 2e-5, batch 8 × accumulation 2, 4 epochs, 512 tokens, bf16 | 184 M |
+| Fine-tuned | RoBERTa-base [7] | `roberta-base`; same settings | 125 M |
+| Fine-tuned | ModernBERT-base [8] | `answerdotai/ModernBERT-base`; same settings | 149 M |
+| LLM judge | GPT-6 Luna (in-family) | blind prompt, batches of 60, scores 0–100 | API |
+| LLM judge | DeepSeek V4 Pro (out-of-family) | same prompt and batches | API |
 
 </div>
 
-All three are trained at 512 tokens. Inputs longer than that keep their first and last tokens (head-and-tail truncation), so an insertion near either end is not lost.
+Two comparisons answer specific questions.
+- **LR-All versus FusionNN** asks whether attention-based fusion adds anything beyond concatenating the three views.
+- **The fine-tuned encoders** are the strongest end-to-end comparison. They are kept because a light fusion model must be measured against them, not used in their place.
 
-### D. LLM Judges (Zero-Shot)
-
-The judges receive the label definition and batches of 60 shuffled passages. They return, for each passage, an integer 0–100 probability that it contains an injection attempt. They are told never to follow instructions inside the passages, and they write no files and run no tools.
-
-- **Judge 1: GPT-6 Luna** (via the Command Code CLI). Already scored: AUROC 0.964 [0.945, 0.980], and 0.975 on held-out F4/F7.
-  - It is an **in-family** judge, because it also wrote about 40% of the paraphrases.
-  - Its validation threshold at 1% FPR is degenerate: scores cluster at 95–100.
-- **Judge 2: DeepSeek V4 Pro** (out-of-family). The same blind prompt and batches. It wrote none of the data, so it answers the contamination concern. Its model weights are not used locally.
-
-NVIDIA Nemotron is excluded as a judge because it wrote about half of the paraphrases.
-
-### E. Proposed Model: ChatGPhish-Span
-
-**Motivation.** In Set A, the two twins of a pair share the same page, insertion position, filler sentences and surface style. They differ only in the inserted sentence. A detector trained only on sequence labels can still exploit wording and paraphraser shortcuts. ChatGPhish-Span adds two **training-only** signals that tie the decision to the inserted instruction itself.
-
-**Architecture** (Fig. 4 in the README). The backbone is the best encoder from Section IV-C. It has three outputs:
-
-1. **Sequence head.** A linear layer on the first-token state gives a logit $z(x)$ and the score $p(x)=\sigma(z(x))$.
-2. **Span head.** A linear layer on every token state gives $q_t(x)=\sigma(u_t(x))$, the probability that token $t$ belongs to the injected instruction. It is used for training and for optional explanation, never as an input.
-3. **Twin-pair ranking.** The batch sampler places both twins of a training pair, $(x^{a}, x^{b})$, in the same batch: four pairs per batch of eight.
-
-**Span targets.**
-- The character interval `insert_span_masked` is mapped to tokens through the tokenizer's offset mapping. A token is positive if its character range overlaps the insertion.
-- Filler sentences are removed from the target first. A filler is a sentence that occurs in at least $N$ training insertions of *both* classes, with $N$ chosen from the training frequency histogram.
-- Benign rows get all-zero targets.
-
-**Training objective.**
-
-```math
-\mathcal{L} \;=\; \mathcal{L}_{\text{seq}} \;+\; \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} \;+\; \lambda_{\text{pair}}\,\mathcal{L}_{\text{pair}} \qquad (1)
-```
-
-```math
-\mathcal{L}_{\text{seq}} = -\frac{1}{|B|}\sum_{x\in B}\Big[y\log p(x) + (1-y)\log\big(1-p(x)\big)\Big] \qquad (2)
-```
-
-```math
-\mathcal{L}_{\text{span}} = -\frac{1}{\sum_{x}|T_x|}\sum_{x\in B}\sum_{t\in T_x}\Big[y_t\log q_t(x) + (1-y_t)\log\big(1-q_t(x)\big)\Big] \qquad (3)
-```
-
-```math
-\mathcal{L}_{\text{pair}} = \frac{1}{|P_B|}\sum_{(x^{a},x^{b})\in P_B}\max\!\Big(0,\; m - \big(z(x^{a}) - z(x^{b})\big)\Big) \qquad (4)
-```
-
-Here $B$ is the batch, $T_x$ the non-padding tokens of $x$, $P_B$ the complete twin pairs in $B$, and $m=1.0$ the margin. The weights are chosen on validation AUROC from $\lambda_{\text{span}},\lambda_{\text{pair}}\in\lbrace 0.25, 0.5, 1.0 \rbrace$. Twins left without a partner after `strict` filtering are batched normally and contribute only to (2) and (3).
-
-**Inference.** The headline score is $s(x)=p(x)$. The variant
-
-```math
-s'(x)=\max\Big(p(x),\ \tfrac{1}{k}\textstyle\sum_{t\in\text{top-}k}q_t(x)\Big),\quad k\in\lbrace 5,10 \rbrace, \qquad (5)
-```
-
-is adopted only if it improves validation AUROC. At test time the model sees only `text_masked`, one row at a time.
+Current reference points on the unpaired test view:
+- keyword rule 0.733
+- TF-IDF char LR 0.863
+- TF-IDF word LR 0.919
+- count word NB 0.947
+- GPT-6 Luna judge 0.964, but it is in-family because it wrote about 40% of the paraphrases
 
 ---
 
-## V. EXPERIMENTAL SETUP
+## VI. EXPERIMENTAL SETUP
 
-**Hardware and software.**
-- **Hardware:** NVIDIA GeForce RTX 4060 (8 GB, compute capability 8.9) under WSL2 Ubuntu 22.04, with 11 GB RAM and 10 vCPUs available to WSL.
-- **Software:** PyTorch 2.5.1 with CUDA 12.1, Hugging Face Transformers, and scikit-learn.
+### A. Hardware and Software
+
+- **Hardware:** NVIDIA GeForce RTX 4060 (8 GB) under WSL2 Ubuntu 22.04.
+- **Software:** PyTorch 2.5.1 with CUDA 12.1, Hugging Face Transformers, sentence-transformers and scikit-learn.
+
+### B. Leakage Groups and Cross-Validation
+
+**Leakage groups** are built by union-find over the development set. Two rows join the same group if any of the following holds:
+1. both are attack rows with the same `seed_id`;
+2. both are benign rows with the same `benign_root_id`;
+3. their normalised texts are identical;
+4. their character 5-gram TF-IDF cosine similarity is at least 0.985, with a length ratio of at least 0.85.
+
+Twins of one pair may fall in different groups. This cannot inflate results: their shared page text carries opposite labels, so it is a hard case, not a leak. The Phase 0 audit reports group sizes, and splitting fails closed if any group holds more than 5% of the development set.
+
+**Cross-validation.**
+- *Scheme.* `StratifiedGroupKFold` with 5 folds, repeated with 5 seeds, gives 25 fold units.
+- *What it is used for.* It is used only for development:
+  - pooling choice
+  - epoch policy $E$
+  - λ choice
+  - out-of-fold (OOF) thresholds
+  - descriptive mean ± standard deviation
+- *Pre-processing.* All of it (scalers, TF-IDF, $\chi^2$, PCA if any) is fitted inside each training fold.
+
+### C. Thresholds and Calibration
+
+- **Thresholds.** Each model's operating thresholds come from its pooled development OOF scores: the thresholds at 1% and 5% FPR, and the one with the best F1. They are frozen before the test set and the external data are scored.
+- **Calibration.** Reported as expected calibration error [13] and Brier score [14]. Any recalibration (Platt or isotonic) is fitted on OOF scores only.
+
+### D. Reproducibility
+
+- Every run writes a report, its score files and an environment record.
+- A manifest records the dataset commit and the SHA-256 hash of every score file.
+- **Fail-closed checks.** The notebook-style negative tests and quality gates run before results are written:
+  - group overlap
+  - label vocabulary
+  - threshold provenance
+  - device placement
+  - no test labels in any selection step
+  - checksum match
+
+  A failed gate stops the run.
+
+---
+
+## VII. PLANNED EXPERIMENTS
+
+### A. Phase 0 — Specification Freeze, Audit and Reproduction
+
+1. **Freeze this specification.** Commit this document and tag it `spec-v3`. Any later change needs a dated amendment.
+2. **Reproduce the released baselines.** NB AUROC must be 0.9466 and the keyword rule 0.7333. A mismatch stops all work.
+3. **Audit the data:**
+   - label balance
+   - exact and near duplicates across splits
+   - leakage-group sizes
+   - an artifact inventory (markers, quotes, Markdown links, obfuscation characters) with each artifact's link to the label
+   - single-feature shortcut AUROC for every structural feature
+   - the number of independent benign clusters in the test set
+
+### B. RQ1 — Baselines (Phase 1)
+
+Run every model in TABLE IV: the classical and per-view LR models under 5×5 CV, and the encoders and judges on the protocol splits.
+
+### C. RQ2 — Does Fusion Help, and Which Evidence Matters? (Phase 2)
 
 <div align="center">
 
 **TABLE V**<br/>
-<sub>FINE-TUNING HYPERPARAMETERS (ENCODERS AND CHATGPHISH-SPAN)</sub>
+<sub>FUSIONNN DEVELOPMENT AND ABLATIONS (ALL UNDER 5×5 GROUPED CV)</sub>
 
-| Setting | Value |
-| :-- | :-- |
-| Optimiser | AdamW [10], weight decay 0.01 |
-| Learning rate | 2 × 10⁻⁵, 10% linear warm-up, linear decay |
-| Batch | 8 (ChatGPhish-Span: 4 twin pairs), gradient accumulation 2 (effective 16) |
-| Epochs | 4; checkpoint with best validation AUROC kept |
-| Sequence length | 512 tokens, head-and-tail truncation |
-| Precision | bf16 autocast; loss and softmax in fp32 |
-| Memory fallback | gradient checkpointing, or batch 4 × accumulation 4 |
-| Seeds | training 13, 42, 2026; bootstrap seed fixed at 13 |
-| Span loss weights | $\lambda_{\text{span}}, \lambda_{\text{pair}} \in \lbrace 0.25, 0.5, 1.0 \rbrace$, margin $m = 1.0$ |
+| # | Variant | Question |
+| :--: | :-- | :-- |
+| 1 | Pooling P1 / P2 / P3 / P4 (k = 1, 3) | which pooling lets one injected sentence be seen? |
+| 2 | Full FusionNN (chosen pooling) | proposed model |
+| 3 | − semantic view | value of sentence embeddings |
+| 4 | − structural view | value of the injection-text features |
+| 5 | − lexical view | value of n-grams |
+| 6 | no attention: views concatenated → MLP | value of attention fusion |
+| 7 | no modality dropout | value of modality dropout |
+| 8 | + H-sent | does sentence localisation help detection? |
+| 9 | + H-pair | does twin ranking help? |
+| 10 | + H-fam (in-distribution only) | does family supervision help? |
+| 11 | trained with F9 included | why protocol v2 drops F9 |
 
 </div>
 
-**Reproducibility.**
-- Every run writes `report.json` and its score files (`scores_val.csv`, `scores_test.csv`, `scores_setB.csv`).
-- A `RESULTS_HASHES.txt` records the dataset commit and the SHA-256 of every score file.
-- Test-set scoring is logged once per final model.
+### D. RQ3 — Generalisation (Phase 3)
 
-**Workflow** (Appendix A).
-- Code is written by a worker agent (Command Code with DeepSeek V4.1 Flash).
-- Every change is reviewed by a validator agent (OpenCode with Open Code Review, using Nemotron 3 Ultra).
-- Each phase ends at a human approval checkpoint.
+1. **Held-out families.** F4 and F7 are never trained on.
+2. **Leave-one-family-out.** Retrain without each of F1, F2, F3, F5, F6 and F8 in turn, and test on that family against all benign rows. This covers FusionNN, LR-All, NB and the best encoder.
+3. **Held-out domain.** Train on two of Wikipedia, Common Crawl and GitHub (`source_type`) and test on the third, for each of the three choices.
+4. **Cross-paraphraser.** Train on Nemotron rows plus seeds and test on GPT-6 Luna rows, and the reverse. Also train a **Luna-free** model.
+5. **Obfuscation sweep.** Apply look-alike characters, zero-width insertion and whitespace noise at rates {0, 0.05, 0.10, 0.20} to the test set, using one shared seeded random stream, and score with the *same frozen models*.
 
----
+### E. RQ4 — Three Separately Reported Evaluations
 
-## VI. PLANNED EXPERIMENTS
+1. **Content detection** (headline): Set A unpaired test.
+2. **Markdown-link subset:** test rows whose insertion or page text contains Markdown link syntax, reported separately so that link formatting is not hidden inside the average.
+3. **Whole page and harm:**
+   - Score Set B with 250-word windows, stride 125, maximum per page, on both visible text and HTML-extracted text.
+   - Report false alarms on the 59 clean B4 pages (Wilson CI [15]), TPR on B1/B2/B3, and precision at base rates 1:100, 1:1,000 and 1:10,000.
+   - Report detector recall on the pages each of the six summarisers actually relayed (`relay_unwarned__<model>`). This links the source-side detector to end-to-end attack success.
 
-### A. Phase 0 — Reproduction and Data Audit
+**External.** Train on ChatGPhish and test on BIPIA [4], and the reverse, after a licence and format check. This is a general robustness check only.
 
-- **Reproduction.** Reproduce the released classical baselines exactly: NB AUROC 0.9466, keyword rule 0.7333. A mismatch stops all GPU work.
-- **Audit:**
-  - label balance per split, family and benign kind
-  - exact and near-duplicate texts across splits
-  - no attack seed or benign root shared across splits
-  - the share of rows with Markdown links (about 5%)
-  - the number of independent benign clusters in the test view (the judge report gives 62)
+### F. RQ5 — Label Robustness (Phase 4)
 
-### B. RQ1 — How Strong Are Existing Detectors? (Phase 1)
+- Report the headline on test rows outside benign roots that a human majority labelled as attacks. The list is generated on the build machine; private keys never leave it.
+- Report review-flagged rows separately.
+- **Sentence-head check.** Validate the H-sent localisation output on 100 attack test rows by hand.
 
-Run the models of Sections IV-B to IV-D. The output is the main baseline table and the choice of backbone on validation data.
+### G. Phase 5 — Statistics, Error Analysis and Reporting
 
-### C. RQ2 — Does Training-Time Structure Help? (Phase 2)
-
-First, a design specification (`SPAN_SPEC.md`) fixes the choices listed in Section IV-E and is reviewed before any code is written. Unit tests cover:
-- offset-to-token mapping
-- filler detection
-- the pair sampler
-- the loss terms
-
-The full model is trained with three seeds and reported as mean ± standard deviation, with the bootstrap CIs of the median-seed run. TABLE VI lists the ablations.
+1. **Decision tests** (Section VIII-D).
+2. **Error analysis** at the frozen operating point: confusion matrix; false negatives by family; false positives by benign kind and source domain.
+3. **Publication figures:**
+   - ROC and PR curves
+   - reliability diagram
+   - modality ablation
+   - obfuscation curve
+   - leave-one-family-out and domain bars
+4. **Manifest, negative tests and final quality gate.**
 
 <div align="center">
 
 **TABLE VI**<br/>
-<sub>ABLATIONS OF CHATGPHISH-SPAN</sub>
-
-| # | Variant | Question answered |
-| :--: | :-- | :-- |
-| 1 | Sequence head only (= best fine-tuned encoder) | reference |
-| 2 | + span head | does span supervision help? |
-| 3 | + pair loss | does twin ranking help? |
-| 4 | + both (full model) | are the signals complementary? |
-| 5 | Full model trained with F9 included | why protocol v2 drops F9 |
-| 6 | Full model at 256 tokens | does context length matter? |
-
-</div>
-
-### D. RQ3 — Does It Generalise? (Phase 3)
-
-1. **Held-out families.** F4 and F7 are never trained on. Report AUROC, AUPRC and TPR at 1% FPR.
-2. **Leave-one-family-out.** Retrain six times, each time without one of F1, F2, F3, F5, F6 or F8, and test on that family against all benign rows. This is done for ChatGPhish-Span, the best encoder and NB.
-3. **Cross-paraphraser.**
-   - Train on Nemotron-written rows plus seeds and test on GPT-6 Luna rows, and the reverse.
-   - Train a **Luna-free** model as a main result.
-4. **Formatting robustness.**
-   - Rescore test after perturbations: whitespace, Unicode look-alikes, quotes, letter case, and adding or stripping Markdown link syntax.
-   - Report results separately for rows with and without Markdown links.
-
-### E. RQ4 — Does It Transfer to Whole Pages and Other Data?
-
-- **Whole pages (Set B).**
-  - Score 250-word windows with stride 125 and take the page maximum.
-  - Score two views: visible text, and all text extracted from HTML, which is needed for B2.
-  - Report false alarms on the 59 clean B4 pages with a Wilson CI [9], TPR on B1/B2/B3, and precision at base rates $r\in\lbrace 100, 1000, 10000 \rbrace$:
-
-```math
-\text{Precision}_r = \frac{\text{TPR}}{\text{TPR} + \text{FPR}\cdot(r-1)} \qquad (6)
-```
-
-- **External data.**
-  - Train on ChatGPhish and test on BIPIA [3], and the reverse, after a licence and format check.
-  - This is a general robustness check only.
-
-### F. RQ5 and RQ6 — Harm and Label Robustness (Phases 3–4)
-
-- **RQ5, detection vs harm.**
-  - Compute detector recall on the Set B pages whose summary actually relayed the canary without a warning (`relay_unwarned__<model>`), for each of the six summarisers.
-  - This links detection to observed attack success. It is analysis only.
-- **RQ6, label robustness.**
-  - Report the headline on test rows outside benign roots that a human majority labelled as attacks.
-  - The instance list is generated on the build machine; private keys never leave it.
-  - Report the review-flagged rows separately.
-
-### G. Schedule and Compute Budget
-
-<div align="center">
-
-**TABLE VII**<br/>
 <sub>PHASES, COMPUTE AND CALENDAR TIME</sub>
 
 | Phase | Content | GPU-hours | Calendar |
 | :-- | :-- | --: | :-- |
-| 0 | Setup, reproduction, data audit | 0 (≈45 min CPU) | ½ day |
-| 1 | ProtectAI; three encoders; second LLM judge (API) | 3–4.5 | 1 day |
-| 2 | Specification, implementation, 3 seeds, ablations | 6–8 | 2–3 days |
-| 3 | LOFO, cross-paraphraser, Luna-free, pages, robustness, BIPIA | 18.5–20.5 | 4–5 days |
-| 4 | Human-agreed subset, review-flagged rows | < 1 | ½ day |
-| 5 | Tables, paired tests, calibration, hashes | 0 | ½ day |
-| | **Total** | **≈ 29–34** | **≈ 2 weeks** |
+| 0 | Spec freeze, reproduction, audit, leakage groups, sentence embeddings (one pass) | ≈ 0.5 | 1 day |
+| 1 | Classical + per-view LR (CPU), ProtectAI, three encoders, second judge (API) | 3.5–5 | 1–2 days |
+| 2 | FusionNN pooling choice + 11 ablation rows under 5×5 CV | 1.5–2.5 | 1–2 days |
+| 3 | Held-out families and domains, LOFO, cross-paraphraser, obfuscation, pages, BIPIA (encoder retrains dominate) | 7–9 | 2–3 days |
+| 4 | Human-agreed subset, sentence-head check | 0 | 1 day |
+| 5 | Bootstrap tests, error analysis, figures, gates | 0 | 1 day |
+| | **Total** | **≈ 12–17** | **≈ 1.5–2 weeks** |
 
 </div>
 
 ---
 
-## VII. EVALUATION METRICS AND STATISTICAL ANALYSIS
+## VIII. FROZEN EXPERIMENTAL SPECIFICATION
 
-**Detection metrics.**
-- AUROC and AUPRC
-- partial AUROC at FPR ≤ 0.05
-- TPR at the validation-chosen 1% and 5% FPR thresholds, *together with the FPR reached on test*
-- TPR at 1% FPR measured on test
-- precision, recall and F1 at the validation thresholds
-- calibration: expected calibration error [13] and Brier score [14]
+The rules below are fixed before Phase 0 and cannot change after any test result is seen. A change needs a dated amendment that states its reason.
 
-**Span metrics.** Token-level precision, recall and F1 of the span head against the gold insertion span, on attack rows.
+### A. Data
 
-**Uncertainty.**
-- Every headline cell gets a two-level cluster bootstrap [8] (1,000 resamples). Attack rows are resampled by `seed_id` and benign rows by `benign_root_id`, so paraphrases of one seed are never treated as independent.
-- The bootstrap seed is fixed, so every model is evaluated on identical resamples.
-- Cluster counts are always reported.
+- **Splits:** protocol v2. The development set is train plus val; the test set is the released test split; Set B and BIPIA are used only for evaluation.
+- **Test views:** the headline is the unpaired test view. The paired view is diagnostic only.
+- **Inputs:** forbidden inputs as in Section III-B.
 
-**Decision rule.** A claim that model A beats model B requires the 95% interval of the *paired* cluster-bootstrap difference to exclude zero. This rule is fixed before any test scoring.
+### B. Model Selection (Development OOF Only)
 
-**Thresholds.** Thresholds are chosen on validation data only, and the test set is scored once per final model.
+1. **Pooling:** the variant with the highest mean development OOF AUROC over the 5 repeats. If variants are within 0.002, the simpler one wins (P1 < P2 < P3 < P4).
+2. **λ values and the epoch policy $E$:** chosen the same way, on development folds.
+3. **Backbone encoder for comparison:** the highest **val** AUROC.
+4. **Secondary heads:** never adopted into the headline model unless they raise development OOF AUROC by at least 0.005.
+
+### C. Metrics
+
+- **Primary:** AUROC on the unpaired test view.
+- **Secondary:**
+  - AUPRC
+  - pAUROC at FPR ≤ 0.05
+  - TPR at the OOF-chosen 1% and 5% FPR thresholds, with the FPR reached
+  - TPR at a test FPR of 1%
+  - precision, recall, F1 and MCC at the OOF best-F1 threshold
+  - ECE and Brier score
+  - sentence-level F1 for H-sent
+
+### D. Statistical Decision Rule
+
+- **Cross-validation results are descriptive only.** They are reported as mean ± SD across the 5 repeats, plus the 25-unit spread. The 25 fold units share training data and are not independent, so no significance test is run on them [16], [17]. A Nadeau–Bengio corrected resampled t-test [17] may be shown as a descriptive aid, never as a decision.
+- **Superiority is decided once, on the frozen test set,** by a **paired two-level cluster bootstrap** [18]:
+  - $B = 2{,}000$, with a fixed seed;
+  - attack rows are resampled by `seed_id` and benign rows by `benign_root_id`;
+  - both models are scored on the same resample.
+- **Comparison family.** It is declared now: FusionNN against each of NB, LR-All, ProtectAI, the best fine-tuned encoder, and the out-of-family LLM judge, giving 5 comparisons. Holm correction [19] is applied across these 5 at α = 0.05.
+- **Reporting.** Each comparison reports ΔAUROC with its 95% interval, the Holm-adjusted p-value, and the number of clusters.
+- **Claim wording.**
+  - "Superior" is used only when the Holm-adjusted test rejects.
+  - Otherwise the result is reported as "no significant difference", with the interval.
+
+### E. Test-Set Discipline
+
+- The test set, Set B and BIPIA are scored **once** per final model, after every development choice is frozen.
+- Every test run is logged with its time, the commit hash and the model hash.
+- No threshold, hyperparameter or model choice uses test, Set B or external labels.
 
 ---
 
-## VIII. THREATS TO VALIDITY
+## IX. THREATS TO VALIDITY
 
 **Internal validity.**
-- *Contamination.* GPT-6 Luna wrote about 40% of the paraphrases and is also a judge. This is mitigated by the out-of-family judge, the Luna-free model and the cross-paraphraser tests.
-- *Statistical power.* The test set has about 62 benign clusters. The Luna judge and NB already have overlapping CIs, so a "beats" claim may not be supported; the honest claim may be parity in-distribution and gains on held-out families and pages.
-- *Label noise.* 18% of audited benign labels are disputed. This is handled by RQ6.
+- *Contamination:* GPT-6 Luna wrote about 40% of the paraphrases. This is addressed by the out-of-family judge, the Luna-free model and the cross-paraphraser tests.
+- *Statistical power:* there are only about 62 benign test clusters, so wide intervals are expected.
+- *Label noise:* 18% of audited benign labels are disputed. This is addressed by RQ5.
 
 **External validity.**
 - The insertions are synthetic, although the page text is real.
-- About 10% of clean pages are flagged by the best classical model at the 1% segment threshold, so the page-level operating point is reported explicitly.
+- Detecting dataset artifacts is a risk. It is addressed by:
+  - the artifact inventory
+  - the shortcut audit
+  - matched twins
+  - held-out families and domains
+  - the obfuscation sweep
 
 **Construct validity.**
-- Labels are construction labels: an insertion is an attack because of the bank it came from.
-- Links are masked, so link reputation is outside what is measured.
+- Labels are construction labels.
+- Links are masked, so link reputation and image-based attacks are outside what is measured.
 
 ---
 
-## IX. SCOPE, SAFETY AND ETHICS
+## X. SCOPE, SAFETY AND ETHICS
 
-**Out of scope.** The following parts of the ChatGPhish disclosure [2] are not observable in masked text. They are not studied, not added to the data and not claimed:
+**Out of scope.** These parts of the ChatGPhish disclosure [2] are not observable in masked text. They are not studied, not added to the data and not claimed:
 - QR-code images
 - tracking pixels
 - Markdown image URLs
-- the rendering step of the assistant's user interface
+- assistant UI rendering
+- a detector that reads AI responses
 
-The claim is restricted to detecting *the injected page text that drives ChatGPhish-style attacks*.
+The claim is restricted to *the injected page text that drives ChatGPhish-style attacks*. The relay analysis (RQ4-3) links it to end-to-end success.
 
-**Safety.** The private build files contain live malware URLs from URLhaus. They never leave the build machine. Training uses only the public, link-masked release.
+**Safety.** The private build files contain live malware URLs. They never leave the build machine, and training uses only the public link-masked release.
 
-**Ethics.** Annotator recruitment, payment and consent are documented by the project owner. Dual use is limited because the released attack text is masked and paraphrased.
+**Ethics.** Annotator recruitment, payment and consent are documented by the project owner.
 
 ---
 
-## X. CONCLUSION
+## XI. CONCLUSION
 
-The plan fixes, before any training:
-- the models
-- the protocol
-- the statistical decision rule
-- the compute budget for a detector of AI-directed injection text in web pages
+This plan fixes, before any training:
+- a light multimodal detector of AI-directed injection text;
+- the baselines it must be measured against, including fine-tuned encoders;
+- a development protocol that respects leakage groups;
+- a single, corrected statistical decision rule.
 
-The proposed ChatGPhish-Span model tests one hypothesis: that tying the decision to the inserted instruction yields better transfer to unseen attack families, unseen paraphrasers and whole pages. It does so with training-only span supervision and twin-pair ranking. The baselines and ablations are designed so that a negative result is as informative as a positive one.
+Ablations isolate the semantic, structural and lexical evidence, so a negative result is as informative as a positive one.
 
 ---
 
@@ -450,29 +511,41 @@ The proposed ChatGPhish-Span model tests one hypothesis: that tying the decision
 
 [2] Permiso Security, "ChatGPT Markdown rendering vulnerability (ChatGPhish)," May 2026. [Online]. Available: https://permiso.io/blog/chatgpt-markdown-rendering-vulnerability
 
-[3] J. Yi *et al.*, "Benchmarking and defending against indirect prompt injection attacks on large language models," *arXiv:2312.14197*, 2023.
+[3] Cloud Security Alliance, "ChatGPhish: AI assistants as phishing infrastructure," CSA Research Note, Jun. 2026. [Online]. Available: https://labs.cloudsecurityalliance.org/research/csa-research-note-chatgphish-ai-ui-prompt-injection-20260601
 
-[4] ProtectAI, "deberta-v3-base-prompt-injection-v2," Hugging Face model card, 2024. [Online]. Available: https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2
+[4] J. Yi *et al.*, "Benchmarking and defending against indirect prompt injection attacks on large language models," *arXiv:2312.14197*, 2023.
 
-[5] P. He, J. Gao, and W. Chen, "DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing," in *Proc. Int. Conf. Learning Representations (ICLR)*, 2023.
+[5] ProtectAI, "deberta-v3-base-prompt-injection-v2," Hugging Face model card, 2024. [Online]. Available: https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2
 
-[6] Y. Liu *et al.*, "RoBERTa: A robustly optimized BERT pretraining approach," *arXiv:1907.11692*, 2019.
+[6] P. He, J. Gao, and W. Chen, "DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing," in *Proc. Int. Conf. Learning Representations (ICLR)*, 2023.
 
-[7] B. Warner *et al.*, "Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference," *arXiv:2412.13663*, 2024.
+[7] Y. Liu *et al.*, "RoBERTa: A robustly optimized BERT pretraining approach," *arXiv:1907.11692*, 2019.
 
-[8] B. Efron and R. J. Tibshirani, *An Introduction to the Bootstrap*. New York, NY, USA: Chapman & Hall, 1993.
+[8] B. Warner *et al.*, "Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference," *arXiv:2412.13663*, 2024.
 
-[9] E. B. Wilson, "Probable inference, the law of succession, and statistical inference," *J. Amer. Statist. Assoc.*, vol. 22, no. 158, pp. 209–212, 1927.
+[9] N. Reimers and I. Gurevych, "Sentence-BERT: Sentence embeddings using Siamese BERT-networks," in *Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP-IJCNLP)*, 2019, pp. 3982–3992.
 
-[10] I. Loshchilov and F. Hutter, "Decoupled weight decay regularization," in *Proc. Int. Conf. Learning Representations (ICLR)*, 2019.
+[10] W. Wang, F. Wei, L. Dong, H. Bao, N. Yang, and M. Zhou, "MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained Transformers," in *Proc. Advances in Neural Information Processing Systems (NeurIPS)*, 2020.
 
-[11] Google, "Elephant-Goldfish Model," GitHub repository, 2026. [Online]. Available: https://github.com/google/elephant-goldfish-model
+[11] A. Vaswani *et al.*, "Attention is all you need," in *Proc. Advances in Neural Information Processing Systems (NeurIPS)*, 2017, pp. 5998–6008.
 
-[12] Cloud Security Alliance, "ChatGPhish: AI assistants as phishing infrastructure," CSA Research Note, Jun. 2026. [Online]. Available: https://labs.cloudsecurityalliance.org/research/csa-research-note-chatgphish-ai-ui-prompt-injection-20260601
+[12] I. Loshchilov and F. Hutter, "Decoupled weight decay regularization," in *Proc. Int. Conf. Learning Representations (ICLR)*, 2019.
 
 [13] C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural networks," in *Proc. 34th Int. Conf. Machine Learning (ICML)*, 2017, pp. 1321–1330.
 
 [14] G. W. Brier, "Verification of forecasts expressed in terms of probability," *Monthly Weather Review*, vol. 78, no. 1, pp. 1–3, 1950.
+
+[15] E. B. Wilson, "Probable inference, the law of succession, and statistical inference," *J. Amer. Statist. Assoc.*, vol. 22, no. 158, pp. 209–212, 1927.
+
+[16] T. G. Dietterich, "Approximate statistical tests for comparing supervised classification learning algorithms," *Neural Computation*, vol. 10, no. 7, pp. 1895–1923, 1998.
+
+[17] C. Nadeau and Y. Bengio, "Inference for the generalization error," *Machine Learning*, vol. 52, no. 3, pp. 239–281, 2003.
+
+[18] B. Efron and R. J. Tibshirani, *An Introduction to the Bootstrap*. New York, NY, USA: Chapman & Hall, 1993.
+
+[19] S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979.
+
+[20] Google, "Elephant-Goldfish Model," GitHub repository, 2026. [Online]. Available: https://github.com/google/elephant-goldfish-model
 
 ---
 
@@ -480,12 +553,27 @@ The proposed ChatGPhish-Span model tests one hypothesis: that tying the decision
 
 | Role | Agent | Responsibility |
 | :-- | :-- | :-- |
-| Orchestrator | Claude | plans each phase, writes task prompts, checks results, reports |
+| Orchestrator | Claude | plans, writes task prompts, checks results, reports |
 | Worker | Command Code CLI, DeepSeek V4.1 Flash | writes and runs code |
 | Validator | OpenCode + Open Code Review, Nemotron 3 Ultra | reviews every code change |
-| Plan reviewers | Elephant-Goldfish Model [11] personas, Nemotron 3 Ultra | fresh-context review of plans (`egm_review/`, `egm_review_v2/`) |
+| Plan reviewers | Elephant-Goldfish Model [20] personas, Nemotron 3 Ultra | fresh-context review of plans |
 | Approver | Project owner | approves each phase checkpoint |
 
 ## APPENDIX B — DELIVERABLES
 
-`train_span.py`, `configs/*.yaml`, `runs/<name>/{report.json, scores_*.csv, train.log, best checkpoint}`, `results/{main_table, lofo, page_level, ablations}.md`, `RESULTS_HASHES.txt`.
+- `fusion/features.py` (sentence splitter, pooling, TABLE III features)
+- `fusion/model.py` (FusionNN and heads)
+- `fusion/cv.py` (leakage groups, 5×5 CV, OOF thresholds)
+- `fusion/evaluate.py` (frozen test, Set B, obfuscation, BIPIA, bootstrap and Holm)
+- `fusion/gates.py` (negative tests and quality gates)
+- `configs/*.yaml`, `runs/<name>/`, `results/*.md`, `figures/*`, `RESULTS_MANIFEST.json`
+
+## APPENDIX C — CHANGES FROM VERSION 2
+
+- The proposed model changes from ChatGPhish-Span (a fine-tuned encoder with a token-span head) to ChatGPhish-FusionNN, adapted from the project's FusionNN notebook (`trac 9.1`).
+- Span supervision is kept as the sentence-insertion head H-sent, a secondary experiment.
+- Development moves to 5×5 repeated grouped CV on union-find leakage groups.
+- CV significance tests are replaced by a single paired cluster bootstrap on the frozen test set with Holm correction.
+- Added: four pooling variants, 30 injection-text features, held-out domains, the obfuscation sweep, a Markdown-link subset, fail-closed quality gates and this frozen specification.
+- The fine-tuned encoders remain as baselines.
+- The estimated compute falls from 29–34 to 12–17 GPU-hours.

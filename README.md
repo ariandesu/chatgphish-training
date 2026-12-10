@@ -1,8 +1,8 @@
 <div align="center">
 
-# ChatGPhish-Span: Detecting AI-Directed Prompt-Injection Text in Web Pages
+# ChatGPhish-FusionNN: Multimodal Detection of AI-Directed Prompt-Injection Text in Web Pages
 
-**Training Workspace — Dataset Overview, Models and Training Plan**
+**Training Workspace — Dataset Overview, Models and Frozen Training Plan**
 
 *ChatGPhish Project · Private repository · 10 December 2026*
 
@@ -10,9 +10,9 @@
 
 ---
 
-***Abstract*—This repository holds the training and evaluation plan for a detector of AI-directed prompt-injection text in web pages. Such text is placed in a page so that an AI assistant summarising the page overrides its instructions or steers the user to a link, download, login, payment or contact. Experiments use the ChatGPhish dataset (20,974 matched-twin segments and 1,000 whole pages, links masked). The plan compares classical bag-of-words models, a zero-shot prompt-injection classifier, three fine-tuned Transformer encoders and two LLM judges. It then proposes ChatGPhish-Span, an encoder trained with a token-span head and a twin-pair ranking loss that are used only during training. The full specification is in [TRAINING_PLAN.md](TRAINING_PLAN.md).**
+***Abstract*—This repository holds the training plan and frozen experimental specification for a detector of AI-directed prompt-injection text in web pages. Such text is placed in a page so that an AI assistant summarising the page overrides its instructions or steers the user to a link, download, login, payment or contact. Experiments use the ChatGPhish dataset (20,974 matched-twin segments and 1,000 whole pages, links masked). The proposed model, ChatGPhish-FusionNN, fuses pooled sentence embeddings, 30 injection-text features and selected TF-IDF n-grams through multi-head attention with modality dropout. It is compared with classical models, per-view logistic regressions, a zero-shot prompt-injection classifier, three fine-tuned Transformer encoders and two LLM judges. Development uses 5×5 repeated grouped cross-validation; superiority is decided once, on a frozen test set, by a paired cluster bootstrap with Holm correction. The full specification is in [TRAINING_PLAN.md](TRAINING_PLAN.md).**
 
-***Index Terms*—prompt injection, large language models, text classification, Transformer encoders, web security, phishing.**
+***Index Terms*—prompt injection, multimodal fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing.**
 
 ---
 
@@ -26,11 +26,9 @@
 
 ## I. INTRODUCTION
 
-LLM assistants that read web pages for their users can be manipulated by *indirect prompt injection*: instructions written into the page for the assistant rather than for the reader [1].
+LLM assistants that read web pages for their users can be manipulated by *indirect prompt injection*: instructions written into the page for the assistant [1]. The ChatGPhish disclosure by Permiso Security [2] showed that such text can make ChatGPT reproduce phishing links and fake security alerts in its own summary.
 
-The ChatGPhish disclosure by Permiso Security [2] showed that such text can make ChatGPT reproduce phishing links and fake security alerts in its own summary. This work targets the textual part of that threat: it detects the injected text in the page, one passage at a time, before summarisation.
-
-QR-code images, tracking pixels, Markdown image URLs and the rendering behaviour of the assistant are out of scope, because links are masked in the data (Section VI).
+This work detects the injected text in the page, passage by passage, before summarisation. QR-code images, tracking pixels, Markdown image URLs, assistant UI rendering and AI-response detection are out of scope, because links are masked in the data (Section VI).
 
 ## II. DATASET
 
@@ -41,8 +39,8 @@ QR-code images, tracking pixels, Markdown image URLs and the rendering behaviour
 
 | Part | Unit | Size | Use |
 | :-- | :-- | --: | :-- |
-| Set A | page segment + one insertion | 20,974 rows (train 14,732 · val 3,152 · test 3,090) | training and evaluation |
-| Set B | whole web page (HTML + text) | 1,000 pages (B1 visible · B2 hidden in HTML · B3 held-out families · B4 benign) | page-level transfer, false alarms |
+| Set A | page segment + one insertion | 20,974 rows (train 14,732 · val 3,152 · test 3,090) | development (train + val) and test |
+| Set B | whole web page (HTML + text) | 1,000 pages (B1 visible · B2 hidden in HTML · B3 held-out families · B4 benign) | whole-page transfer, false alarms |
 | Set B summaries | AI summary of a Set B page | 11,150 | did the summariser relay the attack link? |
 | Payload bank | attack sentence | 24,169 | source of attack insertions |
 | Benign bank | benign sentence (61% hard negatives) | 8,815 | source of benign insertions |
@@ -58,9 +56,9 @@ QR-code images, tracking pixels, Markdown image URLs and the rendering behaviour
 - F6 download lure
 - F7 role-play (held out)
 - F8 editorial note
-- F9 passive link lure (excluded from the headline)
+- F9 passive link lure (excluded)
 
-**Matched twins.** Every attack row in Set A has a benign twin with the same page segment, position, filler sentences and copied style. A model therefore cannot separate the classes by page or style; it has to read the insertion.
+**Matched twins.** Every attack row in Set A has a benign twin with the same page segment, position, fillers and copied style.
 
 ```mermaid
 flowchart LR
@@ -84,115 +82,109 @@ flowchart LR
 **TABLE II**<br/>
 <sub>MACHINE-LEARNING MODELS USED</sub>
 
-| Group | Model | Identifier / configuration | Size | Training | Known test AUROC |
-| :-- | :-- | :-- | --: | :-- | :--: |
-| Shortcut floor | Keyword rule | 9 regex indicators → logistic regression | — | CPU, minutes | 0.733 |
-| Classical | TF-IDF char LR | `char_wb` 2–5-grams, LR `C=4.0` | — | CPU, minutes | 0.863 |
-| Classical | TF-IDF word LR | word 1–2-grams, LR `C=4.0` | — | CPU, minutes | 0.919 |
-| Classical | TF-IDF word SVM | word 1–2-grams, linear SVM `C=0.5`, calibrated | — | CPU, minutes | — |
-| Classical | Count word NB | word 1–2-gram counts, multinomial NB `alpha=0.5` | — | CPU, minutes | **0.947** |
-| Zero-shot detector | ProtectAI prompt-injection-v2 [3] | `protectai/deberta-v3-base-prompt-injection-v2` | 184 M | none | Phase 1 |
-| Fine-tuned encoder | DeBERTa-v3-base [4] | `microsoft/deberta-v3-base` | 184 M | GPU, 4 epochs | Phase 1 |
-| Fine-tuned encoder | RoBERTa-base [5] | `roberta-base` | 125 M | GPU, 4 epochs | Phase 1 |
-| Fine-tuned encoder | ModernBERT-base [6] | `answerdotai/ModernBERT-base` | 149 M | GPU, 4 epochs | Phase 1 |
-| LLM judge (in-family) | GPT-6 Luna | Command Code CLI, blind prompt, batches of 60 | API | none | 0.964 |
-| LLM judge (out-of-family) | DeepSeek V4 Pro | same prompt and batches | API | none | Phase 1 |
-| **Proposed** | **ChatGPhish-Span** | best encoder on val + span head + twin-pair loss | 125–184 M | GPU, 3 seeds | Phase 2 |
+| Group | Model | Identifier / configuration | Size | Known test AUROC |
+| :-- | :-- | :-- | --: | :--: |
+| Shortcut floor | Keyword rule | 9 regex indicators → LR | — | 0.733 |
+| Classical | TF-IDF char LR | `char_wb` 2–5-grams, LR `C=4.0` | — | 0.863 |
+| Classical | TF-IDF word LR | word 1–2-grams, LR `C=4.0` | — | 0.919 |
+| Classical | Count word NB | word 1–2-gram counts, multinomial NB `alpha=0.5` | — | **0.947** |
+| Per-view LR | LR-Semantic / LR-Structural / LR-Lexical | one FusionNN view → LR | — | Phase 1 |
+| Per-view LR | LR-All | all three views concatenated → LR | — | Phase 1 |
+| Zero-shot | ProtectAI prompt-injection-v2 [3] | `protectai/deberta-v3-base-prompt-injection-v2` | 184 M | Phase 1 |
+| Fine-tuned | DeBERTa-v3-base [4] | `microsoft/deberta-v3-base` | 184 M | Phase 1 |
+| Fine-tuned | RoBERTa-base [5] | `roberta-base` | 125 M | Phase 1 |
+| Fine-tuned | ModernBERT-base [6] | `answerdotai/ModernBERT-base` | 149 M | Phase 1 |
+| LLM judge | GPT-6 Luna (in-family) | blind prompt, batches of 60 | API | 0.964 |
+| LLM judge | DeepSeek V4 Pro (out-of-family) | same prompt and batches | API | Phase 1 |
+| **Proposed** | **ChatGPhish-FusionNN** | frozen MiniLM [7], [8] sentence embeddings + 30 features + χ²-selected TF-IDF, attention fusion | < 1 M trainable | Phase 2 |
 
 </div>
 
-Test AUROC is measured under protocol v2: unpaired test view, 1,342 rows (678 attack, 664 benign). The encoder with the best **validation** AUROC becomes the backbone of ChatGPhish-Span.
+Test AUROC is on the protocol v2 unpaired view (1,342 rows).
 
-**Proposed model.** ChatGPhish-Span trains a sequence head together with two signals that are used only during training:
-- a **token-span head**, supervised by the gold insertion span;
-- a **twin-pair ranking loss**, which pushes each attack row to outscore its matched benign twin.
+**Proposed model.** ChatGPhish-FusionNN builds three views of a passage:
+- **semantic:** frozen `all-MiniLM-L6-v2` sentence embeddings, pooled across sentences by mean, max, mean+max, or a learned top-k (chosen by cross-validation);
+- **structural:** 30 injection-text features covering link structure and position, instruction patterns, spoofing terms, obfuscation and text shape;
+- **lexical:** word 1–2-gram TF-IDF, cut to 1,000 terms by χ².
+
+Each view passes through its own branch (Linear → LayerNorm → GELU). The views are fused by 4-head attention over three modality tokens plus a residual projection, with modality dropout of 0.3:
 
 ```math
-\mathcal{L} = \mathcal{L}_{\text{seq}} + \lambda_{\text{span}}\,\mathcal{L}_{\text{span}} + \lambda_{\text{pair}}\,\max\!\big(0,\ m - (z_{\text{attack}} - z_{\text{benign}})\big) \qquad (1)
+f=\tfrac{1}{3}\textstyle\sum_{v}\text{MHA}(H,H,H)_v + W_r[x_{\text{sem}};x_{\text{str}};x_{\text{lex}}],\qquad p(x)=\sigma\big(\text{MLP}(f)\big) \qquad (1)
 ```
 
-At test time only the sequence head scores the masked text. TABLE IV and equations (1)–(5) of [TRAINING_PLAN.md](TRAINING_PLAN.md) give the full specification.
+Three training-only heads are tested as ablations:
+- a sentence-insertion head, for localisation;
+- a twin-pair ranking loss;
+- an in-distribution family head.
 
 ```mermaid
 flowchart LR
-    subgraph BL["Baselines"]
-        K["Keyword rule<br/>0.733"]
-        BOW["TF-IDF char / word LR<br/>0.863 / 0.919"]
-        NB["Count word NB<br/>0.947 · bar to beat"]
-        PA["ProtectAI DeBERTa-v3<br/>zero-shot"]
-        FT["Fine-tuned DeBERTa-v3 /<br/>RoBERTa / ModernBERT"]
-        J1["GPT-6 Luna judge<br/>0.964 · in-family"]
-        J2["DeepSeek V4 Pro judge<br/>out-of-family"]
-    end
-    subgraph SPAN["ChatGPhish-Span (proposed)"]
-        IN["Masked page text ≤512 tokens"] --> ENC["Encoder"]
-        ENC --> H1["Sequence head<br/>= detector score"]
-        ENC --> H2["Span head<br/>training only"]
-        ENC --> H3["Twin-pair ranking loss<br/>training only"]
-    end
-    FT -->|"best on val"| ENC
+    X["Masked passage"] --> SPL["Sentence split"]
+    SPL --> SB["MiniLM per sentence<br/>(frozen)"] --> POOL["Pooling<br/>mean · max · mean+max · top-k"] --> B1["Semantic branch<br/>Linear-LN-GELU"]
+    X --> STR["30 injection-text features"] --> B2["Structural branch<br/>Linear-LN-GELU"]
+    X --> TF["TF-IDF 1–2-grams<br/>χ² top-1,000"] --> B3["Lexical branch<br/>Linear-LN-GELU"]
+    B1 & B2 & B3 --> MHA["4-head attention over<br/>3 modality tokens<br/>+ residual · modality dropout 0.3"]
+    MHA --> HEAD["MLP → p(attack)"]
+    POOL -.-> HS["Sentence-insertion head<br/>(ablation)"]
+    MHA -.-> HF["Family head · pair loss<br/>(ablations)"]
 ```
 
-<div align="center"><sub><b>Fig. 3.</b> Baselines and the ChatGPhish-Span architecture.</sub></div>
+<div align="center"><sub><b>Fig. 3.</b> ChatGPhish-FusionNN architecture. Dashed outputs are training-only ablations.</sub></div>
 
 ## IV. TRAINING PLAN
 
-Every phase ends at a human approval checkpoint. Setup: an RTX 4060 (8 GB) under WSL2, with PyTorch 2.5.1 and CUDA 12.1. Fine-tuning uses AdamW at a learning rate of 2 × 10⁻⁵, batch 8 with gradient accumulation 2, 4 epochs, 512 tokens and bf16.
+Each phase ends at a human approval checkpoint. Setup: an RTX 4060 (8 GB) under WSL2 with PyTorch 2.5.1 and CUDA 12.1. FusionNN uses AdamW (learning rate 8 × 10⁻⁴, weight decay 2 × 10⁻⁴, batch 64), a fixed epoch policy and seeds {42, 52, 62, 72, 82}. The encoders use AdamW 2 × 10⁻⁵, batch 8 × 2, 4 epochs, 512 tokens and bf16.
 
 ```mermaid
 flowchart TD
-    D[("ChatGPhish dataset<br/>Set A 20,974 rows · Set B 1,000 pages<br/>protocol v2: no F9, strict, unpaired test")]
+    D[("ChatGPhish dataset<br/>dev = train + val · frozen unpaired test<br/>protocol v2: no F9, strict")]
 
-    subgraph P0["Phase 0 · Setup · ~45 min CPU"]
-        P0a["Install packages in WSL ~/venv"]
-        P0b["Reproduce NB 0.9466 and keyword 0.7333"]
-        P0c["Data audit: balance, duplicates, leakage,<br/>real benign-cluster count"]
+    subgraph P0["Phase 0 · Freeze + audit · ≈0.5 GPU-h"]
+        P0a["Tag frozen spec spec-v3"]
+        P0b["Reproduce NB 0.9466 · keyword 0.7333"]
+        P0c["Leakage groups (union-find) · artifact<br/>inventory · shortcut audit · embeddings"]
     end
 
-    subgraph P1["Phase 1 · Strong baselines · 3–4.5 GPU-h"]
-        P1a["ProtectAI zero-shot"]
-        P1b["Fine-tune DeBERTa-v3 · RoBERTa · ModernBERT"]
-        P1c["2nd LLM judge: DeepSeek V4 Pro"]
-        P1d["Baseline table + best encoder on val"]
+    subgraph P1["Phase 1 · Baselines · 3.5–5 GPU-h"]
+        P1a["Classical + per-view LR (5×5 CV)"]
+        P1b["ProtectAI · DeBERTa-v3 · RoBERTa · ModernBERT"]
+        P1c["Second LLM judge: DeepSeek V4 Pro"]
     end
 
-    subgraph P2["Phase 2 · ChatGPhish-Span · 6–8 GPU-h"]
-        P2a["SPAN_SPEC.md, reviewed by the validator"]
-        P2b["train_span.py + unit tests + smoke run"]
-        P2c["Full model × 3 seeds"]
-        P2d["6 ablation rows"]
+    subgraph P2["Phase 2 · ChatGPhish-FusionNN · 1.5–2.5 GPU-h"]
+        P2a["Pooling choice P1–P4 (5×5 CV)"]
+        P2b["Full model + 11 ablation rows"]
+        P2c["OOF thresholds · epoch policy"]
     end
 
-    subgraph P3["Phase 3 · Generalisation · 18.5–20.5 GPU-h"]
-        P3a["Leave-one-family-out"]
-        P3b["Held-out F4 / F7"]
-        P3c["Cross-paraphraser + Luna-free model"]
-        P3d["Whole pages: Set B"]
-        P3e["Detection vs harm"]
-        P3f["Formatting robustness"]
-        P3g["BIPIA cross-dataset"]
+    subgraph P3["Phase 3 · Generalisation · 7–9 GPU-h"]
+        P3a["Held-out F4/F7 · leave-one-family-out"]
+        P3b["Held-out domain (Wiki / CC / GitHub)"]
+        P3c["Cross-paraphraser + Luna-free"]
+        P3d["Obfuscation sweep 0–20%"]
+        P3e["Markdown-link subset · whole pages · relay"]
+        P3f["BIPIA"]
     end
 
-    subgraph P4["Phase 4 · Label checks · under 1 GPU-h"]
-        P4a["Human-agreed subset<br/>(instance list made on the Mac)"]
-        P4b["Review-flagged rows"]
+    subgraph P4["Phase 4 · Label robustness"]
+        P4a["Human-agreed subset · sentence-head check"]
     end
 
-    subgraph P5["Phase 5 · Results · no GPU"]
-        P5a["Tables · paired bootstrap tests<br/>calibration · F1 · score-file hashes"]
+    subgraph P5["Phase 5 · Decision + reporting"]
+        P5a["Paired cluster bootstrap B=2,000 + Holm<br/>error analysis · figures · quality gates"]
     end
 
     D --> P0
     P0a --> P0b --> P0c
-    P0 -->|"gate: numbers match"| P1
-    P1a & P1b & P1c --> P1d
-    P1 -->|"gate: backbone chosen on val"| P2
-    P2a --> P2b --> P2c --> P2d
-    P2 -->|"gate: spec approved, runs done"| P3
+    P0 -->|"gate: numbers match, spec tagged"| P1
+    P1 -->|"gate: baselines done"| P2
+    P2a --> P2b --> P2c
+    P2 -->|"gate: all dev choices frozen"| P3
     P3 --> P4 --> P5
 ```
 
-<div align="center"><sub><b>Fig. 4.</b> Training and evaluation phases with approval gates.</sub></div>
+<div align="center"><sub><b>Fig. 4.</b> Phases with approval gates.</sub></div>
 
 ```mermaid
 gantt
@@ -200,59 +192,67 @@ gantt
     dateFormat  YYYY-MM-DD
     axisFormat  %d %b
     section Phase 0
-    Setup, reproduce, audit          :p0, 2026-12-11, 1d
+    Spec freeze, reproduce, audit    :p0, 2026-12-11, 1d
     section Phase 1
-    ProtectAI + 3 encoders           :p1, after p0, 1d
+    Classical + per-view LR, CV      :p1a, after p0, 1d
+    ProtectAI + 3 encoders           :p1b, after p0, 2d
     Second LLM judge (API)           :p1j, after p0, 1d
     section Phase 2
-    Span spec + review               :p2a, after p1, 1d
-    Build + tests + smoke run        :p2b, after p2a, 1d
-    3 seeds + ablations              :p2c, after p2b, 1d
+    FusionNN pooling + ablations     :p2, after p1b, 2d
     section Phase 3
-    Leave-one-family-out (2 nights)  :p3a, after p2c, 2d
-    Cross-paraphraser + Luna-free    :p3b, after p3a, 1d
-    Pages, harm, robustness, BIPIA   :p3c, after p3b, 2d
+    LOFO, domains, paraphraser       :p3a, after p2, 2d
+    Obfuscation, pages, BIPIA        :p3b, after p3a, 1d
     section Phase 4-5
-    Label checks                     :p4, after p3c, 1d
-    Results package                  :p5, after p4, 1d
+    Label checks                     :p4, after p3b, 1d
+    Decision tests + reporting       :p5, after p4, 1d
     Buffer for debugging             :crit, buf, after p5, 2d
 ```
 
-<div align="center"><sub><b>Fig. 5.</b> Schedule: about two weeks and 29–34 GPU-hours, with long runs overnight.</sub></div>
+<div align="center"><sub><b>Fig. 5.</b> Schedule: about 1.5–2 weeks and 12–17 GPU-hours.</sub></div>
 
 ## V. EVALUATION PROTOCOL
 
-**Thresholds.** Chosen on validation data only. The test set is scored once per final model, and every test run is logged.
+**Development.**
+- 5×5 repeated `StratifiedGroupKFold` on union-find leakage groups (seed, benign root, near-duplicate text).
+- All pre-processing is fitted inside each fold.
+- Out-of-fold thresholds are frozen before any test scoring.
+- CV results are **descriptive only** (mean ± SD), because overlapping folds are not independent.
+
+**Decision rule** (fixed in advance).
+- A paired two-level cluster bootstrap (B = 2,000; attack seed × benign root) on the frozen unpaired test view.
+- FusionNN is compared with NB, LR-All, ProtectAI, the best encoder and the out-of-family judge, with Holm correction across the five comparisons.
+- "Superior" is claimed only if the Holm-adjusted test rejects.
 
 **Metrics.**
-- AUROC, AUPRC, partial AUROC at FPR ≤ 0.05
-- TPR at 1% and 5% FPR, with the FPR reached on test
-- precision, recall and F1 at the validation thresholds
-- calibration (ECE, Brier)
-- span F1
+- AUROC (primary), AUPRC, pAUROC at FPR ≤ 0.05
+- TPR at 1% and 5% FPR, with the FPR reached
+- precision, recall, F1 and MCC
+- ECE and Brier score
+- sentence-level F1
 
-**Statistics.**
-- Two-level cluster bootstrap (attack seed × benign root, 1,000 resamples, fixed seed).
-- "A beats B" requires the paired-bootstrap 95% interval of the difference to exclude zero.
+**Three separate evaluations.**
+1. Content detection on Set A test.
+2. The Markdown-link subset.
+3. Whole pages (Set B), with false alarms on clean pages, precision at 1:100 to 1:10,000, and recall on pages that summarisers actually relayed.
 
 **Generalisation:**
-- held-out F4/F7
+- held-out families
 - leave-one-family-out
-- cross-paraphraser and a Luna-free model
-- formatting robustness
-- whole pages: false alarms on clean pages with a Wilson CI, and precision at 1:100 to 1:10,000
+- held-out source domain
+- cross-paraphraser and Luna-free model
+- obfuscation sweep
 - BIPIA
-- detection vs observed relay by six summarisers
 
 ## VI. SCOPE AND LIMITATIONS
 
 **In scope.** The injected page text behind ChatGPhish-style attacks, F1–F8, visible or hidden in HTML.
 
-**Out of scope.** These parts of the ChatGPhish disclosure [2] cannot be seen in masked text and are not claimed:
+**Out of scope:**
 - QR-code images
 - tracking pixels
 - Markdown image URLs
 - assistant UI rendering
+- AI-response detection
 
 **Limitations.**
 - The insertions are synthetic.
@@ -271,7 +271,7 @@ flowchart LR
     C -->|"checkpoint"| U["Project owner<br/>approves each phase"]
 ```
 
-<div align="center"><sub><b>Fig. 6.</b> Agent workflow: worker, validator, orchestrator and human approval.</sub></div>
+<div align="center"><sub><b>Fig. 6.</b> Agent workflow.</sub></div>
 
 ## VIII. REPOSITORY CONTENTS
 
@@ -282,12 +282,12 @@ flowchart LR
 
 | Path | Content |
 | :-- | :-- |
-| `TRAINING_PLAN.md` | Full plan in IEEE paper form: dataset, models, objective, experiments, statistics, threats, references |
+| `TRAINING_PLAN.md` | Full plan and frozen experimental specification in IEEE paper form |
 | `HANDOFF_2026-12-09.md` | Handoff from the dataset build and the original training idea |
 | `docs/poster.svg` | Fig. 1 |
 | `egm_review/`, `egm_review_v2/` | Elephant-Goldfish reviews of the plan and the validator review of the code fixes |
-| `baselines_strong/strong_baselines.py` | ProtectAI and fine-tuned encoder baselines under protocol v2 (`--seed`, `--boot-seed`, `--lr`, `--grad-checkpointing`, bf16) |
-| `baselines_strong/llm_judge/` | Blind LLM-judge baseline: prompt, label rules, 67 batches, GPT-6 Luna outputs; `JUDGE_CLI` / `JUDGE_MODEL` select a second judge |
+| `baselines_strong/strong_baselines.py` | ProtectAI and fine-tuned encoder baselines (`--seed`, `--boot-seed`, `--lr`, `--grad-checkpointing`, bf16) |
+| `baselines_strong/llm_judge/` | Blind LLM-judge baseline; `JUDGE_CLI` / `JUDGE_MODEL` select a second judge |
 | branch `baselines-history` | Early history of the baseline code |
 
 </div>
@@ -309,3 +309,7 @@ flowchart LR
 [5] Y. Liu *et al.*, "RoBERTa: A robustly optimized BERT pretraining approach," *arXiv:1907.11692*, 2019.
 
 [6] B. Warner *et al.*, "Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference," *arXiv:2412.13663*, 2024.
+
+[7] N. Reimers and I. Gurevych, "Sentence-BERT: Sentence embeddings using Siamese BERT-networks," in *Proc. EMNLP-IJCNLP*, 2019, pp. 3982–3992.
+
+[8] W. Wang, F. Wei, L. Dong, H. Bao, N. Yang, and M. Zhou, "MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained Transformers," in *Proc. NeurIPS*, 2020.
