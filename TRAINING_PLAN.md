@@ -582,6 +582,14 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 - **What happened.** In P4 (equation 2), a plain average of the top-$k$ sentence embeddings gives the suspicion scorer $a_i$ no gradient, because the top-$k$ selection is not differentiable, so the scorer could never learn.
 - **Amendment.** P4 uses a gated top-$k$, $e^{\text{top-}k}=\tfrac{1}{k}\sum_{i\in\text{top-}k(a)}\sigma(a_i)\,e_i$, so the selected sentences are weighted by their own scores. This also applies when $k=1$. When a passage has fewer than $k$ valid sentences, the sum is divided by the number of valid selected sentences, not by $k$. Max pooling treats a row with no valid sentence as a zero vector.
 
+**A4 (2026-12-11, before FusionNN test scoring).**
+- **What happened.** Table IV names DeepSeek V4 Pro as the out-of-family LLM judge. The DeepSeek run produced no usable scores, and a Kimi run was stopped as too slow to finish.
+- **Amendment.** The out-of-family judge is Qwen 3.7 Flash (qwen/qwen3.7-flash), run with the same prompt and batches as GPT-6 Luna. Qwen is not one of the paraphrasers (GPT-6 Luna, Nemotron), so it stays out-of-family. It was chosen as the cheapest paid model that completed the run. The Holm comparison family therefore uses Qwen 3.7 Flash as its judge comparator. GPT-6 Luna is still reported but stays outside the family because it wrote about 40% of the paraphrases.
+
+**A5 (2026-12-11, clarification recorded after the Phase 2 results).**
+- **What happened.** Section VIII-B.1 orders pooling variants by simplicity as P1 < P2 < P3 < P4 but does not order the two P4 settings. P4k3 had the highest mean OOF AUROC (0.9866) and P4k1 was 0.0017 lower (0.9849).
+- **Amendment.** The selection code (tools_local/phase_rest.sh, output runs/phase2/pooling_choice.json) used the order P1 < P2 < P3 < P4k1 < P4k3, treating a smaller k as simpler, so P4k1 was chosen under the within-0.002 rule. This records how the rule was applied; it was written after the Phase 2 results were known, so it is a clarification, not a pre-registered rule. P4k3 results are reported alongside.
+
 ## APPENDIX C — CHANGES FROM VERSION 2
 
 - The proposed model changes from ChatGPhish-Span (a fine-tuned encoder with a token-span head) to ChatGPhish-FusionNN, adapted from the project's FusionNN notebook (`trac 9.1`).

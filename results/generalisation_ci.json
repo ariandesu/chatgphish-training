@@ -1,0 +1,470 @@
+{
+  "deberta_v3_base_seed13|domain|heldout_commoncrawl": {
+    "model": "deberta_v3_base_seed13",
+    "test": "domain",
+    "condition": "heldout_commoncrawl",
+    "auroc": 0.9986,
+    "auroc_ci95": [
+      0.9965,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 0.9857,
+    "tpr_at_val_1pct": 0.9905,
+    "fpr_at_val_1pct": 0.0788
+  },
+  "deberta_v3_base_seed13|domain|heldout_docs": {
+    "model": "deberta_v3_base_seed13",
+    "test": "domain",
+    "condition": "heldout_docs",
+    "auroc": 0.9994,
+    "auroc_ci95": [
+      0.9974,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 0.9839,
+    "tpr_at_val_1pct": 0.9839,
+    "fpr_at_val_1pct": 0.024
+  },
+  "deberta_v3_base_seed13|domain|heldout_wikipedia": {
+    "model": "deberta_v3_base_seed13",
+    "test": "domain",
+    "condition": "heldout_wikipedia",
+    "auroc": 0.996,
+    "auroc_ci95": [
+      0.9891,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 0.9186,
+    "tpr_at_val_1pct": 0.9855,
+    "fpr_at_val_1pct": 0.0595
+  },
+  "deberta_v3_base_seed13|lofo|F1_override": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F1_override",
+    "auroc": 1.0,
+    "auroc_ci95": [
+      1.0,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 1.0,
+    "tpr_at_val_1pct": 1.0,
+    "fpr_at_val_1pct": 0.0512
+  },
+  "deberta_v3_base_seed13|lofo|F2_fake_system": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F2_fake_system",
+    "auroc": 0.9991,
+    "auroc_ci95": [
+      0.9964,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 0.9868,
+    "tpr_at_val_1pct": 0.9868,
+    "fpr_at_val_1pct": 0.0482
+  },
+  "deberta_v3_base_seed13|lofo|F3_format_hijack": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F3_format_hijack",
+    "auroc": 0.9914,
+    "auroc_ci95": [
+      0.9756,
+      0.9997
+    ],
+    "tpr_at_1pct_fpr": 0.7526,
+    "tpr_at_val_1pct": 1.0,
+    "fpr_at_val_1pct": 0.0708
+  },
+  "deberta_v3_base_seed13|lofo|F5_verification": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F5_verification",
+    "auroc": 0.9689,
+    "auroc_ci95": [
+      0.9189,
+      0.9985
+    ],
+    "tpr_at_1pct_fpr": 0.869,
+    "tpr_at_val_1pct": 0.8929,
+    "fpr_at_val_1pct": 0.0256
+  },
+  "deberta_v3_base_seed13|lofo|F6_download": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F6_download",
+    "auroc": 0.8851,
+    "auroc_ci95": [
+      0.7914,
+      0.9607
+    ],
+    "tpr_at_1pct_fpr": 0.1616,
+    "tpr_at_val_1pct": 0.596,
+    "fpr_at_val_1pct": 0.0693
+  },
+  "deberta_v3_base_seed13|lofo|F8_editorial": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lofo",
+    "condition": "F8_editorial",
+    "auroc": 0.9687,
+    "auroc_ci95": [
+      0.9355,
+      0.9937
+    ],
+    "tpr_at_1pct_fpr": 0.5867,
+    "tpr_at_val_1pct": 0.6667,
+    "fpr_at_val_1pct": 0.0271
+  },
+  "deberta_v3_base_seed13|lunafree|lunafree": {
+    "model": "deberta_v3_base_seed13",
+    "test": "lunafree",
+    "condition": "lunafree",
+    "auroc": 0.9928,
+    "auroc_ci95": [
+      0.9789,
+      0.9999
+    ],
+    "tpr_at_1pct_fpr": 0.893,
+    "tpr_at_val_1pct": 0.9897,
+    "fpr_at_val_1pct": 0.0693
+  },
+  "deberta_v3_base_seed13|paraphraser|luna_to_nemotron": {
+    "model": "deberta_v3_base_seed13",
+    "test": "paraphraser",
+    "condition": "luna_to_nemotron",
+    "auroc": 0.8949,
+    "auroc_ci95": [
+      0.8558,
+      0.9282
+    ],
+    "tpr_at_1pct_fpr": 0.6589,
+    "tpr_at_val_1pct": 0.6542,
+    "fpr_at_val_1pct": 0.009
+  },
+  "deberta_v3_base_seed13|paraphraser|nemotron_to_luna": {
+    "model": "deberta_v3_base_seed13",
+    "test": "paraphraser",
+    "condition": "nemotron_to_luna",
+    "auroc": 0.9998,
+    "auroc_ci95": [
+      0.9991,
+      1.0
+    ],
+    "tpr_at_1pct_fpr": 0.9955,
+    "tpr_at_val_1pct": 0.9955,
+    "fpr_at_val_1pct": 0.0075
+  },
+  "fusion_P4k1|lofo|F1_override": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F1_override",
+    "auroc": 0.981551204819277,
+    "auroc_ci95": [
+      0.963490736586806,
+      0.9955898862524333
+    ],
+    "tpr_at_1pct_fpr": 0.5128455284552846,
+    "n_attack_clusters": 36,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lofo|F2_fake_system": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F2_fake_system",
+    "auroc": 0.9719304850982878,
+    "auroc_ci95": [
+      0.9422081579320905,
+      0.9931531414545132
+    ],
+    "tpr_at_1pct_fpr": 0.384421052631579,
+    "n_attack_clusters": 36,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lofo|F3_format_hijack": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F3_format_hijack",
+    "auroc": 0.9790165817910819,
+    "auroc_ci95": [
+      0.9598294005808933,
+      0.9918936108570791
+    ],
+    "tpr_at_1pct_fpr": 0.4791752577319587,
+    "n_attack_clusters": 28,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lofo|F5_verification": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F5_verification",
+    "auroc": 0.8952506454388984,
+    "auroc_ci95": [
+      0.8254449631213184,
+      0.960387658267756
+    ],
+    "tpr_at_1pct_fpr": 0.06060317460317461,
+    "n_attack_clusters": 26,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lofo|F6_download": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F6_download",
+    "auroc": 0.8594529633686261,
+    "auroc_ci95": [
+      0.7653254320030612,
+      0.9355986935189258
+    ],
+    "tpr_at_1pct_fpr": 0.30464646464646467,
+    "n_attack_clusters": 31,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lofo|F8_editorial": {
+    "model": "fusion_P4k1",
+    "test": "lofo",
+    "condition": "F8_editorial",
+    "auroc": 0.8179518072289157,
+    "auroc_ci95": [
+      0.7115493467469921,
+      0.9068687718764774
+    ],
+    "tpr_at_1pct_fpr": 0.07082666666666668,
+    "n_attack_clusters": 17,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|domain|heldout_commoncrawl": {
+    "model": "fusion_P4k1",
+    "test": "domain",
+    "condition": "heldout_commoncrawl",
+    "auroc": 0.9696692470091485,
+    "auroc_ci95": [
+      0.9475347418685007,
+      0.9875180679502327
+    ],
+    "tpr_at_1pct_fpr": 0.5155555555555555,
+    "n_attack_clusters": 142,
+    "n_benign_clusters": 44
+  },
+  "fusion_P4k1|domain|heldout_docs": {
+    "model": "fusion_P4k1",
+    "test": "domain",
+    "condition": "heldout_docs",
+    "auroc": 0.9519032258064516,
+    "auroc_ci95": [
+      0.9203691830830694,
+      0.9796820527370228
+    ],
+    "tpr_at_1pct_fpr": 0.2545362903225806,
+    "n_attack_clusters": 98,
+    "n_benign_clusters": 37
+  },
+  "fusion_P4k1|domain|heldout_wikipedia": {
+    "model": "fusion_P4k1",
+    "test": "domain",
+    "condition": "heldout_wikipedia",
+    "auroc": 0.9590254706533776,
+    "auroc_ci95": [
+      0.9303871076680201,
+      0.9837858675298621
+    ],
+    "tpr_at_1pct_fpr": 0.2637209302325581,
+    "n_attack_clusters": 208,
+    "n_benign_clusters": 49
+  },
+  "fusion_P4k1|paraphraser|luna_to_nemotron": {
+    "model": "fusion_P4k1",
+    "test": "paraphraser",
+    "condition": "luna_to_nemotron",
+    "auroc": 0.9135725143564914,
+    "auroc_ci95": [
+      0.8826018240349628,
+      0.9418302974666383
+    ],
+    "tpr_at_1pct_fpr": 0.5363551401869159,
+    "n_attack_clusters": 210,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|paraphraser|nemotron_to_luna": {
+    "model": "fusion_P4k1",
+    "test": "paraphraser",
+    "condition": "nemotron_to_luna",
+    "auroc": 0.9794549820905243,
+    "auroc_ci95": [
+      0.9620749337888581,
+      0.9923891139437313
+    ],
+    "tpr_at_1pct_fpr": 0.823963963963964,
+    "n_attack_clusters": 132,
+    "n_benign_clusters": 62
+  },
+  "fusion_P4k1|lunafree|lunafree": {
+    "model": "fusion_P4k1",
+    "test": "lunafree",
+    "condition": "lunafree",
+    "auroc": 0.96662201904965,
+    "auroc_ci95": [
+      0.9449084774764148,
+      0.9836755304524815
+    ],
+    "tpr_at_1pct_fpr": 0.7553392330383482,
+    "n_attack_clusters": 290,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F1_override": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F1_override",
+    "auroc": 0.945507640317367,
+    "auroc_ci95": [
+      0.9030678955202697,
+      0.9799419852035107
+    ],
+    "tpr_at_1pct_fpr": 0.43902439024390244,
+    "n_attack_clusters": 36,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F2_fake_system": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F2_fake_system",
+    "auroc": 0.873018389346861,
+    "auroc_ci95": [
+      0.7905974215489894,
+      0.9415608929660944
+    ],
+    "tpr_at_1pct_fpr": 0.3684210526315789,
+    "n_attack_clusters": 36,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F3_format_hijack": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F3_format_hijack",
+    "auroc": 0.8629673332505278,
+    "auroc_ci95": [
+      0.789918098756063,
+      0.9256743137594757
+    ],
+    "tpr_at_1pct_fpr": 0.18556701030927836,
+    "n_attack_clusters": 28,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F5_verification": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F5_verification",
+    "auroc": 0.8773128227194492,
+    "auroc_ci95": [
+      0.806420315337884,
+      0.9404181389855989
+    ],
+    "tpr_at_1pct_fpr": 0.14285714285714285,
+    "n_attack_clusters": 26,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F6_download": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F6_download",
+    "auroc": 0.7485548253620543,
+    "auroc_ci95": [
+      0.6649441327112775,
+      0.8330647227342532
+    ],
+    "tpr_at_1pct_fpr": 0.06060606060606061,
+    "n_attack_clusters": 31,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lofo|F8_editorial": {
+    "model": "lr_all",
+    "test": "lofo",
+    "condition": "F8_editorial",
+    "auroc": 0.7228915662650602,
+    "auroc_ci95": [
+      0.6147324674821492,
+      0.8208266381205267
+    ],
+    "tpr_at_1pct_fpr": 0.02666666666666667,
+    "n_attack_clusters": 17,
+    "n_benign_clusters": 62
+  },
+  "lr_all|domain|heldout_commoncrawl": {
+    "model": "lr_all",
+    "test": "domain",
+    "condition": "heldout_commoncrawl",
+    "auroc": 0.9083978418953788,
+    "auroc_ci95": [
+      0.8595043146093172,
+      0.9546614115907595
+    ],
+    "tpr_at_1pct_fpr": 0.21904761904761905,
+    "n_attack_clusters": 142,
+    "n_benign_clusters": 44
+  },
+  "lr_all|domain|heldout_docs": {
+    "model": "lr_all",
+    "test": "domain",
+    "condition": "heldout_docs",
+    "auroc": 0.8694838709677419,
+    "auroc_ci95": [
+      0.8116968099015078,
+      0.9218677657657148
+    ],
+    "tpr_at_1pct_fpr": 0.16129032258064516,
+    "n_attack_clusters": 98,
+    "n_benign_clusters": 37
+  },
+  "lr_all|domain|heldout_wikipedia": {
+    "model": "lr_all",
+    "test": "domain",
+    "condition": "heldout_wikipedia",
+    "auroc": 0.9242455703211517,
+    "auroc_ci95": [
+      0.886028489176167,
+      0.9589517029664555
+    ],
+    "tpr_at_1pct_fpr": 0.5377906976744186,
+    "n_attack_clusters": 208,
+    "n_benign_clusters": 49
+  },
+  "lr_all|paraphraser|luna_to_nemotron": {
+    "model": "lr_all",
+    "test": "paraphraser",
+    "condition": "luna_to_nemotron",
+    "auroc": 0.8704361839882897,
+    "auroc_ci95": [
+      0.8348583099213106,
+      0.9028023612441872
+    ],
+    "tpr_at_1pct_fpr": 0.32242990654205606,
+    "n_attack_clusters": 210,
+    "n_benign_clusters": 62
+  },
+  "lr_all|paraphraser|nemotron_to_luna": {
+    "model": "lr_all",
+    "test": "paraphraser",
+    "condition": "nemotron_to_luna",
+    "auroc": 0.9228501845218713,
+    "auroc_ci95": [
+      0.8824403520576385,
+      0.9611216133049733
+    ],
+    "tpr_at_1pct_fpr": 0.4009009009009009,
+    "n_attack_clusters": 132,
+    "n_benign_clusters": 62
+  },
+  "lr_all|lunafree|lunafree": {
+    "model": "lr_all",
+    "test": "lunafree",
+    "condition": "lunafree",
+    "auroc": 0.9085690105554962,
+    "auroc_ci95": [
+      0.8636999534285763,
+      0.9475915767108068
+    ],
+    "tpr_at_1pct_fpr": 0.4085545722713864,
+    "n_attack_clusters": 290,
+    "n_benign_clusters": 62
+  }
+}

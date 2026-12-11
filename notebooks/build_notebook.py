@@ -46,3 +46,13 @@ error_count = sum(
 )
 print(f"Total cells: {len(nb.cells)}")
 print(f"Cells with errors: {error_count}")
+
+if error_count > 0:
+    error_indices = [
+        i for i, cell in enumerate(nb.cells)
+        if cell.cell_type == "code" and any(
+            out.output_type == "error" for out in cell.outputs
+        )
+    ]
+    print(f"Error cell indices: {error_indices}")
+    sys.exit(1)
