@@ -40,6 +40,21 @@ def _precision_at_base_rate(tpr: float, fpr: float, rate: int) -> float | None:
     return round(tpr / denom, 4)
 
 
+def _precision_at_base_rate_interval(tpr: float, fpr_wilson_lo: float, fpr_wilson_hi: float, rate: int) -> list[float | None] | None:
+    """Precision interval at 1 in `rate` base rate using Wilson bounds on FPR.
+    
+    Low bound uses Wilson upper bound of FPR (more conservative precision).
+    High bound uses Wilson lower bound of FPR (less conservative precision).
+    """
+    denom_lo = tpr + fpr_wilson_hi * (rate - 1)  # Wilson upper bound -> lower precision
+    denom_hi = tpr + fpr_wilson_lo * (rate - 1)  # Wilson lower bound -> higher precision
+    if denom_lo <= 0 or denom_hi <= 0:
+        return None
+    low = round(tpr / denom_lo, 4)
+    high = round(tpr / denom_hi, 4)
+    return [low, high]
+
+
 def _load_main_table_thresholds() -> dict[str, dict[str, float]]:
     """Load frozen OOF thresholds from results/main_table.json."""
     path = RESULTS_DIR / "main_table.json"
@@ -109,11 +124,15 @@ def _compute_page_level_for_model(
                 else:
                     tpr_b[batch_name] = 0.0
 
-            # Precision at base rate for B1
+            # Precision at base rate for B1 (point estimate)
             precision_at_base_rate = {}
+            # Precision at base rate for B1 (interval using Wilson bounds on clean-B4 FPR)
+            precision_at_base_rate_interval = {}
             tpr_b1 = tpr_b.get("B1", 0.0)
             for rate in (100, 1000, 10000):
                 precision_at_base_rate[f"1_in_{rate}"] = _precision_at_base_rate(tpr_b1, fpr_clean, rate)
+                interval = _precision_at_base_rate_interval(tpr_b1, wilson_lo, wilson_hi, rate)
+                precision_at_base_rate_interval[f"1_in_{rate}"] = interval
 
             view_result[threshold_name] = {
                 "fpr_clean_B4_pages": round(fpr_clean, 4),
@@ -122,13 +141,14 @@ def _compute_page_level_for_model(
                 "fpr_B4_pages_with_benign_insertion": round(fpr_ins, 4),
                 "tpr_attack_pages": tpr_b,
                 "precision_at_base_rate_B1": precision_at_base_rate,
+                "precision_at_base_rate_B1_interval": precision_at_base_rate_interval,
             }
         results[view] = view_result
     return results
 
 
 def _load_deberta_page_level() -> dict[str, Any]:
-    """Load DeBERTa's existing page-level numbers from phase1 report.json."""
+    """Load DeBERTa's existing page-level numbers from phase1 report.json and add precision intervals."""
     path = REPO_ROOT / "runs" / "phase1" / "deberta_v3_base_seed13" / "report.json"
     with path.open("r", encoding="utf-8") as f:
         report = json.load(f)
@@ -142,7 +162,19 @@ def _load_deberta_page_level() -> dict[str, Any]:
             for threshold_name, metrics in page_level[src_view].items():
                 # Map val_1pct -> 1pct, val_5pct -> 5pct (neutral names)
                 mapped_threshold = "1pct" if threshold_name == "val_1pct" else "5pct"
-                mapped[dst_view][mapped_threshold] = metrics
+                # Copy existing metrics and add precision intervals
+                enriched = dict(metrics)
+                fpr_clean = metrics.get("fpr_clean_B4_pages", 0.0)
+                wilson = metrics.get("fpr_clean_ci95_wilson", [0.0, 0.0])
+                wilson_lo, wilson_hi = wilson[0], wilson[1]
+                tpr_b = metrics.get("tpr_attack_pages", {})
+                tpr_b1 = tpr_b.get("B1", 0.0)
+                precision_interval = {}
+                for rate in (100, 1000, 10000):
+                    interval = _precision_at_base_rate_interval(tpr_b1, wilson_lo, wilson_hi, rate)
+                    precision_interval[f"1_in_{rate}"] = interval
+                enriched["precision_at_base_rate_B1_interval"] = precision_interval
+                mapped[dst_view][mapped_threshold] = enriched
     return mapped
 
 
@@ -205,6 +237,29 @@ def run_page_level_analysis() -> dict[str, Any]:
             "---------------|------------------|-------------------|\n"
         )
 
+        # Threshold label mapping
+        threshold_labels = {
+            "fusion_P4k1": {"1pct": "1% OOF thr", "5pct": "5% OOF thr"},
+            "lr_all": {"1pct": "1% OOF thr", "5pct": "5% OOF thr"},
+            "deberta_v3_base_seed13": {"1pct": "1% val thr", "5pct": "5% val thr"},
+        }
+
+        def fmt_precision_interval(point: float | None, interval: list[float | None] | None) -> str:
+            """Format precision as 'point [low, high]' with 4 decimals, n/a for null."""
+            if point is None:
+                point_str = "n/a"
+            else:
+                point_str = f"{point:.4f}"
+            if interval is None:
+                interval_str = "n/a"
+            else:
+                lo, hi = interval
+                if lo is None or hi is None:
+                    interval_str = "n/a"
+                else:
+                    interval_str = f"[{lo:.4f}, {hi:.4f}]"
+            return f"{point_str} {interval_str}"
+
         for model_key in ("fusion_P4k1", "lr_all", "deberta_v3_base_seed13"):
             model_results = all_results[model_key]
             for view in ("visible", "alltext"):
@@ -216,21 +271,28 @@ def run_page_level_analysis() -> dict[str, Any]:
                     m = model_results[view][threshold_name]
                     tpr_b = m["tpr_attack_pages"]
                     precision = m["precision_at_base_rate_B1"]
+                    precision_interval = m.get("precision_at_base_rate_B1_interval", {})
                     fpr_clean = m["fpr_clean_B4_pages"]
                     wilson = m["fpr_clean_ci95_wilson"]
                     fpr_ins = m["fpr_B4_pages_with_benign_insertion"]
 
+                    thr_label = threshold_labels.get(model_key, {}).get(threshold_name, threshold_name)
+
                     f.write(
-                        f"| {model_key} | {view} | {threshold_name} | "
+                        f"| {model_key} | {view} | {thr_label} | "
                         f"{fpr_clean:.4f} [{wilson[0]:.4f}, {wilson[1]:.4f}] | "
                         f"{fpr_ins:.4f} | "
                         f"{tpr_b.get('B1', 0):.4f} | {tpr_b.get('B2', 0):.4f} | {tpr_b.get('B3', 0):.4f} | "
-                        f"{precision.get('1_in_100', 'N/A')} | {precision.get('1_in_1000', 'N/A')} | {precision.get('1_in_10000', 'N/A')} |\n"
+                        f"{fmt_precision_interval(precision.get('1_in_100'), precision_interval.get('1_in_100'))} | "
+                        f"{fmt_precision_interval(precision.get('1_in_1000'), precision_interval.get('1_in_1000'))} | "
+                        f"{fmt_precision_interval(precision.get('1_in_10000'), precision_interval.get('1_in_10000'))} |\n"
                     )
 
         f.write(
-            "\n*Note: FusionNN and LR-All use frozen OOF thresholds; DeBERTa uses validation thresholds. "
-            "Wilson 95% CI for FPR on clean B4 pages.*\n"
+            "\n*Note: The threshold is set at 1% or 5% FPR on development (OOF) or validation scores; "
+            "the FPR it actually reaches on clean B4 pages is the FPR column. "
+            "Precision at a base rate uses the clean-B4 FPR; the interval uses its Wilson bounds, "
+            "so it is wide when only 59 clean pages are available.*\n"
         )
     log.info(f"Wrote {md_path}")
 
@@ -253,6 +315,8 @@ def _map_deberta_folder(folder_name: str) -> tuple[str, str]:
         "paraphraser_nemotron_to_luna": ("paraphraser", "nemotron_to_luna"),
         "lunafree": ("lunafree", "lunafree"),
     }
+    if folder_name not in mapping:
+        log.warning(f"Unknown DeBERTa folder name '{folder_name}'; using fallback (folder_name, folder_name)")
     return mapping.get(folder_name, (folder_name, folder_name))
 
 
@@ -327,6 +391,14 @@ def _compute_fusion_lr_generalisation(
             log.info(f"Processing {model_key} / {test_folder} / {condition}")
 
             scores_df = pd.read_parquet(parquet_file)
+            # Validate parquet has required columns and no duplicate instance_ids
+            required_cols = {"instance_id", "label", "score"}
+            missing = required_cols - set(scores_df.columns)
+            if missing:
+                raise ValueError(f"{model_key}/{test_folder}/{condition}: parquet missing required columns: {missing}")
+            if scores_df["instance_id"].duplicated().any():
+                raise ValueError(f"{model_key}/{test_folder}/{condition}: parquet has duplicated instance_id values")
+
             # Merge with test frame to get seed_id and benign_root_id
             merged = scores_df.merge(
                 test_frame[["instance_id", "seed_id", "benign_root_id"]],

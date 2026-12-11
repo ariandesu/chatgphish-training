@@ -17,7 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score, roc_curve
+from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score, roc_curve
 
 from . import report_data, stats
 
@@ -124,7 +124,7 @@ def _main_table(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
 
 
 def _decision(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
-              clusters: np.ndarray, labels: np.ndarray) -> dict[str, Any]:
+              clusters: np.ndarray, labels: np.ndarray, *, stem: str = "decision") -> dict[str, Any]:
     proposed = next((name for name in models if name.startswith("fusion")), None)
     ranked = [(float(meta["val_auroc"]), name) for name, meta in models.items()
               if name in ENCODERS and meta.get("val_auroc") is not None]
@@ -133,6 +133,8 @@ def _decision(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     if best is not None:
         payload["best_encoder"] = {"name": best, "val_auroc": models[best]["val_auroc"]}
     lines = ["# Statistical decision (frozen test set)"]
+    if stem != "decision":
+        lines[0] += f" - sensitivity: {stem}"
     if proposed is None:
         lines.append("No fusion column was available, so no decision test was run.")
     else:
@@ -162,9 +164,66 @@ def _decision(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                  str(i["n_benign_clusters"]), i["wording"]] for name, i in records.items()]
         lines.append(_table(("Comparator", "Delta AUROC", "95% CI", "p (raw)", "p (Holm)",
                              "attack cl.", "benign cl.", "Wording"), rows))
-    _write(RESULTS / "decision.md", "\n\n".join(lines))
-    _json(RESULTS / "decision.json", payload)
+    _write(RESULTS / f"{stem}.md", "\n\n".join(lines))
+    _json(RESULTS / f"{stem}.json", payload)
     return payload
+
+
+def _bf16_sensitivity(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+                      clusters: np.ndarray, labels: np.ndarray, root: Path) -> list[str]:
+    bf16_path = root / "runs" / "final" / "fusion_P4k1_bf16" / "test_scores.parquet"
+    original_path = root / "runs" / "final" / "fusion_P4k1" / "test_scores.parquet"
+    if not bf16_path.is_file():
+        return []
+
+    bf16_scores = pd.read_parquet(bf16_path, columns=["instance_id", "score"])
+    bf16_scores["instance_id"] = bf16_scores["instance_id"].astype(str)
+
+    proposed = next((name for name in models if name.startswith("fusion")), None)
+    if proposed is None:
+        return []
+
+    copy = frame.copy()
+    merged = copy[["instance_id"]].merge(bf16_scores, on="instance_id", how="left")
+    assert merged["score"].notna().all(), "Not all rows matched in bf16 merge"
+    copy[proposed] = merged["score"].to_numpy(dtype=float)
+
+    _decision(copy, models, clusters, labels, stem="decision_bf16")
+
+    defect = {}
+    frame_ids = set(frame["instance_id"].astype(str))
+    for label, path in [("bf16", bf16_path), ("fp32", original_path)]:
+        if path.is_file():
+            df = pd.read_parquet(path, columns=["instance_id", "score"])
+            df["instance_id"] = df["instance_id"].astype(str)
+            # paired_file: whole parquet
+            n_rows_paired = len(df)
+            n_scores_equal_1_paired = int((df["score"] >= 1.0).sum())
+            n_unique_scores_paired = int(df["score"].nunique())
+            # unpaired_view: only rows whose instance_id is in frame
+            mask = df["instance_id"].isin(frame_ids)
+            df_unpaired = df[mask]
+            n_rows_unpaired = len(df_unpaired)
+            n_scores_equal_1_unpaired = int((df_unpaired["score"] >= 1.0).sum()) if n_rows_unpaired else 0
+            n_unique_scores_unpaired = int(df_unpaired["score"].nunique()) if n_rows_unpaired else 0
+            defect[label] = {
+                "paired_file": {
+                    "n_rows": n_rows_paired,
+                    "n_scores_equal_1": n_scores_equal_1_paired,
+                    "n_unique_scores": n_unique_scores_paired,
+                },
+                "unpaired_view": {
+                    "n_rows": n_rows_unpaired,
+                    "n_scores_equal_1": n_scores_equal_1_unpaired,
+                    "n_unique_scores": n_unique_scores_unpaired,
+                },
+            }
+        else:
+            zero = {"n_rows": 0, "n_scores_equal_1": 0, "n_unique_scores": 0}
+            defect[label] = {"paired_file": zero, "unpaired_view": zero}
+    _json(RESULTS / "bf16_defect.json", defect)
+
+    return [str(bf16_path), str(original_path)]
 
 
 def _ablations(root: Path) -> list[str]:
@@ -231,6 +290,62 @@ def _figures(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     fig.tight_layout()
     fig.savefig(FIGURES / "roc.png", dpi=200)
     plt.close(fig)
+
+    # Precision-recall curves
+    fig, ax = plt.subplots(figsize=(7, 6))
+    for name in sorted(models):
+        if name not in frame:
+            continue
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        if np.unique(labels[mask]).size < 2:
+            continue
+        precision, recall, _ = precision_recall_curve(labels[mask], values[mask])
+        ap = average_precision_score(labels[mask], values[mask])
+        ax.plot(recall, precision, linewidth=1.3, label=f"{name} (AP {ap:.3f})")
+    ax.set(xlabel="Recall", ylabel="Precision",
+           title="Precision-recall on the unpaired test view")
+    ax.legend(loc="lower left", fontsize=7, frameon=False)
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "pr.png", dpi=200)
+    plt.close(fig)
+
+    # Reliability diagram
+    reliability_models = ("fusion", "deberta_v3_base_seed13", "roberta_base_seed13", "lr_all", "nb")
+    fig, ax = plt.subplots(figsize=(7, 6))
+    for name in reliability_models:
+        if name not in models or name not in frame:
+            continue
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        if np.unique(labels[mask]).size < 2:
+            continue
+        scores = values[mask]
+        if not np.all((scores >= 0.0) & (scores <= 1.0)):
+            continue
+        y = labels[mask]
+        bins = np.linspace(0.0, 1.0, 11)
+        bin_indices = np.digitize(scores, bins) - 1
+        bin_indices = np.clip(bin_indices, 0, 9)
+        bin_means = []
+        bin_observed = []
+        for i in range(10):
+            m = bin_indices == i
+            if m.any():
+                bin_means.append(scores[m].mean())
+                bin_observed.append(y[m].mean())
+        if bin_means:
+            ax.plot(bin_means, bin_observed, marker="o", linewidth=1.3, label=name)
+    ax.plot([0, 1], [0, 1], "--", color="0.6", linewidth=1)
+    ax.set(xlabel="Mean predicted probability", ylabel="Observed attack rate",
+           title="Reliability on the unpaired test view")
+    ax.legend(loc="lower right", fontsize=7, frameon=False)
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "reliability.png", dpi=200)
+    plt.close(fig)
+
     choice_path = root / "runs" / "phase2" / "pooling_choice.json"
     choice = _load(choice_path).get("choice") if choice_path.is_file() else None
     ids = frame[["instance_id", "label"]].copy()
@@ -356,11 +471,12 @@ def main() -> None:
     labels = frame["label"].to_numpy(dtype=np.int64)
     _main_table(frame, models, clusters, labels)
     _decision(frame, models, clusters, labels)
+    bf16_files = _bf16_sensitivity(frame, models, clusters, labels, ROOT)
     human_subset_files = _human_subset(frame, models, clusters, labels, ROOT)
     summary_files = _ablations(ROOT)
     generalisation_files = _generalisation(ROOT)
     figure_files = _figures(frame, models, labels, ROOT)
-    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files, *human_subset_files])
+    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files, *human_subset_files, *bf16_files])
 
 
 if __name__ == "__main__":

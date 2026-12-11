@@ -1,0 +1,26 @@
+{
+  "bf16": {
+    "paired_file": {
+      "n_rows": 2684,
+      "n_scores_equal_1": 1011,
+      "n_unique_scores": 355
+    },
+    "unpaired_view": {
+      "n_rows": 1342,
+      "n_scores_equal_1": 519,
+      "n_unique_scores": 247
+    }
+  },
+  "fp32": {
+    "paired_file": {
+      "n_rows": 2684,
+      "n_scores_equal_1": 0,
+      "n_unique_scores": 2684
+    },
+    "unpaired_view": {
+      "n_rows": 1342,
+      "n_scores_equal_1": 0,
+      "n_unique_scores": 1342
+    }
+  }
+}

@@ -1,5 +1,5 @@
 # Paper-readiness audit: OCR + Elephant-Goldfish personas, each a fresh opencode run on Nemotron (read-only).
-param([string]$Only = '')
+param([string[]]$Only = @())
 Set-Location 'F:\Chatgphis training'
 $out = 'runs\audit'
 $models = @('nvidia/nvidia/nemotron-3-ultra-550b-a55b', 'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b')
@@ -15,20 +15,27 @@ $jobs = [ordered]@{
   'egm_style'         = "Read $egm/agents/style.md and adopt that persona. $common"
   'egm_codebase'      = "Read $egm/agents/codebase_details.md and adopt that persona. Focus on whether every number and claim in the notebook matches results/*.md, runs/ outputs and the code in fusion/. $common"
   'egm_design'        = "Read $egm/agents/design_critic.md and adopt that persona, acting as a hostile IEEE program-committee reviewer of the methodology: leakage, statistics, baselines, threshold selection, generalisation design, overclaiming. $common"
-  'ocr_review'        = "Use the ocr-review skill to review my changes --from ea33629~1 restricted to notebooks/ and fusion/report.py. Focus on correctness of the notebook builder code and whether cells could silently show wrong or stale numbers. Do not edit any files."
+  'ocr_review'        = "Use the ocr-review skill to review my changes --from ea33629~1 restricted to notebooks/, fusion/report.py, fusion/extra_eval.py and fusion/trainloop.py. Focus on correctness of the notebook builder code and whether cells could silently show wrong or stale numbers. Do not edit any files."
+}
+# Sequential, so the NVIDIA API is not rate-limited (HTTP 429). A run counts as failed if it ends in a provider error or is short.
+function Test-Good([string]$body) {
+  $plain = $body -replace ([string][char]27 + '\[[0-9;]*m'), ''
+  return ($plain.Length -gt 4000) -and ($plain -notmatch 'Error: Provider request failed')
 }
 foreach ($k in $jobs.Keys) {
-  if ($Only -and $k -ne $Only) { continue }
-  Start-Job -Name $k -ArgumentList $k, $jobs[$k], $models, $out -ScriptBlock {
-    param($k, $prompt, $models, $out)
-    Set-Location 'F:\Chatgphis training'
+  if ($Only.Count -gt 0 -and $Only -notcontains $k) { continue }
+  $done = $false
+  foreach ($round in 1..3) {
     foreach ($m in $models) {
-      $txt = opencode run -m $m $prompt 2>&1 | ForEach-Object { "$_" } |
+      $txt = opencode run -m $m $jobs[$k] 2>&1 | ForEach-Object { "$_" } |
         Where-Object { $_ -notmatch 'NativeCommandError|RemoteException|opencode\.ps1|^\s*\+ |CategoryInfo|FullyQualified' }
       $body = ($txt -join "`n")
-      if ($body.Length -gt 800) { "# $k via $m`n`n$body" | Set-Content -Encoding utf8 "$out\$k.md"; return "OK $k $m" }
+      if (Test-Good $body) { "# $k via $m`n`n$body" | Set-Content -Encoding utf8 "$out\$k.md"; "OK $k $m round $round"; $done = $true; break }
+      "retry $k ($m, round $round)"
     }
-    "FAILED $k"
-  } | Out-Null
+    if ($done) { break }
+    Start-Sleep -Seconds 120
+  }
+  if (-not $done) { "FAILED $k" }
+  Start-Sleep -Seconds 20
 }
-Get-Job | Wait-Job | Receive-Job

@@ -98,7 +98,7 @@ Steps 1–3 are code (Nemotron worker, then OCR review). Step 4 is writing, best
 ## F. Found while fixing (open, needs a decision)
 
 **FusionNN scores saturate at 1.0 (Major).** FusionNN probabilities are produced under bf16 autocast (`fusion/trainloop.py:38`), so confident scores round to exactly 1.0:
-- 1,011 of 1,342 test rows score exactly 1.0, and the test set has only 355 distinct scores.
+- 519 of the 1,342 unpaired test rows score exactly 1.0, with 247 distinct scores (1,011 of 2,684 in the paired test view, 355 distinct). An earlier draft of this report said "1,011 of 1,342", which mixed the two views.
 - The frozen 1% OOF threshold is therefore 1.0000000000000002, and FusionNN flags nothing at 1% FPR: TPR 0 on the test set (`main_table.json`) and on Set B (`results/page_level.md`).
 - AUROC is computed over many ties, so 0.977 probably understates FusionNN.
 
@@ -123,8 +123,8 @@ Still open:
 
 | FusionNN | bf16 (before) | fp32 (after) |
 |---|---|---|
-| Test rows scored exactly 1.0 | 1,011 of 1,342 | 0 |
-| Distinct test scores | 355 | 1,342 |
+| Unpaired test rows scored exactly 1.0 | 519 of 1,342 (paired view: 1,011 of 2,684) | 0 |
+| Distinct unpaired test scores | 247 | 1,342 |
 | CV AUROC P4k1 / P4k3 | 0.9849 / 0.9866 | 0.9900 / 0.9902 |
 | Pooling choice | P4k1 | P4k1 (within 0.002, simpler) |
 | Epoch E | 7 | 10 |
