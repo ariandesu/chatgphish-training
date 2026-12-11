@@ -20,3 +20,6 @@ __pycache__/
 /baselines_strong/llm_judge/out_deepseek/
 /results/
 /trac 9.1 (3).ipynb
+
+# private annotation key: never commit
+*_PRIVATE*
