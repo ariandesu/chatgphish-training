@@ -154,6 +154,46 @@ def cells() -> List:
         "        if not os.path.exists(p): print(f'not available yet: {p}')"
     ))
     # XIV
-    c.append(nbf.new_markdown_cell("## XIV. Conclusion\n\nThe decision results are documented in `results/decision.md`. "
+    c.append(nbf.new_markdown_cell("## XIV. Label robustness: human-agreed subset\n\n"
+                                    "23 benign roots disputed by a human majority are removed and every model is re-scored on the agreed subset. "
+                                    "This checks whether label noise materially changes the rankings."))
+    c.append(nbf.new_code_cell(
+        "import os, json, pandas as pd\n"
+        "import matplotlib.pyplot as plt\n"
+        "phase4_path = 'runs/phase4/human_subset.json'\n"
+        "if os.path.exists(phase4_path):\n"
+        "    with open(phase4_path) as f: data = json.load(f)\n"
+        "    print('mapping_counts:', data.get('mapping_counts'))\n"
+        "    print('per_annotator_coverage:', data.get('per_annotator_coverage'))\n"
+        "    disputed = data.get('disputed_roots', [])\n"
+        "    print(f'Number of disputed roots removed: {len(disputed)}')\n"
+        "else:\n"
+        "    print(f'not available yet: {phase4_path}')\n"
+        "results_path = 'results/human_subset.json'\n"
+        "if os.path.exists(results_path):\n"
+        "    with open(results_path) as f: res = json.load(f)\n"
+        "    # Expect res to be a dict with model names as keys, each having 'full_auroc' and 'subset_auroc'\n"
+        "    rows = []\n"
+        "    for model, vals in res.items():\n"
+        "        rows.append({'model': model, 'full_auroc': vals.get('full_auroc'), 'subset_auroc': vals.get('subset_auroc')})\n"
+        "    df = pd.DataFrame(rows)\n"
+        "    display(df)\n"
+        "    if not df.empty:\n"
+        "        x = range(len(df))\n"
+        "        width = 0.35\n"
+        "        plt.figure(figsize=(10, 5))\n"
+        "        plt.bar([xi - width/2 for xi in x], df['full_auroc'], width, label='Full', color='steelblue')\n"
+        "        plt.bar([xi + width/2 for xi in x], df['subset_auroc'], width, label='Human-agreed subset', color='orange')\n"
+        "        plt.xticks(x, df['model'], rotation=30, ha='right')\n"
+        "        plt.ylabel('AUROC')\n"
+        "        plt.title('Full vs Human-agreed Subset AUROC per Model')\n"
+        "        plt.legend()\n"
+        "        plt.tight_layout()\n"
+        "        plt.show()\n"
+        "else:\n"
+        "    print(f'not available yet: {results_path}')"
+    ))
+    # XV
+    c.append(nbf.new_markdown_cell("## XV. Conclusion\n\nThe decision results are documented in `results/decision.md`. "
                                     "The full experimental specification is in `TRAINING_PLAN.md`."))
     return c
