@@ -6,9 +6,9 @@
   },
   "comparisons": {
     "nb": {
-      "delta": 0.030078277712620283,
-      "ci95_low": 0.013204322406526078,
-      "ci95_high": 0.04894915488165183,
+      "delta": 0.029988316096243417,
+      "ci95_low": 0.010935122569716146,
+      "ci95_high": 0.05242341768715807,
       "p_value": 0.0,
       "n_attack_clusters": 290,
       "n_benign_clusters": 62,
@@ -18,9 +18,9 @@
       "wording": "superior"
     },
     "lr_all": {
-      "delta": 0.05303292817286842,
-      "ci95_low": 0.033865200648437566,
-      "ci95_high": 0.07484411056881785,
+      "delta": 0.052942966556491555,
+      "ci95_low": 0.0325197867486801,
+      "ci95_high": 0.07490767038594238,
       "p_value": 0.0,
       "n_attack_clusters": 290,
       "n_benign_clusters": 62,
@@ -30,9 +30,9 @@
       "wording": "superior"
     },
     "protectai": {
-      "delta": 0.30124258094324186,
-      "ci95_low": 0.27059300653190604,
-      "ci95_high": 0.337840644459504,
+      "delta": 0.301152619326865,
+      "ci95_low": 0.2713577583758178,
+      "ci95_high": 0.3361657971647338,
       "p_value": 0.0,
       "n_attack_clusters": 290,
       "n_benign_clusters": 62,
@@ -42,21 +42,21 @@
       "wording": "superior"
     },
     "judge_qwen": {
-      "delta": 0.03828588691047363,
-      "ci95_low": 0.020080736635939483,
-      "ci95_high": 0.05844687546182114,
-      "p_value": 0.0,
+      "delta": 0.038195925294096766,
+      "ci95_low": 0.01709656323344727,
+      "ci95_high": 0.06000833360294269,
+      "p_value": 0.002,
       "n_attack_clusters": 290,
       "n_benign_clusters": 62,
       "n_rows": 1342,
-      "p_adjusted": 0.0,
+      "p_adjusted": 0.002,
       "reject": true,
       "wording": "superior"
     },
     "deberta_v3_base_seed13": {
-      "delta": -0.022391557379962457,
-      "ci95_low": -0.03689578044720149,
-      "ci95_high": -0.009922651946726814,
+      "delta": -0.022481518996339322,
+      "ci95_low": -0.03772526274213652,
+      "ci95_high": -0.009573589381418963,
       "p_value": 0.0,
       "n_attack_clusters": 290,
       "n_benign_clusters": 62,

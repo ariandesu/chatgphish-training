@@ -116,3 +116,27 @@ Still open:
 - A6, A7 and section B (paper writing).
 - The section C wording items.
 - Section F.
+
+## H. Section F resolved (2026-12-11, amendment A6)
+
+`predict()` now runs inference in fp32 and returns float64 probabilities; training is unchanged. Re-run: P4k1 and P4k3 CV, pooling choice, final FusionNN test, Set B and obfuscation, and FusionNN generalisation. The bf16 outputs are kept locally under `*_bf16`.
+
+| FusionNN | bf16 (before) | fp32 (after) |
+|---|---|---|
+| Test rows scored exactly 1.0 | 1,011 of 1,342 | 0 |
+| Distinct test scores | 355 | 1,342 |
+| CV AUROC P4k1 / P4k3 | 0.9849 / 0.9866 | 0.9900 / 0.9902 |
+| Pooling choice | P4k1 | P4k1 (within 0.002, simpler) |
+| Epoch E | 7 | 10 |
+| Test AUROC | 0.9766 [0.9615, 0.9898] | 0.9766 [0.9607, 0.9901] |
+| TPR at frozen 1% OOF threshold | 0.000 | 0.870 (FPR 0.036) |
+| Holm decision | 4 superior, 1 inferior | unchanged (Qwen p = 0.002) |
+
+Generalisation:
+- FusionNN still beats LR-All in all 12 conditions.
+- FusionNN still leads DeBERTa only on Luna→Nemotron, now 0.928 vs 0.895.
+- F8 fell from 0.818 to 0.785. Wikipedia rose from 0.959 to 0.976, and docs from 0.952 to 0.968.
+
+Still bf16-scored:
+- P1–P3 and the ablations.
+- The ablations are compared with the bf16 P4k1 run.

@@ -172,7 +172,7 @@ def _ablations(root: Path) -> list[str]:
     rows = []
     for path in paths:
         doc = _load(path)
-        rows.append([doc.get("config") or path.parent.name, _fmt(doc.get("per_seed_mean_auroc")),
+        rows.append([path.parent.name, _fmt(doc.get("per_seed_mean_auroc")),
                      _fmt(doc.get("per_seed_sd_auroc")), _fmt(doc.get("chosen_epoch"))])
     _write(RESULTS / "ablations.md", "\n\n".join([
         "# Ablations", "5x5 repeated grouped CV; descriptive only (Section VIII-D).",
@@ -186,7 +186,7 @@ def _generalisation(root: Path) -> list[str]:
         doc = _load(path)
         paths.append(str(path))
         for condition, cell in sorted((doc.get("conditions") or {}).items()):
-            rows.append([doc.get("config") or path.parent.parent.name,
+            rows.append([path.parent.parent.name,
                          doc.get("test") or path.parent.name, condition, _fmt(cell.get("auroc")),
                          _fmt(cell.get("auprc")), _fmt(cell.get("n_attack")),
                          _fmt(cell.get("n_benign"))])

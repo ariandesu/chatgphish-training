@@ -136,7 +136,12 @@ def _auroc(labels, probabilities) -> float:
 
 
 def predict(model, sent, structural, lexical, device, batch_size=EVAL_BATCH_SIZE):
-    """Return phishing probabilities for a split in eval mode."""
+    """Return phishing probabilities for a split in eval mode.
+
+    Inference runs in fp32 (no autocast); probabilities are computed from
+    logits in float64 via sigmoid so confident scores do not round to 1.0
+    (bf16 rounding made many scores exactly 1.0).
+    """
     target = torch.device(device)
     rows = _rows(sent, structural, lexical)
     model.eval()
@@ -145,16 +150,15 @@ def predict(model, sent, structural, lexical, device, batch_size=EVAL_BATCH_SIZE
         for start in range(0, len(rows), batch_size):
             batch = collate(rows[start:start + batch_size])
             batch = {key: value.to(target) for key, value in batch.items()}
-            with _amp(target):
-                out = model(
-                    batch["sem_sentences"],
-                    batch["sem_mask"],
-                    batch["structural"],
-                    batch["lexical"],
-                )
-            pieces.append(out["prob"].float().cpu().numpy())
+            out = model(
+                batch["sem_sentences"],
+                batch["sem_mask"],
+                batch["structural"],
+                batch["lexical"],
+            )
+            pieces.append(torch.sigmoid(out["logit"].double()).cpu().numpy())
     if not pieces:
-        return np.empty(0, dtype=np.float32)
+        return np.empty(0, dtype=np.float64)
     return np.concatenate(pieces)
 
 

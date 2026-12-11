@@ -4,12 +4,12 @@
   "n_benign_clusters": 54,
   "models": {
     "fusion": {
-      "auroc_subset": 0.9721088795859607,
+      "auroc_subset": 0.9733070731692957,
       "auroc_ci95_subset": [
-        0.9568398547757148,
-        0.9874945983157642
+        0.9562291227522516,
+        0.98887604071344
       ],
-      "auroc_full": 0.9766421882219141,
+      "auroc_full": 0.9765522266055372,
       "n_rows_subset": 1179,
       "n_attack_clusters_subset": 290,
       "n_benign_clusters_subset": 54
