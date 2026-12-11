@@ -207,6 +207,8 @@ def train_finetune(train_df, val_df, tokenizer, device, args):
     model = AutoModelForSequenceClassification.from_pretrained(
         FINETUNE_BASE,
         num_labels=2,
+        # transformers 5 loads checkpoints stored in float16 (e.g. microsoft/deberta-v3-base) in float16, which makes AdamW training produce NaN.
+        dtype=torch.float32,
     )
     if args.grad_checkpointing:
         model.gradient_checkpointing_enable()
