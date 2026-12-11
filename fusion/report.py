@@ -190,11 +190,11 @@ def _generalisation(root: Path) -> list[str]:
                          doc.get("test") or path.parent.name, condition, _fmt(cell.get("auroc")),
                          _fmt(cell.get("auprc")), _fmt(cell.get("n_attack")),
                          _fmt(cell.get("n_benign"))])
-    for path in sorted((root / "runs" / "phase3" / "roberta").glob("*/report.json")):
+    for path in sorted((root / "runs" / "phase3").glob("[dr][eo]berta/*/report.json")):
         doc = _load(path)
         paths.append(str(path))
         head = (doc.get("metrics") or {}).get("headline_unpaired") or {}
-        enc.append([doc.get("model") or "roberta", doc.get("test") or path.parent.name,
+        enc.append([path.parent.parent.name, doc.get("test") or path.parent.name,
                     doc.get("condition") or path.parent.name, _fmt(head.get("auroc"))])
     lines = ["# Generalisation (Phase 3)"]
     if rows:
