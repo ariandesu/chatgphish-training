@@ -264,6 +264,78 @@ def _figures(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     return paths + ([str(choice_path)] if choice_path.is_file() else [])
 
 
+def _human_subset(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+                  clusters: np.ndarray, labels: np.ndarray, root: Path) -> list[str]:
+    """Analyze the human-agreed subset if runs/phase4/human_subset.json exists."""
+    subset_path = root / "runs" / "phase4" / "human_subset.json"
+    if not subset_path.is_file():
+        return []
+    doc = _load(subset_path)
+    excluded_ids = set(str(x) for x in (doc.get("excluded_test_instance_ids") or []))
+    if not excluded_ids:
+        return []
+    # Restrict to rows NOT in excluded_ids (the human-agreed subset)
+    frame_ids = frame["instance_id"].astype(str)
+    mask = ~frame_ids.isin(excluded_ids)
+    if mask.sum() == 0:
+        return []
+    sub_frame = frame[mask].copy()
+    sub_clusters = clusters[mask.to_numpy()]
+    sub_labels = labels[mask.to_numpy()]
+
+    payload: dict[str, Any] = {}
+    for name, meta in models.items():
+        if name not in sub_frame:
+            continue
+        values = sub_frame[name].to_numpy(dtype=float)
+        m = np.isfinite(values)
+        y, scores = sub_labels[m], values[m]
+        c = sub_clusters[m]
+        if np.unique(y).size < 2:
+            continue
+        # Full unpaired view metrics for this model
+        full_values = frame[name].to_numpy(dtype=float)
+        full_mask = np.isfinite(full_values)
+        full_y, full_scores = labels[full_mask], full_values[full_mask]
+        full_auroc = float(roc_auc_score(full_y, full_scores)) if np.unique(full_y).size >= 2 else None
+
+        # Subset metrics
+        auroc = float(roc_auc_score(y, scores))
+        ci = stats.cluster_ci(y, scores, c, B=B, seed=SEED)
+        n_attack = len(set(c[y == 1].tolist()))
+        n_benign = len(set(c[y == 0].tolist()))
+        payload[name] = {
+            "auroc_subset": auroc,
+            "auroc_ci95_subset": [ci["ci95_low"], ci["ci95_high"]],
+            "auroc_full": full_auroc,
+            "n_rows_subset": int(m.sum()),
+            "n_attack_clusters_subset": n_attack,
+            "n_benign_clusters_subset": n_benign,
+        }
+
+    if not payload:
+        return []
+
+    header = ("Model", "AUROC (subset)", "95% CI (subset)", "AUROC (full)",
+              "rows (subset)", "attack cl. (subset)", "benign cl. (subset)")
+    rows = []
+    for name in sorted(payload, key=lambda n: payload[n]["auroc_subset"], reverse=True):
+        cell = payload[name]
+        rows.append([name, _fmt(cell["auroc_subset"]),
+                     f"[{_fmt(cell['auroc_ci95_subset'][0])}, {_fmt(cell['auroc_ci95_subset'][1])}]",
+                     _fmt(cell["auroc_full"]), str(cell["n_rows_subset"]),
+                     str(cell["n_attack_clusters_subset"]), str(cell["n_benign_clusters_subset"])])
+    n_attack_total = len(set(sub_clusters[sub_labels == 1].tolist()))
+    n_benign_total = len(set(sub_clusters[sub_labels == 0].tolist()))
+    note = (f"{len(sub_labels)} human-agreed subset rows; {n_attack_total} attack and "
+            f"{n_benign_total} benign clusters. AUROC intervals: 95% two-level cluster bootstrap.")
+    _write(RESULTS / "human_subset.md", "\n\n".join(["# Human-agreed subset", note, _table(header, rows)]))
+    _json(RESULTS / "human_subset.json", {
+        "n_rows": len(sub_labels), "n_attack_clusters": n_attack_total,
+        "n_benign_clusters": n_benign_total, "models": payload})
+    return [str(subset_path)]
+
+
 def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
     entries = {}
     for raw in dict.fromkeys([*files, *extra]):
@@ -284,10 +356,11 @@ def main() -> None:
     labels = frame["label"].to_numpy(dtype=np.int64)
     _main_table(frame, models, clusters, labels)
     _decision(frame, models, clusters, labels)
+    human_subset_files = _human_subset(frame, models, clusters, labels, ROOT)
     summary_files = _ablations(ROOT)
     generalisation_files = _generalisation(ROOT)
     figure_files = _figures(frame, models, labels, ROOT)
-    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files])
+    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files, *human_subset_files])
 
 
 if __name__ == "__main__":
