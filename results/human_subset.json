@@ -1,0 +1,106 @@
+{
+  "n_rows": 1179,
+  "n_attack_clusters": 290,
+  "n_benign_clusters": 54,
+  "models": {
+    "fusion": {
+      "auroc_subset": 0.9721088795859607,
+      "auroc_ci95_subset": [
+        0.9568398547757148,
+        0.9874945983157642
+      ],
+      "auroc_full": 0.9766421882219141,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "lr_all": {
+      "auroc_subset": 0.9096747507933984,
+      "auroc_ci95_subset": [
+        0.875722358642059,
+        0.9444085790057811
+      ],
+      "auroc_full": 0.9236092600490456,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "protectai": {
+      "auroc_subset": 0.6668285847184686,
+      "auroc_ci95_subset": [
+        0.6318907033429897,
+        0.6991540563806224
+      ],
+      "auroc_full": 0.6753996072786722,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "roberta_base_seed13": {
+      "auroc_subset": 0.9973195202515324,
+      "auroc_ci95_subset": [
+        0.9930506297817677,
+        0.9996544839254844
+      ],
+      "auroc_full": 0.997897563706152,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "modernbert_base_seed13": {
+      "auroc_subset": 0.9886907600727748,
+      "auroc_ci95_subset": [
+        0.9799903536705684,
+        0.9961101280387615
+      ],
+      "auroc_full": 0.9902785922450864,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "deberta_v3_base_seed13": {
+      "auroc_subset": 0.9987782547000394,
+      "auroc_ci95_subset": [
+        0.9972931134827226,
+        0.9998482158223564
+      ],
+      "auroc_full": 0.9990337456018765,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "judge_luna": {
+      "auroc_subset": 0.9600297929215316,
+      "auroc_ci95_subset": [
+        0.9376434978589578,
+        0.9799175146582993
+      ],
+      "auroc_full": 0.9639142854604258,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "judge_qwen": {
+      "auroc_subset": 0.938029545628507,
+      "auroc_ci95_subset": [
+        0.9136167505073824,
+        0.9616934229697888
+      ],
+      "auroc_full": 0.9383563013114404,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    },
+    "nb": {
+      "auroc_subset": 0.9335503035227479,
+      "auroc_ci95_subset": [
+        0.9026929831132741,
+        0.964175748757563
+      ],
+      "auroc_full": 0.9465639105092938,
+      "n_rows_subset": 1179,
+      "n_attack_clusters_subset": 290,
+      "n_benign_clusters_subset": 54
+    }
+  }
+}

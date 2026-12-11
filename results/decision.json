@@ -1,0 +1,69 @@
+{
+  "proposed": "fusion",
+  "best_encoder": {
+    "name": "deberta_v3_base_seed13",
+    "val_auroc": 0.9997
+  },
+  "comparisons": {
+    "nb": {
+      "delta": 0.030078277712620283,
+      "ci95_low": 0.013204322406526078,
+      "ci95_high": 0.04894915488165183,
+      "p_value": 0.0,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_rows": 1342,
+      "p_adjusted": 0.0,
+      "reject": true,
+      "wording": "superior"
+    },
+    "lr_all": {
+      "delta": 0.05303292817286842,
+      "ci95_low": 0.033865200648437566,
+      "ci95_high": 0.07484411056881785,
+      "p_value": 0.0,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_rows": 1342,
+      "p_adjusted": 0.0,
+      "reject": true,
+      "wording": "superior"
+    },
+    "protectai": {
+      "delta": 0.30124258094324186,
+      "ci95_low": 0.27059300653190604,
+      "ci95_high": 0.337840644459504,
+      "p_value": 0.0,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_rows": 1342,
+      "p_adjusted": 0.0,
+      "reject": true,
+      "wording": "superior"
+    },
+    "judge_qwen": {
+      "delta": 0.03828588691047363,
+      "ci95_low": 0.020080736635939483,
+      "ci95_high": 0.05844687546182114,
+      "p_value": 0.0,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_rows": 1342,
+      "p_adjusted": 0.0,
+      "reject": true,
+      "wording": "superior"
+    },
+    "deberta_v3_base_seed13": {
+      "delta": -0.022391557379962457,
+      "ci95_low": -0.03689578044720149,
+      "ci95_high": -0.009922651946726814,
+      "p_value": 0.0,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_rows": 1342,
+      "p_adjusted": 0.0,
+      "reject": true,
+      "wording": "inferior"
+    }
+  }
+}
