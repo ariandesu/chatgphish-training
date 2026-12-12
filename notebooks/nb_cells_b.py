@@ -6,7 +6,7 @@ import nbformat.v4 as nbf
 def cells() -> List:
     c = []
     # VIII
-    c.append(nbf.new_markdown_cell("## VIII. Sentence-selection check\n\nDisplay sentence-selection validation metrics from `runs/phase2/selection_check.json`.\n\nThe check was repeated on all 25 cross-validation folds (5 seeds x 5 folds, 10 epochs, fp32 inference): the top-1 sentence lies inside the inserted text for 98.4% +/- 0.8% of attack rows (range 96.9-99.5%) and 90.9% +/- 4.3% of benign rows (range 79.7-96.0%), against a chance rate of 7.9%. Benign twins also contain one inserted sentence, so the selector finds the inserted sentence in both classes. The single-fold result above (seed 42, fold 0) is kept for reference. Chance is the mean over rows of 1/(number of sentences in the row)."))
+    c.append(nbf.new_markdown_cell("## VIII. Sentence-selection check\n\nDisplay sentence-selection validation metrics from `runs/phase2/selection_check.json`.\n\nThe check was repeated on all 25 cross-validation folds (5 seeds x 5 folds, 10 epochs, fp32 inference): the top-1 sentence lies inside the inserted text for 98.4% +/- 0.8% of attack rows (range 96.9-99.5%) and 90.9% +/- 4.3% of benign rows (range 79.7-96.0%), against a chance rate of 7.9%. Benign twins also contain one inserted sentence, so the selector finds the inserted sentence in both classes. The single-fold result above (seed 42, fold 0) was run before amendment A6 with bf16 inference and is superseded by the 25-fold fp32 check; it is kept for reference. Chance is the mean over rows of 1/(number of sentences in the row)."))
     c.append(nbf.new_code_cell(
         "import json, pandas as pd\n"
         "path = 'runs/phase2/selection_check.json'\n"
@@ -69,23 +69,23 @@ def cells() -> List:
     # IX
     c.append(nbf.new_markdown_cell("## IX. Ablations\n\nTable and horizontal bar chart of per-seed mean AUROC with SD for each ablation "
                                     "`runs/phase2/abl_*/summary.json`. Reference `fusion_P4k1` shown as vertical line.\n\n"
-                                    "Ablations were scored with bf16 inference, so they are compared with the bf16-scored P4k1 run (0.9849); see amendment A6."))
+                                    "All ablations use fp32 inference (amendment A10) and are compared with the fp32 P4k1 run (0.9900). The original bf16-scored ablation runs are kept under *_bf16 folders and are not shown here."))
     c.append(nbf.new_code_cell(
         "import os, json, glob, pandas as pd\nimport matplotlib.pyplot as plt\n"
-        "abl_paths = sorted(glob.glob('runs/phase2/abl_*/summary.json'))\n"
-        "ref_path = 'runs/phase2/fusion_P4k1_bf16/summary.json'\n"
+        "abl_paths = sorted(p for p in glob.glob('runs/phase2/abl_*/summary.json') if not os.path.dirname(p).endswith('_bf16'))\n"
+        "ref_path = 'runs/phase2/fusion_P4k1/summary.json'\n"
         "rows = []\n"
         "for p in abl_paths:\n"
         "    if os.path.exists(p):\n"
         "        with open(p) as f: d = json.load(f)\n"
-        "        rows.append({'config': d.get('config'), 'mean_auroc': d.get('per_seed_mean_auroc'), 'sd_auroc': d.get('per_seed_sd_auroc')})\n"
+        "        rows.append({'config': os.path.basename(os.path.dirname(p)), 'mean_auroc': d.get('per_seed_mean_auroc'), 'sd_auroc': d.get('per_seed_sd_auroc')})\n"
         "ref_val = json.load(open(ref_path)).get('per_seed_mean_auroc') if os.path.exists(ref_path) else None\n"
         "if rows:\n"
         "    df = pd.DataFrame(rows).sort_values('mean_auroc', ascending=False)\n"
         "    display(df)\n"
         "    plt.figure(figsize=(8, 4)); y = range(len(df))\n"
         "    plt.barh(y, df['mean_auroc'], xerr=df['sd_auroc'], capsize=4, color='steelblue')\n"
-        "    if ref_val: plt.axvline(ref_val, color='red', linestyle='--', label=f'fusion_P4k1, bf16-scored ({ref_val:.4f})')\n"
+        "    if ref_val: plt.axvline(ref_val, color='red', linestyle='--', label=f'fusion_P4k1 ({ref_val:.4f})')\n"
         "    plt.yticks(y, df['config']); plt.xlabel('Per-seed mean AUROC')\n"
         "    plt.title('Ablation study (mean ± SD over 5 seeds)'); plt.legend(); plt.tight_layout(); plt.show()\n"
         "else:\n"
@@ -450,10 +450,10 @@ def cells() -> List:
         "Decision: superior to NB (+0.030, Holm p<0.001), LR-All (+0.053, p<0.001), ProtectAI (+0.301, p<0.001) and the Qwen judge (+0.038, Holm p=0.002); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], p<0.001). "
         "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
         "### Why FusionNN\n"
-        "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.940 for mean/max pooling; "
+        "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.945 for mean/max pooling (fp32, A10); "
         "across all 25 folds the top-1 sentence chosen by the pooling lies inside the inserted sentence for 98.4% of attack rows and 90.9% of benign rows (chance 7.9%): the pooling locates the insertion in both classes without any sentence-level supervision; it is not a sentence-level attack detector. "
-        "Ablation: only the semantic view clearly matters (removing it drops CV AUROC to 0.943); removing the structural view (0.988) or the lexical view (0.985) does not lower AUROC against the bf16 reference (0.985); no optional head met the +0.005 adoption bar. "
-        "Note: ablations are bf16-scored and compared with the bf16 P4k1 run (0.985). The residual path projects the concatenated raw views (384 + 30 + 1,000 = 1,414 inputs) to 128 dimensions.\n\n"
+        "Ablation (fp32, against the P4k1 reference 0.990): only the semantic view clearly matters (removing it drops CV AUROC to 0.942); removing the lexical view (0.987) or modality dropout (0.986) costs about 0.004, and removing the structural view (0.991) or the attention block (0.991) costs nothing; no optional head met the +0.005 adoption bar (family 0.991, sentence 0.989, pair 0.989). "
+        "The residual path projects the concatenated raw views (384 + 30 + 1,000 = 1,414 inputs) to 128 dimensions.\n\n"
         "### Generalisation\n"
         "Leave-one-family-out (LOFO) AUROC (DeBERTa / FusionNN / LR-All): F1 1.000/0.985/0.946, "
         "F2 0.999/0.969/0.873, F3 0.991/0.987/0.863, F5 0.969/0.916/0.877, "
@@ -477,7 +477,7 @@ def cells() -> List:
         "FusionNN has 487K trainable parameters plus a frozen 22.7M MiniLM encoder, versus about 184M for DeBERTa, a deployment trade-off; "
         "scope excludes QR codes, tracking pixels, Markdown image URLs, rendering, "
         "and AI-response detection. "
-        "P1-P3 and ablation CV runs remain bf16-scored; FusionNN was rescored once on the test set to fix the numerical defect (A6). "
+        "FusionNN was rescored once on the test set to fix the numerical defect (A6). "
         "Only 62 benign clusters are in the test set, which limits statistical power. FusionNN is less well calibrated than the fine-tuned encoders (ECE 0.083 vs 0.048 for DeBERTa). DeBERTa generalisation intervals use B = 1,000 bootstrap replicates rather than 2,000. "
         "The DeBERTa model used for BIPIA was retrained with its phase-1 settings because its weights were not saved (ChatGPhish test AUROC 0.998 vs 0.999 for the original). All attack insertions come from one payload bank of hand-written seeds paraphrased by two LLMs, and Set B draws on the same bank, so the test sets are not independent of the attack-generation process. The page-level and BIPIA thresholds come from OOF scores for FusionNN and LR-All but from validation scores for DeBERTa, which was trained once without OOF scores. The 18% disputed benign labels come from the Phase 0 audit of 100 benign items; the 23 disputed roots come from the separate three-annotator subset. Cross-validation folds share web pages (seeds and roots are grouped); a page-disjoint check gives higher CV AUROC (P4k1 0.999, LR-All 0.983) because seeds and roots then cross folds, so the standard grouping is the stricter one, and the frozen test set, disjoint in pages, seeds and roots, is the reference (A9).\n\n"
         "### Future work\n"

@@ -569,7 +569,7 @@ def _ablations(root: Path) -> list[str]:
         rows.append([path.parent.name, _fmt(doc.get("per_seed_mean_auroc")),
                      _fmt(doc.get("per_seed_sd_auroc")), _fmt(doc.get("chosen_epoch"))])
     _write(RESULTS / "ablations.md", "\n\n".join([
-        "# Ablations", "5x5 repeated grouped CV; descriptive only (Section VIII-D).",
+        "# Ablations", "5x5 repeated grouped CV; descriptive only (Section VIII-D). Rows ending in _bf16 are the original bf16-scored runs (amendments A6 and A10); all other FusionNN rows use fp32 inference.",
         _table(("Config", "mean AUROC", "SD", "Chosen epoch"), rows)]))
     return [str(path) for path in paths]
 
