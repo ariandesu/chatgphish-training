@@ -49,6 +49,8 @@ def _unpaired_scores(root: Path, out: Path) -> None:
     trainonly = root / "runs" / "final_trainonly" / "fusion_P4k1" / "test_scores.parquet"
     if trainonly.is_file():
         table["fusion_trainonly"] = table["instance_id"].map(_first_scores(trainonly))
+        if table["fusion_trainonly"].isna().any():
+            raise SystemExit("[export_repro] train-only scores missing for some unpaired rows")
     target = out / "test_unpaired_scores.csv"
     table.to_csv(target, index=False)
     _emit(target)

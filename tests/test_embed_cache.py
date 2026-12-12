@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
 pytest.importorskip("sentence_transformers")
 
 from fusion import embed  # noqa: E402
+from fusion.model import SEMANTIC_DIM  # noqa: E402
 
 TEXTS = [
     "click the link now.",
@@ -40,8 +41,7 @@ def write_cache(
 ) -> Path:
     """Write a cache file in exactly the format embed_sentences produces."""
     texts = TEXTS if texts is None else texts
-    vectors = np.arange(6 * embed.SEMANTIC_WIDTH, dtype=np.float16).reshape(6, embed.SEMANTIC_WIDTH) \
-        if hasattr(embed, "SEMANTIC_WIDTH") else np.zeros((6, 384), dtype=np.float16)
+    vectors = np.zeros((6, SEMANTIC_DIM), dtype=np.float16)
     payload = {
         "vectors": vectors,
         "row_offsets": offsets,
