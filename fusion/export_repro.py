@@ -11,6 +11,8 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -76,7 +78,7 @@ def _cv_folds(root: Path, out: Path) -> None:
     folds["instance_id"] = folds["instance_id"].astype(str)
     folds = folds.sort_values(["seed", "fold", "instance_id"], kind="stable")
     target = out / "cv_folds.csv.gz"
-    folds.to_csv(target, index=False, compression="gzip")
+    folds.to_csv(target, index=False, compression={"method": "gzip", "mtime": 0})
     _emit(target)
 
 
@@ -131,6 +133,35 @@ def _checksums(out: Path) -> None:
                          f"file(s): {', '.join(mismatches[:5])}")
 
 
+def _package_manifest(out: Path, root: Path = Path(".")) -> None:
+    target = out / "MANIFEST.json"
+    try:
+        done = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=root)
+        git_head = done.stdout.strip() if done.returncode == 0 else "unknown"
+    except OSError:
+        git_head = "unknown"
+    try:
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True, text=True, cwd=root)
+        tracked_changes = (status.stdout.strip() != "") if status.returncode == 0 else None
+    except OSError:
+        tracked_changes = None
+    files = {path.relative_to(out).as_posix(): _sha256(path)
+             for path in sorted(out.rglob("*")) if path.is_file() and path != target}
+    payload = {
+        "git_head": git_head,
+        "tracked_changes": tracked_changes,
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "note": "Every file of the released reproducibility package with its SHA-256. "
+                "results/RESULTS_MANIFEST.json additionally lists internal run artefacts under "
+                "runs/ that are not released.",
+        "files": dict(sorted(files.items())),
+    }
+    target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _emit(target)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root")
@@ -148,6 +179,7 @@ def main() -> None:
     _cv_folds(root, out)
     _frozen(root, out)
     _checksums(out)
+    _package_manifest(out, root)
 
 
 if __name__ == "__main__":

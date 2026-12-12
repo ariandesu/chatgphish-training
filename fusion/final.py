@@ -89,9 +89,11 @@ def lr_matrix(view, sentences, structural, lexical):
     return parts[0] if len(parts) == 1 else np.hstack(parts)
 
 
-def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device):
+def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device, pooling=None):
     kwargs = dict(spec.get("model", {}))
-    kwargs["pooling"] = cv._pooling(spec["pooling"], DEFAULT_POOLING)
+    if spec["pooling"] == "cli" and pooling is None:
+        raise ValueError(f"{name} takes its pooling from the CV run; pass the pooling recorded in its summary.json")
+    kwargs["pooling"] = cv._pooling(spec["pooling"], pooling or DEFAULT_POOLING)
     base = cv._view_model(spec["view_keep"]) if spec.get("view_keep") is not None else FusionNN
     captured = {}
 
@@ -115,7 +117,7 @@ def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device):
     return captured["model"]
 
 
-def fit_model(name, bundle, scaler, tfidf, epochs, seed, device):
+def fit_model(name, bundle, scaler, tfidf, epochs, seed, device, pooling=None):
     spec = cv.CONFIGS[name]
     structural = np.asarray(scaler.transform(bundle["structural"]), dtype=np.float32)
     lexical = np.asarray(transform(tfidf, bundle["texts"]).toarray(), dtype=np.float32)
@@ -126,7 +128,7 @@ def fit_model(name, bundle, scaler, tfidf, epochs, seed, device):
         model = LogisticRegression(max_iter=2000)
         model.fit(lr_scaler.fit_transform(matrix), bundle["labels"])
         return {"kind": "lr", "view": view, "model": model, "scaler": lr_scaler}
-    model = fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device)
+    model = fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device, pooling)
     return {"kind": "fusion", "model": model}
 
 
@@ -167,7 +169,10 @@ def main() -> None:
         print(f"[train-only] {len(keep)} rows", flush=True)
     scaler = StandardScaler().fit(bundle["structural"])
     tfidf = build_tfidf(bundle["texts"], bundle["labels"])
-    state = fit_model(args.config, bundle, scaler, tfidf, epochs, args.seed, device)
+    pooling = summary.get("pooling") if spec["kind"] == "fusion" and spec.get("pooling") == "cli" else None
+    state = fit_model(args.config, bundle, scaler, tfidf, epochs, args.seed, device, pooling)
+    if spec["kind"] == "fusion" and pooling is None:
+        pooling = spec["pooling"]  # explicit pooling of the config, recorded for provenance
 
     test_frame = data.load_test(unpaired=False)[0].reset_index(drop=True)
     test_ids = test_frame["instance_id"].astype(str).to_numpy()
@@ -214,14 +219,14 @@ def main() -> None:
     obfuscation.to_parquet(out_dir / "obfuscation_scores.parquet", index=False)
     if state["kind"] == "fusion":
         torch.save(
-            {"config": args.config, "state_dict": state["model"].state_dict()},
+            {"config": args.config, "pooling": pooling, "state_dict": state["model"].state_dict()},
             out_dir / "model.pt",
         )
 
     timestamp = datetime.now(timezone.utc).isoformat()
     commit = git_commit()
     meta = {
-        "config": args.config, "E": epochs, "seed": args.seed,
+        "config": args.config, "E": epochs, "seed": args.seed, "pooling": pooling,
         "thresholds": summary.get("thresholds"), "git_commit": commit,
         "timestamp_utc": timestamp,
         "train_only": bool(args.train_only), "n_train_rows": int(len(bundle["labels"])),

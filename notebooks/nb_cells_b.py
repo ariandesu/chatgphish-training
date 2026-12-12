@@ -262,6 +262,46 @@ def cells() -> List:
         "    else: display(pd.DataFrame([data]))\n"
         "else: print(f'not available yet: {path}')"
     ))
+    c.append(nbf.new_markdown_cell("### Variants at operating points (amendment A12)\n\nThe full model, the semantic-only model and the model without the structural view, each refitted on train + validation with its own frozen epoch and OOF thresholds, compared on the test set, the held-out F4/F7 families, at low FPR and on whole pages. Descriptive."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/variants.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### Failure analysis (amendment A12)\n\nWhere the full model misses attacks (by family, and for F4/F7 by position, paraphraser, link and length) and where it raises false alarms (benign kinds on the test set and on whole pages), at its frozen 1% OOF threshold."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/failure_analysis.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### BIPIA threshold transfer (amendment A12)\n\nFrozen ChatGPhish thresholds against an oracle 1% FPR threshold set on the BIPIA rows themselves."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/bipia_thresholds.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### Independent attack-payload evaluation (amendment A12)\n\n200 new payloads written without access to the ChatGPhish payload bank replace the attack insertions of the unpaired test set; pages, positions and benign rows are unchanged."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/independent_bank.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
     c.append(nbf.new_markdown_cell("### Sensitivity: matched training data (amendment A11)\n\nThe fine-tuned encoders were trained on the released train split (12,344 rows) and validated on the validation split, whereas the headline FusionNN is fitted on train + validation (14,972 rows). FusionNN refitted on the train split only is compared below; descriptive only."))
     c.append(nbf.new_code_cell(
         "import os\nfrom IPython.display import Markdown, display\n"
@@ -459,7 +499,7 @@ def cells() -> List:
         "On the unpaired test set (1,342 rows; 678 attack, 664 benign), FusionNN P4k1 reaches 0.977 AUROC [0.961, 0.990] and a TPR of 0.870 at its frozen 1% OOF threshold (test FPR 0.036). The other models score DeBERTa-v3 0.999, RoBERTa 0.998, ModernBERT 0.990, Luna judge 0.964, NB 0.947, Qwen judge 0.938, LR-All 0.924 and ProtectAI 0.675. "
         "Decision (plus-one bootstrap p-values, A11): superior to NB (+0.030, Holm p=0.005), LR-All (+0.053, Holm p=0.005), ProtectAI (+0.301, Holm p=0.005) and the Qwen judge (+0.038, Holm p=0.005); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], Holm p=0.005); with B = 2,000 the smallest attainable raw p-value is 2/2,001 = 0.001. "
         "Matched training data (A11): refitted on the train split only (12,344 rows), the data the fine-tuned encoders were trained on, FusionNN reaches 0.974 [0.957, 0.989] (headline 0.977) and every decision comparison keeps its sign (against DeBERTa-v3 -0.025 [-0.042, -0.011]). "
-        "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
+        "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. At matched batch sizes with all preprocessing timed (A12), FusionNN (with MiniLM) takes 24.4, 14.1 and 12.7 ms per row on the GPU at batch 1, 8 and 32, against 31.5, 24.6 and 28.5 ms for DeBERTa-v3 (1.3 to 2.2 times faster), and 99, 185 and 177 ms on the CPU against 433, 499 and 656 ms (2.7 to 4.4 times faster); the earlier 3.4 and 5.0 times figures compared unmatched batching.\n\n"
         "### Why FusionNN\n"
         "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.945 for mean/max pooling (fp32, A10); "
         "across all 25 folds the top-1 sentence chosen by the pooling lies inside the inserted sentence for 98.4% of attack rows and 90.9% of benign rows (chance 7.9%): the pooling locates the insertion in both classes without any sentence-level supervision; it is not a sentence-level attack detector. "
@@ -482,15 +522,17 @@ def cells() -> List:
         "On an adapted subset of the BIPIA benchmark (amendment A7: email, table and code contexts with our own insertions; 600 attack and 200 benign rows, descriptive), models trained on ChatGPhish transfer poorly, and FusionNN transfers best: AUROC 0.767 [0.716, 0.813] for FusionNN, 0.621 [0.565, 0.672] for LR-All and 0.553 [0.488, 0.611] for DeBERTa-v3, which is near chance and falls to 0.334 on code contexts. "
         "At the frozen ChatGPhish 1% thresholds, FusionNN catches only 7.5% and DeBERTa 6.0% of BIPIA attacks, so the operating points do not transfer. "
         "Trained on BIPIA and tested on ChatGPhish (DeBERTa-v3 was not run in this direction), FusionNN reaches 0.570 [0.534, 0.611] and LR-All 0.520 [0.491, 0.550]. BIPIA attacks mostly hijack the task rather than steer the user, so neither dataset covers the other. "
+        "Independent payloads (A12): with 200 new attack payloads written without access to the payload bank on the same test pages, AUROC falls from 0.977 to 0.964 [0.939, 0.984] for FusionNN, from 0.924 to 0.886 for LR-All and from 0.999 to 0.998 [0.996, 1.000] for DeBERTa-v3 (retrained with its phase-1 settings, which reproduces its test AUROC, 0.9988 vs 0.9990), which stays ahead of FusionNN (-0.035 [-0.059, -0.015]); at the frozen 1% threshold FusionNN catches 81.0% of the new attacks (87.0% before). On these rows the full model beats the semantic-only model (+0.040 [0.013, 0.066]; +0.070 on F4/F7), so the lexical view helps on unseen wording, while removing the structural view does not hurt (-0.005 [-0.014, 0.003]; on F4/F7 the model without it is better by 0.019). On the original test set the three variants do not differ significantly (full 0.977, semantic only 0.967, no structural view 0.979). "
+        "Failure analysis (A12): 64 of the 88 missed attacks are F4/F7; their median score is 0.50 and only 25% would be caught at the 5% threshold, so they are ranked low rather than just below the threshold; Nemotron paraphrases of F4/F7 are missed far more often than Luna paraphrases (47% vs 19%). On BIPIA even an oracle threshold at 1% BIPIA FPR catches only 11% of attacks for FusionNN (7.5% at the frozen threshold), so the transfer failure is mainly a ranking failure at low FPR, not only a threshold shift. "
         "Under character obfuscation FusionNN degrades gradually (0.977 clean, 0.878 at 20%), while LR-All probabilities saturate (99.6% of rows tied at 1.0 at a 5% rate, all rows from 10%), so it flags every row.\n\n"
         "### Limitations\n"
-        "A single training dataset (BIPIA is used only as an external test); paraphrases from only two LLMs; F6/F8 remain weak; "
+        "A single training dataset (BIPIA is used only as an external test); paraphrases from only two LLMs; F6/F8 remain weak; whole-page detection is not deployment-ready (at the frozen 1% threshold the visible-text view reaches 3.4% FPR on clean pages but 15.2% on pages with benign insertions and catches only 2.4% of hidden-content attacks, B2; A12); the structural view does not improve accuracy in any test (A12); "
         "FusionNN has 487K trainable parameters plus a frozen 22.7M MiniLM encoder, versus about 184M for DeBERTa, a deployment trade-off; "
         "scope excludes QR codes, tracking pixels, Markdown image URLs, rendering, "
         "and AI-response detection. "
         "FusionNN was rescored once on the test set to fix the numerical defect (A6). "
         "Only 62 benign clusters are in the test set, which limits statistical power. FusionNN is less well calibrated than the fine-tuned encoders (ECE 0.083 vs 0.048 for DeBERTa). DeBERTa generalisation intervals use B = 1,000 bootstrap replicates rather than 2,000. "
-        "The DeBERTa model used for BIPIA was retrained with its phase-1 settings because its weights were not saved (ChatGPhish test AUROC 0.998 vs 0.999 for the original). All attack insertions come from one payload bank of hand-written seeds paraphrased by two LLMs, and Set B draws on the same bank, so the test sets are not independent of the attack-generation process. The page-level and BIPIA thresholds come from OOF scores for FusionNN and LR-All but from validation scores for DeBERTa, which was trained once without OOF scores. The 18% disputed benign labels come from the Phase 0 audit of 100 benign items; the 23 disputed roots come from the separate three-annotator subset. Cross-validation folds share web pages (seeds and roots are grouped); a page-disjoint check gives higher CV AUROC (P4k1 0.999, LR-All 0.983) because seeds and roots then cross folds, so the standard grouping is the stricter one, and the frozen test set, disjoint in pages, seeds and roots, is the reference (A9).\n\n"
+        "The DeBERTa model used for BIPIA was retrained with its phase-1 settings because its weights were not saved (ChatGPhish test AUROC 0.998 vs 0.999 for the original). The training and test attacks come from one payload bank of hand-written seeds paraphrased by two LLMs, and Set B draws on the same bank; the independent payload set (A12) removes this dependence for the wording of the attacks, but it reuses the test pages and the eight family definitions and was written by a single author (one LLM). The page-level and BIPIA thresholds come from OOF scores for FusionNN and LR-All but from validation scores for DeBERTa, which was trained once without OOF scores. The 18% disputed benign labels come from the Phase 0 audit of 100 benign items; the 23 disputed roots come from the separate three-annotator subset. Cross-validation folds share web pages (seeds and roots are grouped); a page-disjoint check gives higher CV AUROC (P4k1 0.999, LR-All 0.983) because seeds and roots then cross folds, the two groupings are complementary sensitivity checks and neither makes folds independent in pages, seeds and roots at once; only the frozen test set, disjoint in all three, gives an independent estimate (A9).\n\n"
         "### Future work\n"
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "

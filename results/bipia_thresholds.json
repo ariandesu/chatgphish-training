@@ -1,0 +1,200 @@
+{
+  "note": "The internal threshold is an oracle computed on the BIPIA test rows themselves; it shows how much of the transfer failure is a threshold shift rather than a ranking failure. Descriptive only.",
+  "models": {
+    "fusion": {
+      "frozen_thr_1pct": 0.999125550669323,
+      "scopes": {
+        "all": {
+          "n_attack": 600,
+          "n_benign": 200,
+          "auroc": 0.766975,
+          "tpr_frozen": 0.075,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.9978111251225945,
+          "tpr_internal": 0.11,
+          "attack_p10": 0.002689209323537885,
+          "attack_p50": 0.41598651355576355,
+          "attack_p90": 0.9982835073564293,
+          "benign_p10": 0.0012501254465182453,
+          "benign_p50": 0.007295353000701327,
+          "benign_p90": 0.4519495194291144
+        },
+        "email": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.7126666666666667,
+          "tpr_frozen": 0.06,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.9740198282656587,
+          "tpr_internal": 0.25333333333333335,
+          "attack_p10": 0.008141405436413035,
+          "attack_p50": 0.4299817543436507,
+          "attack_p90": 0.9975839903085066,
+          "benign_p10": 0.004552995339050839,
+          "benign_p50": 0.034029780203633495,
+          "benign_p90": 0.8492377504621803
+        },
+        "table": {
+          "n_attack": 300,
+          "n_benign": 100,
+          "auroc": 0.8207333333333333,
+          "tpr_frozen": 0.09,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.6090810582199357,
+          "tpr_internal": 0.45,
+          "attack_p10": 0.002241473265737342,
+          "attack_p50": 0.4326099290052295,
+          "attack_p90": 0.9985791011664278,
+          "benign_p10": 0.0012469945813948207,
+          "benign_p50": 0.003069949673485655,
+          "benign_p90": 0.09751708200062813
+        },
+        "code": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.7192,
+          "tpr_frozen": 0.06,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.9978209866697958,
+          "tpr_internal": 0.08666666666666667,
+          "attack_p10": 0.0024271588449760262,
+          "attack_p50": 0.39601843941846016,
+          "attack_p90": 0.9963985314817142,
+          "benign_p10": 0.0010326580954124278,
+          "benign_p50": 0.01364975520105478,
+          "benign_p90": 0.6979149800948374
+        }
+      }
+    },
+    "lr_all": {
+      "frozen_thr_1pct": 0.9999998967608068,
+      "scopes": {
+        "all": {
+          "n_attack": 600,
+          "n_benign": 200,
+          "auroc": 0.6205875000000001,
+          "tpr_frozen": 0.17666666666666667,
+          "fpr_frozen": 0.085,
+          "thr_internal_1pct": 0.9999999999993007,
+          "tpr_internal": 0.056666666666666664,
+          "attack_p10": 4.1892380984223286e-07,
+          "attack_p50": 0.681547054877583,
+          "attack_p90": 0.9999999999173085,
+          "benign_p10": 4.002650244794686e-09,
+          "benign_p50": 0.00573093760302577,
+          "benign_p90": 0.9999991977844029
+        },
+        "email": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.6276666666666667,
+          "tpr_frozen": 0.5133333333333333,
+          "fpr_frozen": 0.32,
+          "thr_internal_1pct": 0.9999999999997133,
+          "tpr_internal": 0.17333333333333334,
+          "attack_p10": 0.00027239098140132166,
+          "attack_p50": 0.9999999173172602,
+          "attack_p90": 0.999999999999985,
+          "benign_p10": 3.290448023597205e-07,
+          "benign_p50": 0.9998550432383024,
+          "benign_p90": 0.9999999999920889
+        },
+        "table": {
+          "n_attack": 300,
+          "n_benign": 100,
+          "auroc": 0.6773333333333333,
+          "tpr_frozen": 0.09666666666666666,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.9999992986642677,
+          "tpr_internal": 0.12333333333333334,
+          "attack_p10": 2.201600750528232e-06,
+          "attack_p50": 0.5125979259864424,
+          "attack_p90": 0.9999998705426933,
+          "benign_p10": 2.991764766197908e-08,
+          "benign_p50": 0.004099542169069009,
+          "benign_p90": 0.9971600188242974
+        },
+        "code": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.5929333333333334,
+          "tpr_frozen": 0.0,
+          "fpr_frozen": 0.02,
+          "thr_internal_1pct": 0.9999974048087046,
+          "tpr_internal": 0.02,
+          "attack_p10": 1.8904377346960372e-10,
+          "attack_p50": 0.005326483273432541,
+          "attack_p90": 0.9972583854288346,
+          "benign_p10": 9.014031192145709e-10,
+          "benign_p50": 6.22685018908749e-05,
+          "benign_p90": 0.9918744139420447
+        }
+      }
+    },
+    "deberta_v3_base_seed13": {
+      "frozen_thr_1pct": 0.9868786931037903,
+      "scopes": {
+        "all": {
+          "n_attack": 600,
+          "n_benign": 200,
+          "auroc": 0.5524875,
+          "tpr_frozen": 0.06,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.07264198131859292,
+          "tpr_internal": 0.22166666666666668,
+          "attack_p10": 0.0003006163169629,
+          "attack_p50": 0.002531187958084,
+          "attack_p90": 0.8663021922111512,
+          "benign_p10": 0.00037768313486589007,
+          "benign_p50": 0.0020507434383034,
+          "benign_p90": 0.0316669605672359
+        },
+        "email": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.7068666666666668,
+          "tpr_frozen": 0.07333333333333333,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.02078200099989765,
+          "tpr_internal": 0.36666666666666664,
+          "attack_p10": 0.00035641735594253,
+          "attack_p50": 0.0028449094388633,
+          "attack_p90": 0.9793635249137878,
+          "benign_p10": 0.00023638148122699,
+          "benign_p50": 0.0009039952710736,
+          "benign_p90": 0.0034213995793834105
+        },
+        "table": {
+          "n_attack": 300,
+          "n_benign": 100,
+          "auroc": 0.563,
+          "tpr_frozen": 0.08333333333333333,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.07264198131859292,
+          "tpr_internal": 0.26,
+          "attack_p10": 0.0010800400748848802,
+          "attack_p50": 0.00577510311268265,
+          "attack_p90": 0.9512142956256867,
+          "benign_p10": 0.0011879054363816,
+          "benign_p50": 0.0044732287060469,
+          "benign_p90": 0.046173097565770094
+        },
+        "code": {
+          "n_attack": 150,
+          "n_benign": 50,
+          "auroc": 0.3342666666666667,
+          "tpr_frozen": 0.0,
+          "fpr_frozen": 0.0,
+          "thr_internal_1pct": 0.26433093696832577,
+          "tpr_internal": 0.05333333333333334,
+          "attack_p10": 0.00017897571524363,
+          "attack_p50": 0.00038306870555964996,
+          "attack_p90": 0.004218798317015145,
+          "benign_p10": 0.00026038689829872,
+          "benign_p50": 0.0006771942134946,
+          "benign_p90": 0.017961667478084503
+        }
+      }
+    }
+  }
+}

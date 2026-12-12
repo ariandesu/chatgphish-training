@@ -36,15 +36,19 @@ Run from the repository root inside `~/venv`.
 | Generalisation | `python -m fusion.generalise ...` | `runs/phase3/` |
 | BIPIA (A7) | `python -m fusion.bipia ...` | `runs/bipia/` |
 | Latency | `python -m fusion.latency ...` | `runs/latency/` |
+| Matched-batch latency (A12) | `python -m fusion.latency --model fusion --device cuda --batch-size 8 --out runs/latency/matched/fusion_cuda_b8.json` (and `--model deberta` in `venv26`; batch 1, 8, 32; cuda and cpu) | `runs/latency/matched/` |
+| Variants, failures, BIPIA thresholds (A12) | `python -m fusion.audit5` | `results/variants.md`, `results/failure_analysis.md`, `results/bipia_thresholds.md` |
+| Independent payload set (A12) | `python -m fusion.indep_bank build`, then `score`, then the DeBERTa scorer with `--extra-texts runs/indep_bank/deberta_input.parquet`, then `report` | `results/independent_bank.md` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 76 tests, CPU, under 10 s |
+| Tests | `python -m pytest -q tests` | 76 tests, CPU, under 1 min (68 pass and 1 module is skipped when sentence-transformers is not installed) |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 
 ## 4. Reproducibility package (`results/repro/`)
 
+- `MANIFEST.json`: SHA-256 of every file in the package, the git commit it was exported from and whether tracked files had uncommitted changes. `results/RESULTS_MANIFEST.json` also lists internal run artefacts under `runs/`, which are not released.
 - `test_unpaired_scores.csv`: instance id, label, bootstrap cluster id and the score of every model on the 1,342 unpaired test rows (no text). The decision test can be recomputed from this file alone with `fusion.stats.paired_bootstrap`.
 - `final_<config>_test_scores.csv`, `trainonly_final_<config>_test_scores.csv`: paired test scores of each frozen FusionNN / LR-All fit.
 - `cv_folds.csv.gz`: the fold of every development row for each of the five CV seeds.
@@ -59,7 +63,7 @@ The chain scripts in `tools_local/chain_*.sh` record the exact sequences that we
 | MiniLM-L6 encoder (frozen) | 22.7 M | 90.9 MB (`model.safetensors`) | included above | included above |
 | DeBERTa-v3-base (fine-tuned) | 184.4 M | about 738 MB in fp32 (from the parameter count; weights not saved) | 26.8 | 487 |
 
-Latency is end to end on 300 test rows, batch 8 for DeBERTa, tokenisation and embedding included; peak memory and throughput are in `results/latency.md`.
+The ms/row columns are the original measurement (FusionNN embeds all 300 rows at once, DeBERTa uses batches of 8). At matched batch sizes (A12, `results/latency.md`) FusionNN takes 24.4 / 14.1 / 12.7 ms per row on the GPU at batch 1 / 8 / 32 against 31.5 / 24.6 / 28.5 ms for DeBERTa, and 99 / 185 / 177 ms on the CPU against 433 / 499 / 656 ms; peak memory and throughput are in `results/latency.md`.
 
 ## 6. Automated tests (`tests/`)
 

@@ -815,11 +815,38 @@ def _latency(root: Path) -> list[str]:
             record["breakdown_ms_per_row"] = measurements["breakdown_ms_per_row"]
         records.append(record)
 
+    matched_dir = latency_dir / "matched"
+    matched_paths: list[str] = []
+    matched_records: list[dict[str, Any]] = []
+    if matched_dir.is_dir():
+        for path in sorted(matched_dir.glob("*.json")):
+            matched_paths.append(str(path))
+            doc = _load(path)
+            measurements = doc.get("measurements", {})
+            matched_records.append({
+                "model": doc.get("model"),
+                "device": doc.get("device"),
+                "n": doc.get("n"),
+                "batch_size": measurements.get("batch_size", doc.get("batch_size")),
+                "ms_per_row": measurements.get("ms_per_row"),
+                "rows_per_second": measurements.get("rows_per_second"),
+                "ms_per_batch_median": measurements.get("ms_per_batch_median"),
+                "ms_per_batch_p95": measurements.get("ms_per_batch_p95"),
+                "peak_gpu_memory_mb": measurements.get("peak_gpu_memory_mb"),
+            })
+        matched_records.sort(key=lambda r: (
+            str(r.get("device") or ""),
+            r.get("batch_size") if isinstance(r.get("batch_size"), int) else -1,
+            str(r.get("model") or "")))
+
     if not records:
         return []
 
     # Write latency.json
-    _json(RESULTS / "latency.json", {"records": records})
+    payload: dict[str, Any] = {"records": records}
+    if matched_records:
+        payload["matched"] = matched_records
+    _json(RESULTS / "latency.json", payload)
 
     # Write latency.md
     lines = ["# Latency measurements", ""]
@@ -885,9 +912,40 @@ def _latency(root: Path) -> list[str]:
             "Measured on an NVIDIA GeForce RTX 4060 GPU and the host CPU; numbers are indicative.")
     lines.append(note)
 
+    if matched_records:
+        lines.append("")
+        lines.append("## Matched batch sizes (amendment A12)")
+        lines.append("")
+        counts = sorted({r.get("n") for r in matched_records})
+        if len(counts) != 1:
+            raise ValueError(f"matched latency runs disagree on the number of rows: {counts}")
+        lines.append(f"Both models score the same {counts[0]} test rows in batches of the given size; "
+                     "sentence splitting, MiniLM embedding and tokenisation are inside the timed "
+                     "region. Medians over batches; 95th percentile in brackets.")
+        lines.append("")
+        md_header = ("Model", "Device", "Batch", "ms/row", "rows/s",
+                     "ms/batch median [p95]", "peak GPU MB")
+        md_rows = []
+        for r in matched_records:
+            batch = r.get("batch_size")
+            median = r.get("ms_per_batch_median")
+            span = ("n/a" if median is None
+                    else f"{_fmt(median, 2)} [{_fmt(r.get('ms_per_batch_p95'), 2)}]")
+            md_rows.append([
+                r.get("model", "n/a"),
+                r.get("device", "n/a"),
+                str(batch) if batch is not None else "n/a",
+                _fmt(r.get("ms_per_row"), 2),
+                _fmt(r.get("rows_per_second"), 1),
+                span,
+                _fmt(r.get("peak_gpu_memory_mb"), 1),
+            ])
+        lines.append(_table(md_header, md_rows))
+
     _write(RESULTS / "latency.md", "\n".join(lines))
 
-    return [str(RESULTS / "latency.json"), str(RESULTS / "latency.md"), *extra_paths]
+    return [str(RESULTS / "latency.json"), str(RESULTS / "latency.md"),
+            *extra_paths, *matched_paths]
 
 
 def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
@@ -899,8 +957,17 @@ def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
         except ValueError:
             key = str(raw)
         entries[key] = _digest(target)
+    try:
+        tracked_changes = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
+            capture_output=True, text=True).stdout.strip() != ""
+    except OSError:
+        tracked_changes = None
     _json(RESULTS / "RESULTS_MANIFEST.json", {
         "git_head": _git_head(), "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "note": "Inputs and outputs of fusion.report, including run artefacts under runs/ that "
+                "are not released; the released package is listed in results/repro/MANIFEST.json.",
+        "tracked_changes": tracked_changes,
         "files": dict(sorted(entries.items()))})
 
 

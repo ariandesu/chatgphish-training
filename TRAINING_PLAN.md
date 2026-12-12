@@ -1,6 +1,6 @@
 <div align="center">
 
-# ChatGPhish-FusionNN: Multimodal Detection of AI-Directed Prompt-Injection Text in Web Pages — Training Plan and Frozen Experimental Specification
+# ChatGPhish-FusionNN: Multi-View Detection of AI-Directed Prompt-Injection Text in Web Pages — Training Plan and Frozen Experimental Specification
 
 **ChatGPhish Project**<br/>
 *Training Plan, Version 3 — 10 December 2026*
@@ -11,7 +11,7 @@
 
 ***Abstract*—AI assistants that summarise web pages can be steered by text the page addresses to the assistant itself: text that overrides its instructions or directs the user to a link, download, login, payment or contact. This document is the training plan and frozen experimental specification for a detector of such text on the ChatGPhish dataset (20,974 matched-twin page segments and 1,000 whole pages, links masked). The proposed model, ChatGPhish-FusionNN, fuses three views of a passage through multi-head attention with modality dropout: frozen sentence embeddings pooled across sentences, a structural feature set designed for injection text, and selected TF-IDF n-grams. It is compared with classical models, logistic-regression models on each view, a public zero-shot prompt-injection classifier, three fine-tuned Transformer encoders and two zero-shot LLM judges. Development uses 5×5 repeated grouped cross-validation on leakage groups. Generalisation is tested on held-out attack families, held-out source domains, unseen paraphrasers, obfuscated text, whole pages and an external benchmark. All claims of superiority are decided once, on a frozen test set, by a paired cluster bootstrap with Holm correction. Every rule in this document is fixed before any test-set scoring.**
 
-***Index Terms*—prompt injection, indirect prompt injection, multimodal fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing, evaluation methodology.**
+***Index Terms*—prompt injection, indirect prompt injection, multi-view fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing, evaluation methodology.**
 
 ---
 
@@ -21,7 +21,7 @@ LLM assistants increasingly read web pages on a user's behalf. Text on the page 
 
 This work addresses the **textual** part of that threat: detecting the injected, AI-directed text in a page before it is summarised. The planned contributions are:
 
-1. **ChatGPhish-FusionNN**, a light multimodal detector. It fuses semantic, structural and lexical evidence, and each part's contribution is measured by ablation.
+1. **ChatGPhish-FusionNN**, a light multi-view detector. It fuses semantic, structural and lexical evidence, and each part's contribution is measured by ablation.
 2. **A strong-baseline study** under one protocol. It covers classical, per-view, zero-shot, fine-tuned-encoder and LLM-judge detectors.
 3. **A generalisation study:**
    - attack families never seen in training
@@ -498,7 +498,7 @@ The claim is restricted to *the injected page text that drives ChatGPhish-style 
 ## XI. CONCLUSION
 
 This plan fixes, before any training:
-- a light multimodal detector of AI-directed injection text;
+- a light multi-view detector of AI-directed injection text;
 - the baselines it must be measured against, including fine-tuned encoders;
 - a development protocol that respects leakage groups;
 - a single, corrected statistical decision rule.
@@ -606,7 +606,7 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 
 **A9 (2026-12-12, sensitivity check added after all results; nothing was re-selected).**
 - **What happened.** An external review pointed out that the leakage groups of Section VI-B keep attack seeds and benign roots together but let the same web page fall in both training and validation folds. In the chosen split (seed 42, fold 0), 99.2% of validation rows have their page in the training folds. The frozen test set is unaffected: it shares no page, attack seed or benign root with the development set. Adding pages to the leakage groups is not possible: together with seeds and roots, the links chain 82% of the development set into one group, far above the 10% limit (A2).
-- **Amendment.** A page-disjoint cross-validation is reported as a sensitivity check (`fusion.cv --grouping page`, 2,024 page groups, the largest 0.15% of rows), with seeds and roots then free to cross folds. It is descriptive and changes no development choice. P4k1 reaches 0.9989 ± 0.0002 (standard grouping: 0.9900) and LR-All 0.9826 (standard: 0.9446). Shared seeds and roots therefore inflate cross-validation much more than shared pages, so the standard grouping is the stricter one, and the frozen test set (FusionNN 0.977, LR-All 0.924), where all three are disjoint, is the reference.
+- **Amendment.** A page-disjoint cross-validation is reported as a sensitivity check (`fusion.cv --grouping page`, 2,024 page groups, the largest 0.15% of rows), with seeds and roots then free to cross folds. It is descriptive and changes no development choice. P4k1 reaches 0.9989 ± 0.0002 (standard grouping: 0.9900) and LR-All 0.9826 (standard: 0.9446). Shared seeds and roots therefore inflate cross-validation more than shared pages do. The two groupings are complementary sensitivity analyses: the standard grouping lets pages cross folds and the page grouping lets seeds and roots cross folds, so neither makes the folds independent in all three at once, and cross-validation results are not evidence of full independence. Only the frozen test set (FusionNN 0.977, LR-All 0.924), where pages, seeds and roots are all disjoint from development, gives an independent estimate.
 
 **A10 (2026-12-12, re-run after all results; nothing was re-selected).**
 - **What happened.** Under A6 only P4k1 and P4k3 were rescored with fp32 inference; the P1-P3 pooling runs and the eight ablation runs stayed bf16-scored, so the ablations were compared with the bf16 P4k1 run (0.9849) and the pooling comparison mixed bf16 and fp32 scores.
@@ -615,6 +615,10 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 **A11 (2026-12-12, after all results; nothing was re-selected).**
 - **What happened.** An external technical review asked for (1) the plus-one correction for bootstrap p-values, (2) an explicit failure when a cluster identifier is missing, (3) single-view models besides the leave-one-view-out ablations, (4) baselines trained on matched data, since the fine-tuned encoders were trained on the train split only while FusionNN and LR-All are fitted on train + validation, and (5) automated tests and a reproducibility package.
 - **Amendment.** (1) The paired-bootstrap p-value is now 2 * min((1 + #{delta <= 0}) / (B + 1), (1 + #{delta >= 0}) / (B + 1)), capped at 1; with B = 2,000 every raw p is 0.001 (Qwen judge 0.003) and every Holm-adjusted p is 0.005, and all five verdicts are unchanged. (2) fusion.stats.cluster_ids raises on a missing seed or benign-root identifier instead of using a row key; the test set has none. (3) Single-view FusionNN models (5x5 CV, fp32): semantic only 0.9888, lexical only 0.9387, structural only 0.6863, against 0.9900 for all three views; together with A10 this covers all seven view subsets. (4) FusionNN refitted with fusion.final --train-only on the train split (12,344 rows, frozen E = 10, seed 42) reaches 0.974 [0.957, 0.989] on the unpaired test set against 0.977 for the headline model; every decision comparison keeps its sign (DeBERTa-v3 -0.025 [-0.042, -0.011]); this is descriptive and the decision uses the headline model. (5) A pytest suite (tests/, 76 tests on synthetic data) and python -m fusion.export_repro (results/repro/: test scores with cluster ids, CV fold assignments, frozen configurations and dataset checksums, 107 of 107 files verified) are added; see docs/REPRODUCIBILITY.md.
+
+**A12 (2026-12-13, after all results; nothing was re-selected).**
+- **What happened.** A second external review asked for an attack evaluation independent of the payload bank, operating-point comparisons of the view variants, failure analyses of F4/F7 misses, benign-insertion false alarms and BIPIA threshold transfer, latency at matched batch sizes, and provenance fixes. While doing this, a defect was found in fusion.final: configurations whose pooling is taken from the command line (all ablations) were refitted with the default P3 pooling instead of the P4k1 pooling of their CV run. No reported result used such a refit before A12.
+- **Amendment.** (1) fusion.final now takes the pooling recorded in the CV summary, refuses to refit such a configuration without it, and stores it in model.pt and meta.json; fusion.bipia reads it back. (2) The semantic-only and no-structural variants are refitted (train + validation, seed 42, frozen epoch and OOF thresholds of their own CV) and compared with the full model (results/variants.md): test AUROC 0.967 and 0.979 against 0.977, no significant paired difference. (3) An independent payload set (tools_local/independent_bank/payloads.py, fusion.indep_bank): 200 attack payloads, 25 per family, written for this check from the family definitions only, without access to the payload bank or its paraphrases, by a different author (an LLM, Claude Opus), with .example.invalid links masked to <URL>; each of the 678 unpaired test attack rows keeps its page and position and receives a new payload of its own family, and the 664 benign rows are unchanged. Frozen models and thresholds; DeBERTa-v3 is retrained with its phase-1 settings because its weights were not saved. Results: FusionNN 0.964 [0.939, 0.984] (original 0.977), LR-All 0.886 and DeBERTa-v3 0.998 [0.996, 1.000] (original 0.999; the retrained model reproduces its test AUROC, 0.9988 vs 0.9990), still ahead of FusionNN by 0.035 [0.015, 0.059]; paired over the new rows the full model beats the semantic-only model by 0.040 [0.013, 0.066] and does not differ from the model without the structural view. (4) Failure and threshold-transfer analyses (fusion.audit5; results/failure_analysis.md, results/bipia_thresholds.md). (5) Latency at matched batch sizes 1, 8 and 32 with all preprocessing timed (fusion.latency --batch-size): 1.3 to 2.2 times faster than DeBERTa-v3 on the GPU and 2.7 to 4.4 times on the CPU; this replaces the 3.4 and 5.0 times figures, which compared unmatched batching. (6) The cross-validation groupings are described as complementary (A9 corrected), the hard-coded BIPIA row count is removed, the reproducibility package gets its own manifest (results/repro/MANIFEST.json), and 'multimodal' is replaced by 'multi-view'. All results are descriptive and the decision of Section VIII-E is unchanged.
 
 ## APPENDIX C — CHANGES FROM VERSION 2
 

@@ -244,7 +244,9 @@ def _load_fusion_model(model_path: Path, device: torch.device) -> FusionNN:
     # Rebuild model exactly as fusion.final.fit_fusion does for fusion_P4k1
     spec = cv.CONFIGS[config]
     kwargs = dict(spec.get("model", {}))
-    kwargs["pooling"] = cv._pooling(spec["pooling"], DEFAULT_POOLING)
+    if spec["pooling"] == "cli" and not checkpoint.get("pooling"):
+        raise ValueError(f"{model_path} has no recorded pooling for config {config}; refit it with fusion.final")
+    kwargs["pooling"] = cv._pooling(spec["pooling"], checkpoint.get("pooling") or DEFAULT_POOLING)
     base = cv._view_model(spec["view_keep"]) if spec.get("view_keep") is not None else FusionNN
 
     model = base(SEMANTIC_DIM, STRUCTURAL_DIM, LEXICAL_DIM, **kwargs).to(device)
@@ -606,21 +608,24 @@ def _report_forward() -> tuple[dict[str, Any], str]:
 
     rows_df = pd.read_parquet(rows_path)
     test_rows = rows_df[rows_df["split"] == "test"].reset_index(drop=True)
+    n_expected = int(test_rows["instance_id"].nunique())
+    if n_expected != len(test_rows):
+        raise ValueError(f"test rows must have unique instance ids, got {len(test_rows)} rows for {n_expected} ids")
     scores_df = pd.read_parquet(scores_path)
 
     # Merge scores with test rows (one row per instance per model)
     merged = test_rows.merge(scores_df, on="instance_id", how="left")
 
     # Add DeBERTa scores if present: merge test_rows ONCE with deberta_scores on instance_id
-    # to get one row per instance (800 rows), not duplicated per model
+    # to get one row per instance (n_expected rows), not duplicated per model
     models = ["fusion", "lr_all"]
     deberta_merged = None
     if deberta_path.exists():
         deberta_df = pd.read_csv(deberta_path)
         deberta_df = deberta_df.rename(columns={"score": "deberta_score"})
         deberta_merged = test_rows.merge(deberta_df[["instance_id", "deberta_score"]], on="instance_id", how="left")
-        if len(deberta_merged) != 800:
-            raise ValueError(f"DeBERTa merged frame must have 800 rows, got {len(deberta_merged)}")
+        if len(deberta_merged) != n_expected:
+            raise ValueError(f"DeBERTa merged frame must have {n_expected} rows, got {len(deberta_merged)}")
         models.append("deberta_v3_base_seed13")
 
     # Per-model overall metrics
@@ -635,8 +640,8 @@ def _report_forward() -> tuple[dict[str, Any], str]:
             model_clusters = _compute_cluster_ids(model_merged)
         else:
             model_merged = merged[merged["model"] == model].copy()
-            if len(model_merged) != 800:
-                raise ValueError(f"Model {model} frame must have 800 rows, got {len(model_merged)}")
+            if len(model_merged) != n_expected:
+                raise ValueError(f"Model {model} frame must have {n_expected} rows, got {len(model_merged)}")
             if model_merged.empty:
                 continue
             y = model_merged["label"].to_numpy()

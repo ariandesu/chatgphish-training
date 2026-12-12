@@ -1,0 +1,27 @@
+{
+  "git_head": "1767e9c9ce4722b13467abd9683738aba63cab63",
+  "tracked_changes": true,
+  "generated_utc": "2026-12-12T20:23:36.498936+00:00",
+  "note": "Every file of the released reproducibility package with its SHA-256. results/RESULTS_MANIFEST.json additionally lists internal run artefacts under runs/ that are not released.",
+  "files": {
+    "cv_folds.csv.gz": "35aeca1be39c41a1de575fa44457c97b393c5f8f49e8d8633a36f776040e6a4e",
+    "dataset_checksums.json": "64659a47313dd030171396ee994bb808bc87f5e85363227b38e932f1fa731a9c",
+    "final_abl_no_str_test_scores.csv": "1af661083c329d4f138b58d56acabfc09c30ac240d57cca7ea6241b302c5f178",
+    "final_abl_sem_only_test_scores.csv": "6f0714dd6b6d283466399791e009ebaca824df808daa2b30c23538b8dcdc6bce",
+    "final_fusion_P4k1_bf16_test_scores.csv": "d2df664c2a4073eed2f178059d99e6414d5bb0d62e8677d91df1608b53ef578e",
+    "final_fusion_P4k1_test_scores.csv": "f0932ab3e5ebdef4073dfa471204fab908c5dfcba22586135c24ece99685a2dc",
+    "final_lr_all_test_scores.csv": "01ef42f6dc1f1ab24631b6abd4365a4f0e36f10762fb3c5edb85ce061cd03402",
+    "frozen/final_abl_no_str_meta.json": "1c398f803c280c64ede8605247d7bcd2b8734e717210c6110fc636f69552cbef",
+    "frozen/final_abl_sem_only_meta.json": "a671341f6efea2201a6ff7ba1dd0caa4daad6d430c4dcad8476223612643481e",
+    "frozen/final_fusion_P4k1_bf16_meta.json": "14141e1d013d88f818ed37c0fd22e625b203547fe421874b4874db2089b484a5",
+    "frozen/final_fusion_P4k1_meta.json": "c617665922d38d73d12e67ad43c9f26221baf6f3876b8def112f294988095fe7",
+    "frozen/final_lr_all_meta.json": "33b3c8ea50b485d9849b2830ada7f9cac4194f92a49e3207a077b57d257e1bc7",
+    "frozen/fusion_P4k1_cv_summary.json": "61226de4d7467daf28c51154d48418f98b59af75a45440255d4a24a9b9e31d2f",
+    "frozen/fusion_P4k3_cv_summary.json": "280328299b79b008d40dc631614726b8fbd7ae9acdc14405dd3b8d2e0286dabf",
+    "frozen/pooling_choice.json": "a095d2b727f16d56624601144064ab0a09e30184dadfad3905267a3655281668",
+    "frozen/pooling_choice_bf16.json": "007020785e93fbb033dc131f1eadd40550e1a578953451b6d2e4e263d46dc61d",
+    "frozen/trainonly_fusion_P4k1_meta.json": "a0ad1b0df1948b905a1a536bba9403ebd74b58a55f6804ff15770287d40ec2a9",
+    "test_unpaired_scores.csv": "82dd8f575a08b45febcb1f723ae568c63ee94c0376b7718086188d2feab30d73",
+    "trainonly_final_fusion_P4k1_test_scores.csv": "4ab40f441ca7384cb5d0760b741afe3b41de8894816c32d3c0dde791d94499fc"
+  }
+}

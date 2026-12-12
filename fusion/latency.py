@@ -23,6 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", choices=("fusion", "deberta"), required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--n", type=int, default=300)
+    parser.add_argument("--batch-size", type=int, default=None, help="Rows per batch for both models; preprocessing (sentence splitting and MiniLM embedding for FusionNN, tokenisation for DeBERTa) is timed per batch. Default: legacy behaviour (FusionNN embeds all rows at once, DeBERTa uses batches of 8).")
     parser.add_argument("--out", type=Path, required=True)
     return parser.parse_args()
 
@@ -42,7 +43,7 @@ def count_params(module: torch.nn.Module) -> tuple[int, int]:
     return trainable, total
 
 
-def run_fusion_latency(texts: list[str], device: torch.device) -> dict:
+def run_fusion_latency(texts: list[str], device: torch.device, batch_size: int | None = None) -> dict:
     """Run FusionNN end-to-end latency measurement."""
     # Fusion-only imports (avoid loading sentence_transformers/fusion modules for DeBERTa)
     from . import embed, final
@@ -87,35 +88,67 @@ def run_fusion_latency(texts: list[str], device: torch.device) -> dict:
         torch.cuda.reset_peak_memory_stats(device)
 
     n_rows = len(texts)
+    batch_ms: list[float] = []
 
-    # (a) Embed texts: sentence splitting + MiniLM embedding
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    embed_start = time.perf_counter()
-    with torch.no_grad():
-        sentence_rows = final.embed_texts(encoder, texts)
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    embed_end = time.perf_counter()
-    embed_seconds = embed_end - embed_start
+    if batch_size is None:
+        # (a) Embed texts: sentence splitting + MiniLM embedding
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        embed_start = time.perf_counter()
+        with torch.no_grad():
+            sentence_rows = final.embed_texts(encoder, texts)
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        embed_end = time.perf_counter()
+        embed_seconds = embed_end - embed_start
 
-    # (b) Score: structural features, TF-IDF, and FusionNN forward pass
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    score_start = time.perf_counter()
-    with torch.no_grad():
-        _ = final.score(
-            {"kind": "fusion", "model": fusion_model},
-            scaler,
-            tfidf,
-            sentence_rows,
-            np.array(texts),
-            device,
-        )
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    score_end = time.perf_counter()
-    score_seconds = score_end - score_start
+        # (b) Score: structural features, TF-IDF, and FusionNN forward pass
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        score_start = time.perf_counter()
+        with torch.no_grad():
+            _ = final.score(
+                {"kind": "fusion", "model": fusion_model},
+                scaler,
+                tfidf,
+                sentence_rows,
+                np.array(texts),
+                device,
+            )
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        score_end = time.perf_counter()
+        score_seconds = score_end - score_start
+    else:
+        # Matched batches: sentence splitting and MiniLM embedding are inside the
+        # timed region, one timed region per chunk of batch_size rows.
+        embed_seconds = 0.0
+        score_seconds = 0.0
+        for i in range(0, n_rows, batch_size):
+            chunk = texts[i:i + batch_size]
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            chunk_start = time.perf_counter()
+            with torch.no_grad():
+                sentence_rows = final.embed_texts(encoder, chunk)
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            chunk_embed_end = time.perf_counter()
+            with torch.no_grad():
+                _ = final.score(
+                    {"kind": "fusion", "model": fusion_model},
+                    scaler,
+                    tfidf,
+                    sentence_rows,
+                    np.array(chunk),
+                    device,
+                )
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            chunk_end = time.perf_counter()
+            embed_seconds += chunk_embed_end - chunk_start
+            score_seconds += chunk_end - chunk_embed_end
+            batch_ms.append((chunk_end - chunk_start) * 1000)
 
     total_seconds = embed_seconds + score_seconds
     ms_per_row = (total_seconds * 1000) / n_rows
@@ -129,7 +162,7 @@ def run_fusion_latency(texts: list[str], device: torch.device) -> dict:
     usage = resource.getrusage(resource.RUSAGE_SELF)
     peak_rss_mb = usage.ru_maxrss / 1024  # Linux returns KB, macOS returns bytes
 
-    return {
+    result = {
         "total_seconds": total_seconds,
         "ms_per_row": ms_per_row,
         "rows_per_second": rows_per_sec,
@@ -146,9 +179,15 @@ def run_fusion_latency(texts: list[str], device: torch.device) -> dict:
             "minilm_total": minilm_total,
         },
     }
+    if batch_size is not None:
+        spans = np.asarray(batch_ms, dtype=float)
+        result["batch_size"] = batch_size
+        result["ms_per_batch_median"] = float(np.median(spans))
+        result["ms_per_batch_p95"] = float(np.percentile(spans, 95))
+    return result
 
 
-def run_deberta_latency(texts: list[str], device: torch.device) -> dict:
+def run_deberta_latency(texts: list[str], device: torch.device, batch_size: int | None = None) -> dict:
     """Run DeBERTa latency measurement."""
     # Lazy import transformers
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -162,8 +201,10 @@ def run_deberta_latency(texts: list[str], device: torch.device) -> dict:
     # Parameter counts
     deberta_trainable, deberta_total = count_params(deberta)
 
-    batch_size = 8
+    reported_batch_size = batch_size
+    batch_size = 8 if batch_size is None else batch_size
     n_rows = len(texts)
+    batch_ms: list[float] = []
 
     # Warm-up: first 16 rows - run FULL pipeline (tokenize + forward)
     warm_n = min(16, n_rows)
@@ -235,6 +276,7 @@ def run_deberta_latency(texts: list[str], device: torch.device) -> dict:
                 torch.cuda.synchronize()
             fwd_end = time.perf_counter()
             forward_total += fwd_end - fwd_start
+            batch_ms.append((fwd_end - tok_start) * 1000)
 
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -262,6 +304,9 @@ def run_deberta_latency(texts: list[str], device: torch.device) -> dict:
             "tokenize": (tokenize_total * 1000) / n_rows,
             "forward": (forward_total * 1000) / n_rows,
         },
+        "ms_per_batch_median": float(np.median(np.asarray(batch_ms, dtype=float))),
+        "ms_per_batch_p95": float(np.percentile(np.asarray(batch_ms, dtype=float), 95)),
+        "batch_size": reported_batch_size,
         "params": {
             "deberta_trainable": deberta_trainable,
             "deberta_total": deberta_total,
@@ -279,9 +324,9 @@ def main() -> None:
 
     # Run latency measurement
     if args.model == "fusion":
-        measurements = run_fusion_latency(texts, device)
+        measurements = run_fusion_latency(texts, device, args.batch_size)
     else:
-        measurements = run_deberta_latency(texts, device)
+        measurements = run_deberta_latency(texts, device, args.batch_size)
 
     # Build output JSON
     gpu_name = None
@@ -292,6 +337,7 @@ def main() -> None:
         "model": args.model,
         "device": args.device,
         "n": actual_n,
+        "batch_size": args.batch_size,
         "torch_version": torch.__version__,
         "gpu_name": gpu_name,
         "measurements": measurements,

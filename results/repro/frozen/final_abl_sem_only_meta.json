@@ -1,0 +1,15 @@
+{
+  "config": "abl_sem_only",
+  "E": 11,
+  "seed": 42,
+  "pooling": "P4k1",
+  "thresholds": {
+    "fpr_1pct": 0.9975850578656871,
+    "fpr_5pct": 0.5964804470203701,
+    "best_f1": 0.892281006639321
+  },
+  "git_commit": "1767e9c9ce4722b13467abd9683738aba63cab63",
+  "timestamp_utc": "2026-12-12T19:13:30.761566+00:00",
+  "train_only": false,
+  "n_train_rows": 14972
+}

@@ -12,7 +12,7 @@
 
 ***Abstract*—This repository holds the training plan and frozen experimental specification for a detector of AI-directed prompt-injection text in web pages. Such text is placed in a page so that an AI assistant summarising the page overrides its instructions or steers the user to a link, download, login, payment or contact. Experiments use the ChatGPhish dataset (20,974 matched-twin segments and 1,000 whole pages, links masked). The proposed model, ChatGPhish-FusionNN, fuses pooled sentence embeddings, 30 injection-text features and selected TF-IDF n-grams through multi-head attention with modality dropout. It is compared with classical models, per-view logistic regressions, a zero-shot prompt-injection classifier, three fine-tuned Transformer encoders and two LLM judges. Development uses 5×5 repeated grouped cross-validation; superiority is decided once, on a frozen test set, by a paired cluster bootstrap with Holm correction. The full specification is in [TRAINING_PLAN.md](TRAINING_PLAN.md).**
 
-***Index Terms*—prompt injection, multimodal fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing.**
+***Index Terms*—prompt injection, multi-view fusion, sentence embeddings, text classification, Transformer encoders, web security, phishing.**
 
 ---
 
@@ -100,7 +100,7 @@ flowchart LR
 
 </div>
 
-**Final results.** FusionNN is superior to NB, LR-All, ProtectAI and the Qwen judge and inferior to DeBERTa-v3 under the frozen paired cluster bootstrap with Holm correction; it is 3.4x faster than DeBERTa-v3 on the GPU and 5.0x on the CPU, and transfers better to an adapted BIPIA subset (0.767 vs 0.553 AUROC). Full tables: results/main_table.md, results/decision.md, results/generalisation_ci.md, results/latency.md, and the notebook notebooks/ChatGPhish_FusionNN_training.ipynb. Amendments A1-A11 are in TRAINING_PLAN.md Appendix D. How to verify the data and rerun everything, the automated tests and the reproducibility package (results/repro/) are described in docs/REPRODUCIBILITY.md.
+**Final results.** FusionNN is superior to NB, LR-All, ProtectAI and the Qwen judge and inferior to DeBERTa-v3 under the frozen paired cluster bootstrap with Holm correction; at matched batch sizes (1 to 32 rows) it is 1.3 to 2.2 times faster than DeBERTa-v3 on the GPU and 2.7 to 4.4 times on the CPU, and transfers better to an adapted BIPIA subset (0.767 vs 0.553 AUROC), and it keeps 0.964 AUROC on 200 independently written attack payloads (0.977 on the original payloads). Full tables: results/main_table.md, results/decision.md, results/generalisation_ci.md, results/latency.md, and the notebook notebooks/ChatGPhish_FusionNN_training.ipynb. Amendments A1-A12 are in TRAINING_PLAN.md Appendix D. How to verify the data and rerun everything, the automated tests and the reproducibility package (results/repro/) are described in docs/REPRODUCIBILITY.md.
 
 Test AUROC is on the protocol v2 unpaired view (1,342 rows).
 
@@ -230,7 +230,7 @@ gantt
 - TPR at 1% and 5% FPR, with the FPR reached
 - precision, recall, F1 and MCC
 - ECE and Brier score
-- sentence-level F1
+- sentence-level F1 (only for the H-sent ablation row; the headline model has no sentence head, A8)
 
 **Three separate evaluations.**
 1. Content detection on Set A test.

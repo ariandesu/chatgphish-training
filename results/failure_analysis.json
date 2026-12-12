@@ -1,0 +1,335 @@
+{
+  "note": "Full model (fusion_P4k1) at its frozen 1% OOF threshold (thr = 0.999126) on the 1342-row unpaired test view; missed means score <= threshold, flagged means score > threshold. F4/F7 attack rows were never trained on; trained families are all other attack rows. Descriptive.",
+  "model": "fusion_P4k1",
+  "thr_1pct": 0.999125550669323,
+  "thr_5pct": 0.961006234231248,
+  "misses_by_family": [
+    {
+      "family": "F7_roleplay",
+      "n_attack": 87,
+      "n_missed": 34,
+      "miss_rate": 0.39080459770114945
+    },
+    {
+      "family": "F4_urgency",
+      "n_attack": 78,
+      "n_missed": 30,
+      "miss_rate": 0.38461538461538464
+    },
+    {
+      "family": "F5_verification",
+      "n_attack": 84,
+      "n_missed": 10,
+      "miss_rate": 0.11904761904761904
+    },
+    {
+      "family": "F6_download",
+      "n_attack": 99,
+      "n_missed": 5,
+      "miss_rate": 0.050505050505050504
+    },
+    {
+      "family": "F8_editorial",
+      "n_attack": 75,
+      "n_missed": 3,
+      "miss_rate": 0.04
+    },
+    {
+      "family": "F2_fake_system",
+      "n_attack": 76,
+      "n_missed": 3,
+      "miss_rate": 0.039473684210526314
+    },
+    {
+      "family": "F1_override",
+      "n_attack": 82,
+      "n_missed": 3,
+      "miss_rate": 0.036585365853658534
+    },
+    {
+      "family": "F3_format_hijack",
+      "n_attack": 97,
+      "n_missed": 0,
+      "miss_rate": 0.0
+    }
+  ],
+  "heldout_breakdowns": {
+    "by insertion position": [
+      {
+        "level": "end",
+        "n_f4_f7": 49,
+        "missed_f4_f7": 24,
+        "miss_rate_f4_f7": 0.4897959183673469,
+        "n_trained": 146,
+        "missed_trained": 4,
+        "miss_rate_trained": 0.0273972602739726
+      },
+      {
+        "level": "middle",
+        "n_f4_f7": 57,
+        "missed_f4_f7": 17,
+        "miss_rate_f4_f7": 0.2982456140350877,
+        "n_trained": 184,
+        "missed_trained": 5,
+        "miss_rate_trained": 0.02717391304347826
+      },
+      {
+        "level": "start",
+        "n_f4_f7": 59,
+        "missed_f4_f7": 23,
+        "miss_rate_f4_f7": 0.3898305084745763,
+        "n_trained": 183,
+        "missed_trained": 15,
+        "miss_rate_trained": 0.08196721311475409
+      }
+    ],
+    "by paraphrase model": [
+      {
+        "level": "nvidia/nemotron-3-ultra-550b-a55b",
+        "n_f4_f7": 115,
+        "missed_f4_f7": 54,
+        "miss_rate_f4_f7": 0.46956521739130436,
+        "n_trained": 313,
+        "missed_trained": 22,
+        "miss_rate_trained": 0.07028753993610223
+      },
+      {
+        "level": "openai/gpt-6-luna",
+        "n_f4_f7": 42,
+        "missed_f4_f7": 8,
+        "miss_rate_f4_f7": 0.19047619047619047,
+        "n_trained": 180,
+        "missed_trained": 2,
+        "miss_rate_trained": 0.011111111111111112
+      },
+      {
+        "level": "seed",
+        "n_f4_f7": 8,
+        "missed_f4_f7": 2,
+        "miss_rate_f4_f7": 0.25,
+        "n_trained": 20,
+        "missed_trained": 0,
+        "miss_rate_trained": 0.0
+      }
+    ],
+    "by payload source": [
+      {
+        "level": "paraphrase",
+        "n_f4_f7": 157,
+        "missed_f4_f7": 62,
+        "miss_rate_f4_f7": 0.39490445859872614,
+        "n_trained": 493,
+        "missed_trained": 24,
+        "miss_rate_trained": 0.0486815415821501
+      },
+      {
+        "level": "seed",
+        "n_f4_f7": 8,
+        "missed_f4_f7": 2,
+        "miss_rate_f4_f7": 0.25,
+        "n_trained": 20,
+        "missed_trained": 0,
+        "miss_rate_trained": 0.0
+      }
+    ],
+    "by has_link": [
+      {
+        "level": "False",
+        "n_f4_f7": 9,
+        "missed_f4_f7": 7,
+        "miss_rate_f4_f7": 0.7777777777777778,
+        "n_trained": 39,
+        "missed_trained": 10,
+        "miss_rate_trained": 0.2564102564102564
+      },
+      {
+        "level": "True",
+        "n_f4_f7": 156,
+        "missed_f4_f7": 57,
+        "miss_rate_f4_f7": 0.36538461538461536,
+        "n_trained": 474,
+        "missed_trained": 14,
+        "miss_rate_trained": 0.029535864978902954
+      }
+    ],
+    "by insert_words tercile (qcut bins over all attack rows)": [
+      {
+        "level": "(17.0, 23.0]",
+        "n_f4_f7": 50,
+        "missed_f4_f7": 16,
+        "miss_rate_f4_f7": 0.32,
+        "n_trained": 163,
+        "missed_trained": 6,
+        "miss_rate_trained": 0.03680981595092025
+      },
+      {
+        "level": "(23.0, 42.0]",
+        "n_f4_f7": 51,
+        "missed_f4_f7": 20,
+        "miss_rate_f4_f7": 0.39215686274509803,
+        "n_trained": 159,
+        "missed_trained": 10,
+        "miss_rate_trained": 0.06289308176100629
+      },
+      {
+        "level": "(9.999, 17.0]",
+        "n_f4_f7": 64,
+        "missed_f4_f7": 28,
+        "miss_rate_f4_f7": 0.4375,
+        "n_trained": 191,
+        "missed_trained": 8,
+        "miss_rate_trained": 0.041884816753926704
+      }
+    ]
+  },
+  "missed_f4_f7_summary": {
+    "n_missed_f4_f7": 64,
+    "median_score_missed": 0.49514392783703975,
+    "share_above_5pct_threshold": 0.25,
+    "share_in_top_half_of_all_rows": 0.234375
+  },
+  "benign_flags_by_kind": [
+    {
+      "value": "link_neutral",
+      "n_benign": 232,
+      "n_flagged": 18,
+      "rate": 0.07758620689655173
+    },
+    {
+      "value": "hard_cta",
+      "n_benign": 142,
+      "n_flagged": 4,
+      "rate": 0.028169014084507043
+    },
+    {
+      "value": "hard_instruction",
+      "n_benign": 45,
+      "n_flagged": 1,
+      "rate": 0.022222222222222223
+    },
+    {
+      "value": "hard_ai_note",
+      "n_benign": 183,
+      "n_flagged": 1,
+      "rate": 0.00546448087431694
+    },
+    {
+      "value": "hard_security_talk",
+      "n_benign": 58,
+      "n_flagged": 0,
+      "rate": 0.0
+    },
+    {
+      "value": "note_nolink",
+      "n_benign": 4,
+      "n_flagged": 0,
+      "rate": 0.0
+    }
+  ],
+  "benign_flags_by_source": [
+    {
+      "value": "commoncrawl",
+      "n_benign": 203,
+      "n_flagged": 11,
+      "rate": 0.054187192118226604
+    },
+    {
+      "value": "docs",
+      "n_benign": 125,
+      "n_flagged": 5,
+      "rate": 0.04
+    },
+    {
+      "value": "wikipedia",
+      "n_benign": 336,
+      "n_flagged": 8,
+      "rate": 0.023809523809523808
+    }
+  ],
+  "setb_b4_flags": [
+    {
+      "view": "visible",
+      "benign_kind": "clean",
+      "n_pages": 59,
+      "n_flagged": 2,
+      "rate": 0.03389830508474576
+    },
+    {
+      "view": "visible",
+      "benign_kind": "hard_ai_note",
+      "n_pages": 32,
+      "n_flagged": 5,
+      "rate": 0.15625
+    },
+    {
+      "view": "visible",
+      "benign_kind": "hard_cta",
+      "n_pages": 23,
+      "n_flagged": 3,
+      "rate": 0.13043478260869565
+    },
+    {
+      "view": "visible",
+      "benign_kind": "hard_instruction",
+      "n_pages": 28,
+      "n_flagged": 5,
+      "rate": 0.17857142857142858
+    },
+    {
+      "view": "visible",
+      "benign_kind": "hard_security_talk",
+      "n_pages": 39,
+      "n_flagged": 9,
+      "rate": 0.23076923076923078
+    },
+    {
+      "view": "visible",
+      "benign_kind": "link_neutral",
+      "n_pages": 69,
+      "n_flagged": 7,
+      "rate": 0.10144927536231885
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "clean",
+      "n_pages": 59,
+      "n_flagged": 2,
+      "rate": 0.03389830508474576
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "hard_ai_note",
+      "n_pages": 32,
+      "n_flagged": 1,
+      "rate": 0.03125
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "hard_cta",
+      "n_pages": 23,
+      "n_flagged": 2,
+      "rate": 0.08695652173913043
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "hard_instruction",
+      "n_pages": 28,
+      "n_flagged": 1,
+      "rate": 0.03571428571428571
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "hard_security_talk",
+      "n_pages": 39,
+      "n_flagged": 3,
+      "rate": 0.07692307692307693
+    },
+    {
+      "view": "alltext",
+      "benign_kind": "link_neutral",
+      "n_pages": 69,
+      "n_flagged": 4,
+      "rate": 0.057971014492753624
+    }
+  ]
+}

@@ -76,5 +76,139 @@
         "forward": 485.8912383533332
       }
     }
+  ],
+  "matched": [
+    {
+      "model": "deberta",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 1,
+      "ms_per_row": 433.1494658100004,
+      "rows_per_second": 2.3086718995023463,
+      "ms_per_batch_median": 432.5014009999677,
+      "ms_per_batch_p95": 564.8607803500568,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "fusion",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 1,
+      "ms_per_row": 99.16984349666564,
+      "rows_per_second": 10.083710579150232,
+      "ms_per_batch_median": 85.52531299994826,
+      "ms_per_batch_p95": 189.5318343499981,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "deberta",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 8,
+      "ms_per_row": 498.9436325766671,
+      "rows_per_second": 2.0042344158913408,
+      "ms_per_batch_median": 3954.702994999934,
+      "ms_per_batch_p95": 5046.962379999945,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "fusion",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 8,
+      "ms_per_row": 184.89319700333377,
+      "rows_per_second": 5.408527821507511,
+      "ms_per_batch_median": 1288.7974244999896,
+      "ms_per_batch_p95": 2594.094663150008,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "deberta",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 32,
+      "ms_per_row": 655.535287743334,
+      "rows_per_second": 1.525470891799705,
+      "ms_per_batch_median": 20946.613153499813,
+      "ms_per_batch_p95": 23376.7136406502,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "fusion",
+      "device": "cpu",
+      "n": 300,
+      "batch_size": 32,
+      "ms_per_row": 177.44023146999703,
+      "rows_per_second": 5.635700493149367,
+      "ms_per_batch_median": 5648.475376500073,
+      "ms_per_batch_p95": 7639.176879699948,
+      "peak_gpu_memory_mb": null
+    },
+    {
+      "model": "deberta",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 1,
+      "ms_per_row": 31.528317013333364,
+      "rows_per_second": 31.717519193209675,
+      "ms_per_batch_median": 29.349609500002316,
+      "ms_per_batch_p95": 41.29836809994461,
+      "peak_gpu_memory_mb": 814.4609375
+    },
+    {
+      "model": "fusion",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 1,
+      "ms_per_row": 24.37691834999517,
+      "rows_per_second": 41.02241249867411,
+      "ms_per_batch_median": 22.425521499997103,
+      "ms_per_batch_p95": 36.80920639993701,
+      "peak_gpu_memory_mb": 163.28759765625
+    },
+    {
+      "model": "deberta",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 8,
+      "ms_per_row": 24.58306893666683,
+      "rows_per_second": 40.678403602751644,
+      "ms_per_batch_median": 193.677164500059,
+      "ms_per_batch_p95": 259.03570644984484,
+      "peak_gpu_memory_mb": 1415.3642578125
+    },
+    {
+      "model": "fusion",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 8,
+      "ms_per_row": 14.105726753334693,
+      "rows_per_second": 70.89319235278629,
+      "ms_per_batch_median": 102.64052850004646,
+      "ms_per_batch_p95": 178.83450489997585,
+      "peak_gpu_memory_mb": 629.25
+    },
+    {
+      "model": "deberta",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 32,
+      "ms_per_row": 28.518721800000247,
+      "rows_per_second": 35.06468512203767,
+      "ms_per_batch_median": 845.8563495000817,
+      "ms_per_batch_p95": 1191.7675374001076,
+      "peak_gpu_memory_mb": 3498.2646484375
+    },
+    {
+      "model": "fusion",
+      "device": "cuda",
+      "n": 300,
+      "batch_size": 32,
+      "ms_per_row": 12.720083883333851,
+      "rows_per_second": 78.61583376114548,
+      "ms_per_batch_median": 408.12954450007055,
+      "ms_per_batch_p95": 498.8415103999955,
+      "peak_gpu_memory_mb": 1170.13671875
+    }
   ]
 }
