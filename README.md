@@ -298,6 +298,10 @@ flowchart LR
 
 **Safety.** Never add the private build files (`release/private/`, `interim/`, the offline zip). They contain live malware URLs.
 
+## LICENSE
+
+The code and documentation in this repository are released under the MIT License (see `LICENSE`). The ChatGPhish dataset, the BIPIA benchmark (MIT; its tables are CC BY-SA 4.0) and the pretrained models keep their own licences and are not part of this repository.
+
 ## REFERENCES
 
 [1] K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz, "Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection," in *Proc. 16th ACM Workshop on Artificial Intelligence and Security (AISec)*, 2023, pp. 79–90.
