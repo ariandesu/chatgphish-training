@@ -248,6 +248,16 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     heldout_mask = heldout_mask | (labels == 0)  # all benign rows
     heldout_indices = np.where(heldout_mask)[0]
 
+    # Subset (a1): heldout_F4
+    f4_mask = (family_col == "F4_urgency") & (labels == 1)
+    f4_mask = f4_mask | (labels == 0)  # all benign rows
+    f4_indices = np.where(f4_mask)[0]
+
+    # Subset (a2): heldout_F7
+    f7_mask = (family_col == "F7_roleplay") & (labels == 1)
+    f7_mask = f7_mask | (labels == 0)  # all benign rows
+    f7_indices = np.where(f7_mask)[0]
+
     # Subset (b): markdown_link
     md_mask = text_masked.str.contains(MARKDOWN_LINK_RE, na=False) | \
               insert_masked.str.contains(MARKDOWN_LINK_RE, na=False)
@@ -257,6 +267,14 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
         "heldout_F4_F7": {
             "indices": heldout_indices,
             "description": "Attack rows from families F4_urgency and F7_roleplay (never trained on) plus all benign rows"
+        },
+        "heldout_F4": {
+            "indices": f4_indices,
+            "description": "Attack rows from family F4_urgency (never trained on) plus all benign rows"
+        },
+        "heldout_F7": {
+            "indices": f7_indices,
+            "description": "Attack rows from family F7_roleplay (never trained on) plus all benign rows"
         },
         "markdown_link": {
             "indices": md_indices,
@@ -269,6 +287,14 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
 
     for subset_name, info in subsets.items():
         indices = info["indices"]
+        if subset_name == "heldout_F4_F7":
+            description = "F4/F7 families were never in any training set"
+        elif subset_name == "heldout_F4":
+            description = "F4 (urgency) was never in any training set"
+        elif subset_name == "heldout_F7":
+            description = "F7 (roleplay) was never in any training set"
+        else:
+            description = "rows whose text or insertion contains Markdown link syntax"
         if len(indices) < 10:
             # Too small overall
             for name in models:
@@ -284,7 +310,7 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                     "note": "too_small: fewer than 10 rows"
                 }
             note = (f"{subset_name}: {len(indices)} rows. "
-                    "Descriptive only; F4/F7 families were never in any training set.")
+                    f"Descriptive only; {description}.")
             md_tables.append(f"## {subset_name}\n\n{note}\n\nNo metrics computed (too few rows).")
             continue
 
@@ -307,7 +333,7 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                     "note": "too_small: fewer than 10 rows of either class or only one class present"
                 }
             note = (f"{subset_name}: {len(indices)} rows ({n_attack} attack, {n_benign} benign). "
-                    "Descriptive only; F4/F7 families were never in any training set.")
+                    f"Descriptive only; {description}.")
             md_tables.append(f"## {subset_name}\n\n{note}\n\nNo metrics computed (too few rows per class).")
             continue
 
@@ -354,7 +380,7 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
 
         header = ("Model", "AUROC", "95% CI", "AUPRC", "n_attack", "n_benign")
         note = (f"{subset_name}: {len(indices)} rows ({n_attack} attack, {n_benign} benign). "
-                "Descriptive only; F4/F7 families were never in any training set. "
+                f"Descriptive only; {description}. "
                 "AUROC intervals: 95% two-level cluster bootstrap.")
         md_tables.append(f"## {subset_name}\n\n{note}\n\n" + _table(header, model_rows))
 
@@ -362,6 +388,84 @@ def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     _write(RESULTS / "subsets.md", "\n\n".join(["# Subset analyses", *md_tables]))
 
     # Return input paths for manifest
+    return []
+
+
+def _error_analysis(frame: pd.DataFrame, models: dict[str, dict[str, Any]]) -> list[str]:
+    """Section VII-G.2: error analysis at the frozen 1% FPR operating point."""
+    note = ("Frozen OOF (or validation) 1% FPR threshold from development scores; "
+            "counts on the 1,342-row unpaired test view; descriptive.")
+    names = [n for n in ("fusion", "lr_all", "deberta_v3_base_seed13")
+             if n in frame and n in models]
+    labels = frame["label"].to_numpy(dtype=np.int64)
+    payload: dict[str, Any] = {}
+    conf_rows: list[list[Any]] = []
+    sections: list[str] = []
+
+    def grouped(source: pd.DataFrame, column: str, flagged: bool) -> list[list[Any]]:
+        rows = []
+        keys = source[column].fillna("").astype(str)
+        for value, grp in source.groupby(keys, sort=False):
+            n = int(len(grp))
+            k = int(grp["_flag"].sum()) if flagged else int((~grp["_flag"]).sum())
+            rows.append([str(value), n, k, k / n])
+        rows.sort(key=lambda row: row[3], reverse=True)
+        return rows
+
+    for name in names:
+        stored = (models[name] or {}).get("thresholds") or {}
+        if all(stored.get(key) is None
+               for key in ("fpr_1pct", "val_1pct_fpr", "thr_1pct")):
+            raise ValueError(f"{name}: no stored 1% FPR threshold "
+                             "('fpr_1pct'/'val_1pct_fpr'/'thr_1pct'); "
+                             "refusing the 0.5 fallback")
+        thr = _thresholds(models[name])["thr_1pct"]
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        flags = np.zeros(len(frame), dtype=bool)
+        flags[mask] = values[mask] > thr
+        y, f = labels[mask], flags[mask]
+        tp = int(np.sum(f & (y == 1)))
+        fn = int(np.sum(~f & (y == 1)))
+        fp = int(np.sum(f & (y == 0)))
+        tn = int(np.sum(~f & (y == 0)))
+        tpr = tp / (tp + fn) if (tp + fn) else None
+        fpr = fp / (fp + tn) if (fp + tn) else None
+        conf_rows.append([name, _fmt(thr), str(tp), str(fn), str(fp), str(tn),
+                          _fmt(tpr), _fmt(fpr)])
+
+        work = frame.loc[mask].copy()
+        work["_flag"] = flags[mask]
+        fam_rows = grouped(work[y == 1], "family", flagged=False)
+        kind_rows = grouped(work[y == 0], "benign_kind", flagged=True)
+        src_rows = grouped(work[y == 0], "source_type", flagged=True)
+        payload[name] = {
+            "threshold": thr,
+            "confusion": {"tp": tp, "fn": fn, "fp": fp, "tn": tn,
+                          "tpr": tpr, "fpr": fpr},
+            "fn_by_family": [{"family": v, "n_attack": n, "n_missed": m, "miss_rate": r}
+                             for v, n, m, r in fam_rows],
+            "fp_by_benign_kind": [{"benign_kind": v, "n_benign": n, "n_flagged": m,
+                                   "false_alarm_rate": r} for v, n, m, r in kind_rows],
+            "fp_by_source_type": [{"source_type": v, "n_benign": n, "n_flagged": m,
+                                   "false_alarm_rate": r} for v, n, m, r in src_rows],
+        }
+        sections.append(
+            f"## {name}\n\n### False negatives by attack family\n\n"
+            + _table(("Family", "n_attack", "n_missed", "miss_rate"),
+                     [[v, str(n), str(m), _fmt(r)] for v, n, m, r in fam_rows])
+            + "\n\n### False positives by benign kind\n\n"
+            + _table(("Benign kind", "n_benign", "n_flagged", "false_alarm_rate"),
+                     [[v, str(n), str(m), _fmt(r)] for v, n, m, r in kind_rows])
+            + "\n\n### False positives by source type\n\n"
+            + _table(("Source type", "n_benign", "n_flagged", "false_alarm_rate"),
+                     [[v, str(n), str(m), _fmt(r)] for v, n, m, r in src_rows]))
+
+    lines = ["# Error analysis at the frozen operating point", note,
+             _table(("Model", "thr_1%", "TP", "FN", "FP", "TN", "TPR", "FPR"), conf_rows),
+             *sections]
+    _write(RESULTS / "error_analysis.md", "\n\n".join(lines))
+    _json(RESULTS / "error_analysis.json", {"note": note, "models": payload})
     return []
 
 
@@ -812,11 +916,12 @@ def main() -> None:
     generalisation_files = _generalisation(ROOT)
     figure_files = _figures(frame, models, labels, ROOT)
     subset_files = _subsets(frame, models, clusters, labels)
+    error_files = _error_analysis(frame, models)
     obfuscation_files = _obfuscation_table(frame, ROOT)
     latency_files = _latency(ROOT)
     _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files,
-                            *human_subset_files, *bf16_files, *subset_files, *obfuscation_files,
-                            *latency_files])
+                            *human_subset_files, *bf16_files, *subset_files, *error_files,
+                            *obfuscation_files, *latency_files])
 
 
 if __name__ == "__main__":

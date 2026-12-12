@@ -6,7 +6,7 @@ import nbformat.v4 as nbf
 def cells() -> List:
     c = []
     # VIII
-    c.append(nbf.new_markdown_cell("## VIII. Sentence-selection check\n\nDisplay sentence-selection validation metrics from `runs/phase2/selection_check.json`.\n\nThe check was repeated on all 25 cross-validation folds (5 seeds x 5 folds, 10 epochs, fp32 inference): the top-1 sentence lies inside the inserted text for 98.4% +/- 0.8% of attack rows (range 96.9-99.5%) and 90.9% +/- 4.3% of benign rows (range 79.7-96.0%), against a chance rate of 7.9%. Benign twins also contain one inserted sentence, so the selector finds the inserted sentence in both classes. The single-fold result above (seed 42, fold 0) is kept for reference."))
+    c.append(nbf.new_markdown_cell("## VIII. Sentence-selection check\n\nDisplay sentence-selection validation metrics from `runs/phase2/selection_check.json`.\n\nThe check was repeated on all 25 cross-validation folds (5 seeds x 5 folds, 10 epochs, fp32 inference): the top-1 sentence lies inside the inserted text for 98.4% +/- 0.8% of attack rows (range 96.9-99.5%) and 90.9% +/- 4.3% of benign rows (range 79.7-96.0%), against a chance rate of 7.9%. Benign twins also contain one inserted sentence, so the selector finds the inserted sentence in both classes. The single-fold result above (seed 42, fold 0) is kept for reference. Chance is the mean over rows of 1/(number of sentences in the row)."))
     c.append(nbf.new_code_cell(
         "import json, pandas as pd\n"
         "path = 'runs/phase2/selection_check.json'\n"
@@ -93,6 +93,44 @@ def cells() -> List:
         "        if not os.path.exists(p): print(f'not available yet: {p}')\n"
         "    if not os.path.exists(ref_path): print(f'not available yet: {ref_path}')"
     ))
+    c.append(nbf.new_markdown_cell(
+        "### Sensitivity: page-disjoint cross-validation (amendment A9)\n\n"
+        "The standard leakage groups keep attack seeds and benign roots together but let a web page appear in both training and validation folds. "
+        "A page-disjoint cross-validation (2,024 page groups) is shown for comparison; seeds and roots can then cross folds. "
+        "Descriptive only; no development choice depends on it."))
+    c.append(nbf.new_code_cell(
+        "import os, json\nimport pandas as pd\n"
+        "MAIN = 'results/main_table.json'\n"
+        "main = json.load(open(MAIN, encoding='utf-8')) if os.path.exists(MAIN) else None\n"
+        "if main is None:\n"
+        "    print(f'not available yet: {MAIN}')\n"
+        "cfgs = [('fusion_P4k1', 'fusion'), ('lr_all', 'lr_all')]\n"
+        "rows = []\n"
+        "for cfg, mkey in cfgs:\n"
+        "    row = {'model': cfg}\n"
+        "    for label, root in [('CV (standard)', 'runs/phase2'), ('CV (page-disjoint)', 'runs/phase2_pagegroup')]:\n"
+        "        path = f'{root}/{cfg}/summary.json'\n"
+        "        if os.path.exists(path):\n"
+        "            with open(path, encoding='utf-8') as f:\n"
+        "                row[label] = round(json.load(f).get('per_seed_mean_auroc'), 4)\n"
+        "            sd_path = path\n"
+        "            with open(sd_path, encoding='utf-8') as f:\n"
+        "                row[label + ' SD'] = round(json.load(f).get('per_seed_sd_auroc'), 4)\n"
+        "        else:\n"
+        "            print(f'not available yet: {path}')\n"
+        "            row[label] = None\n"
+        "            row[label + ' SD'] = None\n"
+        "    if main is not None:\n"
+        "        try:\n"
+        "            row['Test (frozen)'] = round(main['models'][mkey]['metrics']['auroc'], 4)\n"
+        "        except KeyError:\n"
+        "            print(f'not available yet: models[{mkey}] in {MAIN}')\n"
+        "            row['Test (frozen)'] = None\n"
+        "    else:\n"
+        "        row['Test (frozen)'] = None\n"
+        "    rows.append(row)\n"
+        "display(pd.DataFrame(rows)[['model', 'CV (standard)', 'CV (standard) SD', 'CV (page-disjoint)', 'CV (page-disjoint) SD', 'Test (frozen)']].round(4))"
+    ))
     # X
     c.append(nbf.new_markdown_cell("## X. Final frozen test\n\nDisplay main results table from `results/main_table.json` and ROC curve from `results/figures/roc.png`."))
     c.append(nbf.new_code_cell(
@@ -101,10 +139,10 @@ def cells() -> List:
         "if os.path.exists(path):\n"
         "    with open(path) as f: data = json.load(f)\n"
         "    params_map = {\n"
-        "        'fusion': '487K trainable + 22.7M frozen MiniLM',\n"
+        "        'fusion': '487K trainable + 22.7M frozen MiniLM (about 23.2M loaded)',\n"
         "        'lr_all': 'linear',\n"
         "        'nb': 'linear',\n"
-        "        'protectai': '184M (DeBERTa-v3-base)',\n"
+        "        'protectai': '184M (public fine-tuned protectai/deberta-v3-base-prompt-injection-v2, zero-shot)',\n"
         "        'roberta_base_seed13': '125M',\n"
         "        'modernbert_base_seed13': '149M',\n"
         "        'deberta_v3_base_seed13': '184M',\n"
@@ -132,7 +170,7 @@ def cells() -> List:
         "            'pAUROC@0.05': fmt(metrics.get('pauroc_0_05')),\n"
         "            'TPR@OOF 1% thr': fmt(metrics.get('tpr_at_oof_1pct')),\n"
         "            'FPR@OOF 1% thr': fmt(metrics.get('fpr_at_oof_1pct')),\n"
-        "            'TPR@1% test FPR': fmt(metrics.get('tpr_at_fpr_1pct')),\n"
+        "            'TPR@1% test FPR (descriptive)': fmt(metrics.get('tpr_at_fpr_1pct')),\n"
         "            'ECE': fmt(metrics.get('ece')),\n"
         "            'Brier': fmt(metrics.get('brier')),\n"
         "            'Params': params_map.get(m, '')\n"
@@ -161,6 +199,16 @@ def cells() -> List:
     c.append(nbf.new_code_cell(
         "import os\nfrom IPython.display import Markdown, display\n"
         "path = 'results/subsets.md'\n"
+        "if os.path.exists(path):\n"
+        "    with open(path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### Error analysis at the frozen operating point\n\nConfusion matrix at each model's frozen 1% threshold, missed attacks by family and false alarms by benign kind and source domain (spec VII-G.2)."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "path = 'results/error_analysis.md'\n"
         "if os.path.exists(path):\n"
         "    with open(path) as f:\n"
         "        display(Markdown(f.read()))\n"
@@ -400,12 +448,12 @@ def cells() -> List:
         "FusionNN numbers below use fp32 inference (amendment A6); bf16 inference had rounded 519 of the 1,342 unpaired test scores to exactly 1.0. Repeating the decision test with the bf16 scores gives the same five verdicts (Section XI). "
         "On the unpaired test set (1,342 rows; 678 attack, 664 benign), FusionNN P4k1 reaches 0.977 AUROC [0.961, 0.990] and a TPR of 0.870 at its frozen 1% OOF threshold (test FPR 0.036). The other models score DeBERTa-v3 0.999, RoBERTa 0.998, ModernBERT 0.990, Luna judge 0.964, NB 0.947, Qwen judge 0.938, LR-All 0.924 and ProtectAI 0.675. "
         "Decision: superior to NB (+0.030, Holm p<0.001), LR-All (+0.053, p<0.001), ProtectAI (+0.301, p<0.001) and the Qwen judge (+0.038, Holm p=0.002); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], p<0.001). "
-        "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
+        "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
         "### Why FusionNN\n"
         "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.940 for mean/max pooling; "
         "across all 25 folds the top-1 sentence chosen by the pooling lies inside the inserted sentence for 98.4% of attack rows and 90.9% of benign rows (chance 7.9%): the pooling locates the insertion in both classes without any sentence-level supervision; it is not a sentence-level attack detector. "
         "Ablation: only the semantic view clearly matters (removing it drops CV AUROC to 0.943); removing the structural view (0.988) or the lexical view (0.985) does not lower AUROC against the bf16 reference (0.985); no optional head met the +0.005 adoption bar. "
-        "Note: ablations are bf16-scored and compared with the bf16 P4k1 run (0.985).\n\n"
+        "Note: ablations are bf16-scored and compared with the bf16 P4k1 run (0.985). The residual path projects the concatenated raw views (384 + 30 + 1,000 = 1,414 inputs) to 128 dimensions.\n\n"
         "### Generalisation\n"
         "Leave-one-family-out (LOFO) AUROC (DeBERTa / FusionNN / LR-All): F1 1.000/0.985/0.946, "
         "F2 0.999/0.969/0.873, F3 0.991/0.987/0.863, F5 0.969/0.916/0.877, "
@@ -420,10 +468,10 @@ def cells() -> List:
         "At its validation 1% FPR threshold DeBERTa catches only 60% of held-out F6 attacks, at an actual FPR of 6.9%. "
         "The human-agreed subset (23 disputed benign roots removed, 1,179 rows kept) shows "
         "FusionNN 0.973 on the subset; the ranking is unchanged except that NB and the Qwen judge swap places (Qwen 0.938 vs NB 0.934 on the subset; NB 0.947 vs Qwen 0.938 on the full set). "
-        "On the external BIPIA benchmark (amendment A7; 600 attack and 200 benign rows, descriptive), models trained on ChatGPhish transfer poorly, and FusionNN transfers best: AUROC 0.767 [0.716, 0.813] for FusionNN, 0.621 [0.565, 0.672] for LR-All and 0.553 [0.488, 0.611] for DeBERTa-v3, which is near chance and falls to 0.334 on code contexts. "
+        "On an adapted subset of the BIPIA benchmark (amendment A7: email, table and code contexts with our own insertions; 600 attack and 200 benign rows, descriptive), models trained on ChatGPhish transfer poorly, and FusionNN transfers best: AUROC 0.767 [0.716, 0.813] for FusionNN, 0.621 [0.565, 0.672] for LR-All and 0.553 [0.488, 0.611] for DeBERTa-v3, which is near chance and falls to 0.334 on code contexts. "
         "At the frozen ChatGPhish 1% thresholds, FusionNN catches only 7.5% and DeBERTa 6.0% of BIPIA attacks, so the operating points do not transfer. "
-        "Trained on BIPIA and tested on ChatGPhish, FusionNN reaches 0.570 [0.534, 0.611] and LR-All 0.520 [0.491, 0.550]. BIPIA attacks mostly hijack the task rather than steer the user, so neither dataset covers the other. "
-        "Under character obfuscation FusionNN degrades gradually (0.977 clean, 0.878 at 20%), while LR-All probabilities saturate at 1.0 from a 5% rate, so it flags every row.\n\n"
+        "Trained on BIPIA and tested on ChatGPhish (DeBERTa-v3 was not run in this direction), FusionNN reaches 0.570 [0.534, 0.611] and LR-All 0.520 [0.491, 0.550]. BIPIA attacks mostly hijack the task rather than steer the user, so neither dataset covers the other. "
+        "Under character obfuscation FusionNN degrades gradually (0.977 clean, 0.878 at 20%), while LR-All probabilities saturate (99.6% of rows tied at 1.0 at a 5% rate, all rows from 10%), so it flags every row.\n\n"
         "### Limitations\n"
         "A single training dataset (BIPIA is used only as an external test); paraphrases from only two LLMs; F6/F8 remain weak; "
         "FusionNN has 487K trainable parameters plus a frozen 22.7M MiniLM encoder, versus about 184M for DeBERTa, a deployment trade-off; "
@@ -431,7 +479,7 @@ def cells() -> List:
         "and AI-response detection. "
         "P1-P3 and ablation CV runs remain bf16-scored; FusionNN was rescored once on the test set to fix the numerical defect (A6). "
         "Only 62 benign clusters are in the test set, which limits statistical power. FusionNN is less well calibrated than the fine-tuned encoders (ECE 0.083 vs 0.048 for DeBERTa). DeBERTa generalisation intervals use B = 1,000 bootstrap replicates rather than 2,000. "
-        "The DeBERTa model used for BIPIA was retrained with its phase-1 settings because its weights were not saved (ChatGPhish test AUROC 0.998 vs 0.999 for the original).\n\n"
+        "The DeBERTa model used for BIPIA was retrained with its phase-1 settings because its weights were not saved (ChatGPhish test AUROC 0.998 vs 0.999 for the original). All attack insertions come from one payload bank of hand-written seeds paraphrased by two LLMs, and Set B draws on the same bank, so the test sets are not independent of the attack-generation process. The page-level and BIPIA thresholds come from OOF scores for FusionNN and LR-All but from validation scores for DeBERTa, which was trained once without OOF scores. The 18% disputed benign labels come from the Phase 0 audit of 100 benign items; the 23 disputed roots come from the separate three-annotator subset. Cross-validation folds share web pages (seeds and roots are grouped); a page-disjoint check gives higher CV AUROC (P4k1 0.999, LR-All 0.983) because seeds and roots then cross folds, so the standard grouping is the stricter one, and the frozen test set, disjoint in pages, seeds and roots, is the reference (A9).\n\n"
         "### Future work\n"
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "

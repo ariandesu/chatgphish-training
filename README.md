@@ -1,10 +1,10 @@
 <div align="center">
 
-# ChatGPhish-FusionNN: Multimodal Detection of AI-Directed Prompt-Injection Text in Web Pages
+# ChatGPhish-FusionNN: Multi-View Detection of AI-Directed Prompt-Injection Text in Web Pages
 
 **Training Workspace — Dataset Overview, Models and Frozen Training Plan**
 
-*ChatGPhish Project · Private repository · 10 December 2026*
+*ChatGPhish Project · updated 12 December 2026 · final results in results/ and the notebook*
 
 </div>
 
@@ -82,23 +82,25 @@ flowchart LR
 **TABLE II**<br/>
 <sub>MACHINE-LEARNING MODELS USED</sub>
 
-| Group | Model | Identifier / configuration | Size | Known test AUROC |
+| Group | Model | Identifier / configuration | Size | Test AUROC (unpaired, 1,342 rows) |
 | :-- | :-- | :-- | --: | :--: |
 | Shortcut floor | Keyword rule | 9 regex indicators → LR | — | 0.733 |
 | Classical | TF-IDF char LR | `char_wb` 2–5-grams, LR `C=4.0` | — | 0.863 |
 | Classical | TF-IDF word LR | word 1–2-grams, LR `C=4.0` | — | 0.919 |
 | Classical | Count word NB | word 1–2-gram counts, multinomial NB `alpha=0.5` | — | **0.947** |
-| Per-view LR | LR-Semantic / LR-Structural / LR-Lexical | one FusionNN view → LR | — | Phase 1 |
-| Per-view LR | LR-All | all three views concatenated → LR | — | Phase 1 |
-| Zero-shot | ProtectAI prompt-injection-v2 [3] | `protectai/deberta-v3-base-prompt-injection-v2` | 184 M | Phase 1 |
-| Fine-tuned | DeBERTa-v3-base [4] | `microsoft/deberta-v3-base` | 184 M | Phase 1 |
-| Fine-tuned | RoBERTa-base [5] | `roberta-base` | 125 M | Phase 1 |
-| Fine-tuned | ModernBERT-base [6] | `answerdotai/ModernBERT-base` | 149 M | Phase 1 |
+| Per-view LR | LR-Semantic / LR-Structural / LR-Lexical | one FusionNN view → LR | — | CV only |
+| Per-view LR | LR-All | all three views concatenated → LR | — | 0.924 |
+| Zero-shot | ProtectAI prompt-injection-v2 [3] | `protectai/deberta-v3-base-prompt-injection-v2` | 184 M | 0.675 |
+| Fine-tuned | DeBERTa-v3-base [4] | `microsoft/deberta-v3-base` | 184 M | 0.999 |
+| Fine-tuned | RoBERTa-base [5] | `roberta-base` | 125 M | 0.998 |
+| Fine-tuned | ModernBERT-base [6] | `answerdotai/ModernBERT-base` | 149 M | 0.990 |
 | LLM judge | GPT-6 Luna (in-family) | blind prompt, batches of 60 | API | 0.964 |
-| LLM judge | DeepSeek V4 Pro (out-of-family) | same prompt and batches | API | Phase 1 |
-| **Proposed** | **ChatGPhish-FusionNN** | frozen MiniLM [7], [8] sentence embeddings + 30 features + χ²-selected TF-IDF, attention fusion | < 1 M trainable | Phase 2 |
+| LLM judge | Qwen 3.7 Flash (out-of-family; replaced DeepSeek V4 Pro, amendment A4) | same prompt and batches | API | 0.938 |
+| **Proposed** | **ChatGPhish-FusionNN** | frozen MiniLM [7], [8] sentence embeddings + 30 features + χ²-selected TF-IDF, attention fusion | 487K trainable + 22.7M frozen | **0.977** [0.961, 0.990] |
 
 </div>
+
+**Final results.** FusionNN is superior to NB, LR-All, ProtectAI and the Qwen judge and inferior to DeBERTa-v3 under the frozen paired cluster bootstrap with Holm correction; it is 3.4x faster than DeBERTa-v3 on the GPU and 5.0x on the CPU, and transfers better to an adapted BIPIA subset (0.767 vs 0.553 AUROC). Full tables: results/main_table.md, results/decision.md, results/generalisation_ci.md, results/latency.md, and the notebook notebooks/ChatGPhish_FusionNN_training.ipynb. Amendments A1-A8 are in TRAINING_PLAN.md Appendix D.
 
 Test AUROC is on the protocol v2 unpaired view (1,342 rows).
 
@@ -149,7 +151,7 @@ flowchart TD
     subgraph P1["Phase 1 · Baselines · 3.5–5 GPU-h"]
         P1a["Classical + per-view LR (5×5 CV)"]
         P1b["ProtectAI · DeBERTa-v3 · RoBERTa · ModernBERT"]
-        P1c["Second LLM judge: DeepSeek V4 Pro"]
+        P1c["Second LLM judge: Qwen 3.7 Flash (A4)"]
     end
 
     subgraph P2["Phase 2 · ChatGPhish-FusionNN · 1.5–2.5 GPU-h"]
@@ -264,7 +266,7 @@ gantt
 
 ```mermaid
 flowchart LR
-    C["Claude<br/>orchestrator: plans, checks, reports"] -->|"task prompt"| W["cmdc · DeepSeek V4.1 Flash<br/>worker: writes and runs code"]
+    C["Claude<br/>orchestrator: plans, checks, reports"] -->|"task prompt"| W["opencode · Nemotron 3 Ultra / cmdc · Qwen 3.8 Flash<br/>workers: write code"]
     W -->|"diff"| V["opencode + ocr-review · Nemotron 3 Ultra<br/>validator: reviews every change"]
     V -->|"findings"| C
     C -->|"fixes"| W

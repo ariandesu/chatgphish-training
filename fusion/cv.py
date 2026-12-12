@@ -231,19 +231,28 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", choices=(*ORDER, "all"), default="all")
     parser.add_argument("--cache", type=Path, default=Path("runs/cache"))
-    parser.add_argument("--out", type=Path, default=Path("runs/phase2"))
+    parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--epochs-max", type=int, default=30)
     parser.add_argument("--pooling", choices=("P1", "P2", "P3", "P4k1", "P4k3"), default="P3")
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--grouping", choices=("leakage", "page"), default="leakage")
     args = parser.parse_args()
     if args.epochs_max < 1:
         parser.error("--epochs-max must be at least 1")
+    if args.out is None:
+        args.out = Path("runs/phase2_pagegroup" if args.grouping == "page" else "runs/phase2")
     return args
 
 def main():
     args = parse_args()
     cvdata.assert_no_forbidden(["text_masked"])
     bundle = cvdata.load_dev_bundle(args.cache)
+    if args.grouping == "page":
+        if bundle["frame"]["page_id"].isna().any():
+            raise ValueError('page_id has missing values; page-disjoint grouping would merge them')
+        bundle["groups"] = pd.factorize(bundle["frame"]["page_id"])[0]
+        print(f"[grouping] page-disjoint grouping over "
+              f"{int(pd.Series(bundle['groups']).nunique())} page groups", flush=True)
     splits = make_cv_splits(bundle["frame"], bundle["groups"])
     names = ORDER if args.config == "all" else (args.config,)
     for name in names:

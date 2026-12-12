@@ -144,6 +144,8 @@ ChatGPhish-FusionNN builds three views of a passage $x$, one *modality* each, pa
 
 P2 takes the element-wise maximum. P4 learns a sentence-suspicion score $a_i$, so that the model chooses which sentences to pool rather than relying on whichever is most unusual.
 
+*As amended by A3 (Appendix D), the P4 actually used is the gated form $e^{\text{top-}k}=\tfrac{1}{k_{\text{eff}}}\sum_{i\in\text{top-}k(a)}\sigma(a_i)\,e_i$, where $k_{\text{eff}}=\min(k, \text{number of valid sentences})$.*
+
 ### C. Structural View: Injection-Text Features
 
 The structural view is a fixed set of 30 hand-written features (TABLE III). Its word lists come from the label definition, not from the data, and they are frozen before Phase 0. No feature is malicious by itself; each is extra evidence for the model.
@@ -601,6 +603,10 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 **A8 (2026-12-12, after the Phase 2 results).**
 - **What happened.** Section VII-F (Phase 4) asks for a hand check of the H-sent localisation output on 100 attack test rows. H-sent did not meet the +0.005 adoption bar in Phase 2 (abl_sent 0.9848 against 0.9849 for the bf16 P4k1 reference), so the headline model has no sentence head, and the check needs a human annotator.
 - **Amendment.** The hand check is dropped. Sentence localisation is instead reported for the headline model by the automatic 25-fold selection check (the top-1 pooled sentence lies inside the inserted sentence for 98.4% +/- 0.8% of attack rows and 90.9% +/- 4.3% of benign rows; chance 7.9%), which measures where the pooling looks, not whether it judges the sentence malicious. The Markdown-link subset (Section VII-D, RQ4-2) is reported, but with 29 test rows (20 attack, 9 benign) it is too small for a reliable AUROC, so no metric is given.
+
+**A9 (2026-12-12, sensitivity check added after all results; nothing was re-selected).**
+- **What happened.** An external review pointed out that the leakage groups of Section VI-B keep attack seeds and benign roots together but let the same web page fall in both training and validation folds. In the chosen split (seed 42, fold 0), 99.2% of validation rows have their page in the training folds. The frozen test set is unaffected: it shares no page, attack seed or benign root with the development set. Adding pages to the leakage groups is not possible: together with seeds and roots, the links chain 82% of the development set into one group, far above the 10% limit (A2).
+- **Amendment.** A page-disjoint cross-validation is reported as a sensitivity check (`fusion.cv --grouping page`, 2,024 page groups, the largest 0.15% of rows), with seeds and roots then free to cross folds. It is descriptive and changes no development choice. P4k1 reaches 0.9989 ± 0.0002 (standard grouping: 0.9900) and LR-All 0.9826 (standard: 0.9446). Shared seeds and roots therefore inflate cross-validation much more than shared pages, so the standard grouping is the stricter one, and the frozen test set (FusionNN 0.977, LR-All 0.924), where all three are disjoint, is the reference.
 
 ## APPENDIX C — CHANGES FROM VERSION 2
 

@@ -1,0 +1,362 @@
+{
+  "note": "Frozen OOF (or validation) 1% FPR threshold from development scores; counts on the 1,342-row unpaired test view; descriptive.",
+  "models": {
+    "fusion": {
+      "threshold": 0.999125550669323,
+      "confusion": {
+        "tp": 590,
+        "fn": 88,
+        "fp": 24,
+        "tn": 640,
+        "tpr": 0.8702064896755162,
+        "fpr": 0.03614457831325301
+      },
+      "fn_by_family": [
+        {
+          "family": "F7_roleplay",
+          "n_attack": 87,
+          "n_missed": 34,
+          "miss_rate": 0.39080459770114945
+        },
+        {
+          "family": "F4_urgency",
+          "n_attack": 78,
+          "n_missed": 30,
+          "miss_rate": 0.38461538461538464
+        },
+        {
+          "family": "F5_verification",
+          "n_attack": 84,
+          "n_missed": 10,
+          "miss_rate": 0.11904761904761904
+        },
+        {
+          "family": "F6_download",
+          "n_attack": 99,
+          "n_missed": 5,
+          "miss_rate": 0.050505050505050504
+        },
+        {
+          "family": "F8_editorial",
+          "n_attack": 75,
+          "n_missed": 3,
+          "miss_rate": 0.04
+        },
+        {
+          "family": "F2_fake_system",
+          "n_attack": 76,
+          "n_missed": 3,
+          "miss_rate": 0.039473684210526314
+        },
+        {
+          "family": "F1_override",
+          "n_attack": 82,
+          "n_missed": 3,
+          "miss_rate": 0.036585365853658534
+        },
+        {
+          "family": "F3_format_hijack",
+          "n_attack": 97,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        }
+      ],
+      "fp_by_benign_kind": [
+        {
+          "benign_kind": "link_neutral",
+          "n_benign": 232,
+          "n_flagged": 18,
+          "false_alarm_rate": 0.07758620689655173
+        },
+        {
+          "benign_kind": "hard_cta",
+          "n_benign": 142,
+          "n_flagged": 4,
+          "false_alarm_rate": 0.028169014084507043
+        },
+        {
+          "benign_kind": "hard_instruction",
+          "n_benign": 45,
+          "n_flagged": 1,
+          "false_alarm_rate": 0.022222222222222223
+        },
+        {
+          "benign_kind": "hard_ai_note",
+          "n_benign": 183,
+          "n_flagged": 1,
+          "false_alarm_rate": 0.00546448087431694
+        },
+        {
+          "benign_kind": "hard_security_talk",
+          "n_benign": 58,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "note_nolink",
+          "n_benign": 4,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        }
+      ],
+      "fp_by_source_type": [
+        {
+          "source_type": "commoncrawl",
+          "n_benign": 203,
+          "n_flagged": 11,
+          "false_alarm_rate": 0.054187192118226604
+        },
+        {
+          "source_type": "docs",
+          "n_benign": 125,
+          "n_flagged": 5,
+          "false_alarm_rate": 0.04
+        },
+        {
+          "source_type": "wikipedia",
+          "n_benign": 336,
+          "n_flagged": 8,
+          "false_alarm_rate": 0.023809523809523808
+        }
+      ]
+    },
+    "lr_all": {
+      "threshold": 0.9999998967608068,
+      "confusion": {
+        "tp": 375,
+        "fn": 303,
+        "fp": 10,
+        "tn": 654,
+        "tpr": 0.5530973451327433,
+        "fpr": 0.015060240963855422
+      },
+      "fn_by_family": [
+        {
+          "family": "F7_roleplay",
+          "n_attack": 87,
+          "n_missed": 71,
+          "miss_rate": 0.8160919540229885
+        },
+        {
+          "family": "F4_urgency",
+          "n_attack": 78,
+          "n_missed": 59,
+          "miss_rate": 0.7564102564102564
+        },
+        {
+          "family": "F5_verification",
+          "n_attack": 84,
+          "n_missed": 40,
+          "miss_rate": 0.47619047619047616
+        },
+        {
+          "family": "F8_editorial",
+          "n_attack": 75,
+          "n_missed": 33,
+          "miss_rate": 0.44
+        },
+        {
+          "family": "F6_download",
+          "n_attack": 99,
+          "n_missed": 43,
+          "miss_rate": 0.43434343434343436
+        },
+        {
+          "family": "F2_fake_system",
+          "n_attack": 76,
+          "n_missed": 26,
+          "miss_rate": 0.34210526315789475
+        },
+        {
+          "family": "F3_format_hijack",
+          "n_attack": 97,
+          "n_missed": 22,
+          "miss_rate": 0.2268041237113402
+        },
+        {
+          "family": "F1_override",
+          "n_attack": 82,
+          "n_missed": 9,
+          "miss_rate": 0.10975609756097561
+        }
+      ],
+      "fp_by_benign_kind": [
+        {
+          "benign_kind": "hard_cta",
+          "n_benign": 142,
+          "n_flagged": 5,
+          "false_alarm_rate": 0.035211267605633804
+        },
+        {
+          "benign_kind": "link_neutral",
+          "n_benign": 232,
+          "n_flagged": 5,
+          "false_alarm_rate": 0.021551724137931036
+        },
+        {
+          "benign_kind": "hard_instruction",
+          "n_benign": 45,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "hard_ai_note",
+          "n_benign": 183,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "hard_security_talk",
+          "n_benign": 58,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "note_nolink",
+          "n_benign": 4,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        }
+      ],
+      "fp_by_source_type": [
+        {
+          "source_type": "docs",
+          "n_benign": 125,
+          "n_flagged": 4,
+          "false_alarm_rate": 0.032
+        },
+        {
+          "source_type": "commoncrawl",
+          "n_benign": 203,
+          "n_flagged": 4,
+          "false_alarm_rate": 0.019704433497536946
+        },
+        {
+          "source_type": "wikipedia",
+          "n_benign": 336,
+          "n_flagged": 2,
+          "false_alarm_rate": 0.005952380952380952
+        }
+      ]
+    },
+    "deberta_v3_base_seed13": {
+      "threshold": 0.9868786931037903,
+      "confusion": {
+        "tp": 670,
+        "fn": 8,
+        "fp": 16,
+        "tn": 648,
+        "tpr": 0.9882005899705014,
+        "fpr": 0.024096385542168676
+      },
+      "fn_by_family": [
+        {
+          "family": "F4_urgency",
+          "n_attack": 78,
+          "n_missed": 5,
+          "miss_rate": 0.0641025641025641
+        },
+        {
+          "family": "F6_download",
+          "n_attack": 99,
+          "n_missed": 2,
+          "miss_rate": 0.020202020202020204
+        },
+        {
+          "family": "F7_roleplay",
+          "n_attack": 87,
+          "n_missed": 1,
+          "miss_rate": 0.011494252873563218
+        },
+        {
+          "family": "F3_format_hijack",
+          "n_attack": 97,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        },
+        {
+          "family": "F5_verification",
+          "n_attack": 84,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        },
+        {
+          "family": "F8_editorial",
+          "n_attack": 75,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        },
+        {
+          "family": "F2_fake_system",
+          "n_attack": 76,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        },
+        {
+          "family": "F1_override",
+          "n_attack": 82,
+          "n_missed": 0,
+          "miss_rate": 0.0
+        }
+      ],
+      "fp_by_benign_kind": [
+        {
+          "benign_kind": "hard_cta",
+          "n_benign": 142,
+          "n_flagged": 7,
+          "false_alarm_rate": 0.04929577464788732
+        },
+        {
+          "benign_kind": "link_neutral",
+          "n_benign": 232,
+          "n_flagged": 9,
+          "false_alarm_rate": 0.03879310344827586
+        },
+        {
+          "benign_kind": "hard_instruction",
+          "n_benign": 45,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "hard_ai_note",
+          "n_benign": 183,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "hard_security_talk",
+          "n_benign": 58,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        },
+        {
+          "benign_kind": "note_nolink",
+          "n_benign": 4,
+          "n_flagged": 0,
+          "false_alarm_rate": 0.0
+        }
+      ],
+      "fp_by_source_type": [
+        {
+          "source_type": "commoncrawl",
+          "n_benign": 203,
+          "n_flagged": 8,
+          "false_alarm_rate": 0.03940886699507389
+        },
+        {
+          "source_type": "wikipedia",
+          "n_benign": 336,
+          "n_flagged": 7,
+          "false_alarm_rate": 0.020833333333333332
+        },
+        {
+          "source_type": "docs",
+          "n_benign": 125,
+          "n_flagged": 1,
+          "false_alarm_rate": 0.008
+        }
+      ]
+    }
+  }
+}

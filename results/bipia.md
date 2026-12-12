@@ -1,7 +1,5 @@
 # BIPIA Cross-Benchmark Report (TRAINING_PLAN.md VII-D)
 
-# BIPIA Cross-Benchmark Report
-
 ## Forward (ChatGPhish → BIPIA)
 
 ### fusion

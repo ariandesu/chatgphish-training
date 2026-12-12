@@ -625,7 +625,7 @@ def _report_forward() -> tuple[dict[str, Any], str]:
 
     # Per-model overall metrics
     report_data = {"forward": {}, "forward_per_task": {}, "forward_per_position": {}}
-    md_lines = ["# BIPIA Cross-Benchmark Report", "", "## Forward (ChatGPhish → BIPIA)", ""]
+    md_lines = ["## Forward (ChatGPhish → BIPIA)", ""]
 
     for model in models:
         if model == "deberta_v3_base_seed13":
