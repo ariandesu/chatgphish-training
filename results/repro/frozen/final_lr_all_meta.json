@@ -1,0 +1,12 @@
+{
+  "config": "lr_all",
+  "E": null,
+  "seed": 42,
+  "thresholds": {
+    "fpr_1pct": 0.9999998967608068,
+    "fpr_5pct": 0.9996628487566622,
+    "best_f1": 0.9002629029330217
+  },
+  "git_commit": "ce6e9e100527387ebb788b49f877e6b5a47bb40b",
+  "timestamp_utc": "2026-12-10T21:29:17.479184+00:00"
+}

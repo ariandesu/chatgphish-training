@@ -904,6 +904,69 @@ def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
         "files": dict(sorted(entries.items()))})
 
 
+def _matched_data(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+                  clusters: np.ndarray, labels: np.ndarray, root: Path) -> list[str]:
+    """Amendment A11: FusionNN refitted on the released train split only."""
+    path = root / "runs" / "final_trainonly" / "fusion_P4k1" / "test_scores.parquet"
+    if not path.is_file():
+        return []
+    meta_path = path.with_name("meta.json")
+    meta = _load(meta_path) if meta_path.is_file() else {}
+
+    scores = report_data._read_scores(path)
+    scores = scores[["instance_id", "score"]].copy()
+    scores["instance_id"] = scores["instance_id"].astype(str)
+    values = scores.drop_duplicates("instance_id", keep="first").set_index("instance_id")["score"]
+    matched = frame["instance_id"].astype(str).map(values)
+    if matched.isna().any():
+        raise ValueError("Not all rows matched in the matched-data merge")
+    work = frame.copy()
+    work["fusion_trainonly"] = matched.to_numpy(dtype=float)
+
+    intervals: dict[str, dict[str, Any]] = {}
+    for column in ("fusion_trainonly", "fusion"):
+        if column not in work:
+            raise ValueError(f"matched-data sensitivity needs a '{column}' column")
+        vector = work[column].to_numpy(dtype=float)
+        mask = np.isfinite(vector)
+        intervals[column] = stats.cluster_ci(labels[mask], vector[mask], clusters[mask],
+                                             B=B, seed=SEED)
+
+    baseline = work["fusion_trainonly"].to_numpy(dtype=float)
+    records: dict[str, dict[str, Any]] = {}
+    for name in models:
+        if name == "fusion" or name not in work:
+            continue
+        other = work[name].to_numpy(dtype=float)
+        mask = np.isfinite(baseline) & np.isfinite(other)
+        if not mask.any():
+            continue
+        records[name] = stats.paired_bootstrap(labels[mask], baseline[mask], other[mask],
+                                               clusters[mask], B=B, seed=SEED)
+
+    n_train_rows = int(meta.get("n_train_rows", 0))
+    note = (f"FusionNN refitted on the released train split only ({n_train_rows:,} rows), the data "
+            f"the fine-tuned encoders were trained on, with the frozen epoch "
+            f"(E = {meta.get('E', 'n/a')}) and seed {meta.get('seed', 'n/a')}; the headline "
+            "FusionNN is fitted on train + validation. Descriptive sensitivity check; the decision "
+            "(Section VIII-E) is unchanged and uses the headline model.")
+    rows = [[column, _fmt(intervals[column]["estimate"]),
+             f"[{_fmt(intervals[column]['ci95_low'])}, {_fmt(intervals[column]['ci95_high'])}]"]
+            for column in ("fusion_trainonly", "fusion")]
+    comparisons = [[name, _fmt(item["delta"]),
+                    f"[{_fmt(item['ci95_low'])}, {_fmt(item['ci95_high'])}]", _fmt(item["p_value"])]
+                   for name, item in records.items()]
+    _write(RESULTS / "matched_data.md", "\n\n".join([
+        "# Matched-data sensitivity (amendment A11)", note,
+        _table(("Model", "AUROC", "95% CI"), rows),
+        _table(("Comparator", "Delta AUROC", "95% CI", "p (raw)"), comparisons)]))
+    _json(RESULTS / "matched_data.json", {
+        "note": note, "n_train_rows": n_train_rows,
+        "fusion_trainonly": intervals["fusion_trainonly"],
+        "fusion_full_dev": intervals["fusion"], "comparisons": records})
+    return [str(path)]
+
+
 def main() -> None:
     frame, models, files = report_data.load_unpaired_scores(ROOT)
     clusters = stats.cluster_ids(frame)
@@ -917,11 +980,12 @@ def main() -> None:
     figure_files = _figures(frame, models, labels, ROOT)
     subset_files = _subsets(frame, models, clusters, labels)
     error_files = _error_analysis(frame, models)
+    matched_files = _matched_data(frame, models, clusters, labels, ROOT)
     obfuscation_files = _obfuscation_table(frame, ROOT)
     latency_files = _latency(ROOT)
     _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files,
                             *human_subset_files, *bf16_files, *subset_files, *error_files,
-                            *obfuscation_files, *latency_files])
+                            *obfuscation_files, *latency_files, *matched_files])
 
 
 if __name__ == "__main__":

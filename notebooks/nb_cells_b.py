@@ -69,7 +69,7 @@ def cells() -> List:
     # IX
     c.append(nbf.new_markdown_cell("## IX. Ablations\n\nTable and horizontal bar chart of per-seed mean AUROC with SD for each ablation "
                                     "`runs/phase2/abl_*/summary.json`. Reference `fusion_P4k1` shown as vertical line.\n\n"
-                                    "All ablations use fp32 inference (amendment A10) and are compared with the fp32 P4k1 run (0.9900). The original bf16-scored ablation runs are kept under *_bf16 folders and are not shown here."))
+                                    "All ablations use fp32 inference (amendment A10) and are compared with the fp32 P4k1 run (0.9900). The original bf16-scored ablation runs are kept under *_bf16 folders and are not shown here. Rows ending in _only keep a single view (A11); the rows abl_no_sem, abl_no_str and abl_no_lex are the two-view models."))
     c.append(nbf.new_code_cell(
         "import os, json, glob, pandas as pd\nimport matplotlib.pyplot as plt\n"
         "abl_paths = sorted(p for p in glob.glob('runs/phase2/abl_*/summary.json') if not os.path.dirname(p).endswith('_bf16'))\n"
@@ -262,6 +262,16 @@ def cells() -> List:
         "    else: display(pd.DataFrame([data]))\n"
         "else: print(f'not available yet: {path}')"
     ))
+    c.append(nbf.new_markdown_cell("### Sensitivity: matched training data (amendment A11)\n\nThe fine-tuned encoders were trained on the released train split (12,344 rows) and validated on the validation split, whereas the headline FusionNN is fitted on train + validation (14,972 rows). FusionNN refitted on the train split only is compared below; descriptive only."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/matched_data.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
     c.append(nbf.new_markdown_cell("### Sensitivity: bf16 scoring (amendment A6)\n\nThe test set was scored twice: first with bf16 inference, which rounded many FusionNN scores to exactly 1.0, then with fp32. The table below repeats the decision test with the original bf16 FusionNN scores; the counts show the rounding in the paired score file and in the unpaired view."))
     c.append(nbf.new_code_cell(
         "import os, json\nfrom IPython.display import Markdown, display\n"
@@ -447,12 +457,13 @@ def cells() -> List:
         "### Main finding\n"
         "FusionNN numbers below use fp32 inference (amendment A6); bf16 inference had rounded 519 of the 1,342 unpaired test scores to exactly 1.0. Repeating the decision test with the bf16 scores gives the same five verdicts (Section XI). "
         "On the unpaired test set (1,342 rows; 678 attack, 664 benign), FusionNN P4k1 reaches 0.977 AUROC [0.961, 0.990] and a TPR of 0.870 at its frozen 1% OOF threshold (test FPR 0.036). The other models score DeBERTa-v3 0.999, RoBERTa 0.998, ModernBERT 0.990, Luna judge 0.964, NB 0.947, Qwen judge 0.938, LR-All 0.924 and ProtectAI 0.675. "
-        "Decision: superior to NB (+0.030, Holm p<0.001), LR-All (+0.053, p<0.001), ProtectAI (+0.301, p<0.001) and the Qwen judge (+0.038, Holm p=0.002); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], p<0.001). "
+        "Decision (plus-one bootstrap p-values, A11): superior to NB (+0.030, Holm p=0.005), LR-All (+0.053, Holm p=0.005), ProtectAI (+0.301, Holm p=0.005) and the Qwen judge (+0.038, Holm p=0.005); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], Holm p=0.005); with B = 2,000 the smallest attainable raw p-value is 2/2,001 = 0.001. "
+        "Matched training data (A11): refitted on the train split only (12,344 rows), the data the fine-tuned encoders were trained on, FusionNN reaches 0.974 [0.957, 0.989] (headline 0.977) and every decision comparison keeps its sign (against DeBERTa-v3 -0.025 [-0.042, -0.011]). "
         "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
         "### Why FusionNN\n"
         "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.945 for mean/max pooling (fp32, A10); "
         "across all 25 folds the top-1 sentence chosen by the pooling lies inside the inserted sentence for 98.4% of attack rows and 90.9% of benign rows (chance 7.9%): the pooling locates the insertion in both classes without any sentence-level supervision; it is not a sentence-level attack detector. "
-        "Ablation (fp32, against the P4k1 reference 0.990): only the semantic view clearly matters (removing it drops CV AUROC to 0.942); removing the lexical view (0.987) or modality dropout (0.986) costs about 0.004, and removing the structural view (0.991) or the attention block (0.991) costs nothing; no optional head met the +0.005 adoption bar (family 0.991, sentence 0.989, pair 0.989). "
+        "Ablation (fp32, against the P4k1 reference 0.990): only the semantic view clearly matters (removing it drops CV AUROC to 0.942); removing the lexical view (0.987) or modality dropout (0.986) costs about 0.004, and removing the structural view (0.991) or the attention block (0.991) costs nothing; no optional head met the +0.005 adoption bar (family 0.991, sentence 0.989, pair 0.989). A single view alone reaches 0.989 (semantic), 0.939 (lexical) and 0.686 (structural), so the semantic view carries most of the signal and the other views add little on top of it. "
         "The residual path projects the concatenated raw views (384 + 30 + 1,000 = 1,414 inputs) to 128 dimensions.\n\n"
         "### Generalisation\n"
         "Leave-one-family-out (LOFO) AUROC (DeBERTa / FusionNN / LR-All): F1 1.000/0.985/0.946, "

@@ -1,0 +1,13 @@
+{
+  "means": {
+    "fusion_P1": 0.9440374726740786,
+    "fusion_P2": 0.9454477639585701,
+    "fusion_P3": 0.9474848535504765,
+    "fusion_P4k1": 0.9899784932943488,
+    "fusion_P4k3": 0.9901900414481064
+  },
+  "best": 0.9901900414481064,
+  "choice": "fusion_P4k1",
+  "rule": "highest mean OOF AUROC; simpler wins within 0.002 (P1<P2<P3<P4k1<P4k3)",
+  "note": "A6/A10: all five variants rescored with fp32 inference (P4k1/P4k3 under A6, P1-P3 under A10); the choice is unchanged. bf16 values in pooling_choice_bf16.json"
+}

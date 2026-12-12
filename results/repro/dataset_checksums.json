@@ -1,0 +1,8 @@
+{
+  "data_root": "chatgphish-dataset-main",
+  "sha256_of_SHA256SUMS": "78e8977e9073806ebc2f99487edf7dbfeaa879e9d6ba41a64a1793c390297d73",
+  "sha256_of_loader": "971096ef11bf5393ba08c978c8de43808d1d311b2b0c99b7a5e10cc7a2d668fd",
+  "files_listed": 107,
+  "files_verified": 107,
+  "mismatches": []
+}

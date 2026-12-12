@@ -80,7 +80,7 @@ def metrics(y: ArrayLike, s: ArrayLike, thr_1pct: float,
 def cluster_ids(frame: Mapping[str, Sequence[object]]) -> np.ndarray:
     """Section VIII-D units: ``S:<seed_id>`` or ``R:<benign_root_id>``.
 
-    Each cluster holds one label; a missing identifier falls back to a row key.
+    Each cluster holds one label; a missing identifier raises ValueError.
     """
     missing = {"label", "seed_id", "benign_root_id"} - set(frame)
     if missing:
@@ -96,7 +96,7 @@ def cluster_ids(frame: Mapping[str, Sequence[object]]) -> np.ndarray:
         value = seeds[position] if label == 1 else roots[position]
         text = "" if value is None else str(value).strip()
         if not text or text.lower() in {"nan", "none", "nat", "<na>"}:
-            text = f"row:{position}"
+            raise ValueError(f"missing {'seed_id' if label == 1 else 'benign_root_id'} on row {position}; cluster ids are required for the bootstrap")
         ids[position] = prefix + text
     return ids
 
@@ -136,7 +136,8 @@ def paired_bootstrap(
     Attack clusters and benign clusters are resampled separately with
     replacement and the same row index scores both models. Returns the
     full-data delta, its 95% percentile interval, the two-sided
-    ``2 * min(P(delta <= 0), P(delta >= 0))`` p-value capped at 1, and the
+    ``2 * min(P(delta <= 0), P(delta >= 0))`` p-value with the plus-one
+    correction ``(1 + count) / (B + 1)`` for each tail, capped at 1, and the
     attack and benign cluster counts.
     """
     labels, scores_a = _as_vectors(y, s_a)
@@ -151,8 +152,8 @@ def paired_bootstrap(
             labels[take], scores_b[take]
         )
     low, high = np.percentile(deltas, [2.5, 97.5])
-    below = float(np.mean(deltas <= 0.0))
-    above = float(np.mean(deltas >= 0.0))
+    below = (1.0 + float(np.sum(deltas <= 0.0))) / (B + 1.0)
+    above = (1.0 + float(np.sum(deltas >= 0.0))) / (B + 1.0)
     return {
         "delta": delta,
         "ci95_low": float(low),

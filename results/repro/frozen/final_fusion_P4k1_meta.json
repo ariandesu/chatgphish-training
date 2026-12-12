@@ -1,0 +1,12 @@
+{
+  "config": "fusion_P4k1",
+  "E": 10,
+  "seed": 42,
+  "thresholds": {
+    "fpr_1pct": 0.999125550669323,
+    "fpr_5pct": 0.961006234231248,
+    "best_f1": 0.9422456340360785
+  },
+  "git_commit": "bed46eebb694d3896b79ed3396afaed9c8043942",
+  "timestamp_utc": "2026-12-11T16:21:42.194161+00:00"
+}

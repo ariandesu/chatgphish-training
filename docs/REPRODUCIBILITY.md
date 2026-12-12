@@ -1,0 +1,71 @@
+# Reproducibility
+
+How to check and rerun the ChatGPhish-FusionNN experiments. Everything here is about experiments; the specification is [TRAINING_PLAN.md](../TRAINING_PLAN.md).
+
+## 1. Data
+
+- **Dataset.** ChatGPhish, version 2026-12-09 (DATASHEET status: preview). The dataset lives in a separate private repository (`ariandesu/chatgphish-dataset`) because the attack rows contain live malicious URLs (masked in model inputs). Ask the owner for access. The dataset is not part of this repository.
+- **Placement.** Unpack it as `dataset/chatgphish-dataset-main/` next to this README, or set `CHATGPHISH_DATA_ROOT` to its folder.
+- **Integrity.** The dataset ships `SHA256SUMS.txt` (107 files). `python -m fusion.export_repro` verifies every listed file and writes `results/repro/dataset_checksums.json`, stopping with an error on any mismatch. The copy used for all reported results has:
+  - `sha256(SHA256SUMS.txt)` = `78e8977e9073806ebc2f99487edf7dbfeaa879e9d6ba41a64a1793c390297d73`
+  - `sha256(chatgphish_loader.py)` = `971096ef11bf5393ba08c978c8de43808d1d311b2b0c99b7a5e10cc7a2d668fd`
+  - 107 of 107 files verified.
+- **Protocol.** Protocol v2 (`exclude_f9=True`, `strict=True`). Development = train + validation, 14,972 rows; frozen test set 2,684 paired / 1,342 unpaired rows, disjoint from development in pages, attack seeds and benign roots.
+- **Never committed.** The dataset, the private annotation key, `release/private/`, `interim/` and any offline archive.
+
+## 2. Environment
+
+- Windows 11 + WSL2 Ubuntu, NVIDIA RTX 4060 (8 GB).
+- Main environment (`~/venv`, Python 3.10): `requirements.txt` (torch 2.5.1+cu121, transformers, sentence-transformers, scikit-learn, pandas, pyarrow ≥ 23).
+- Encoder baselines (`venv26`): `requirements-deberta.txt` (torch 2.6.0+cu124).
+- Tests: `pip install pytest`.
+- Seeds: CV seeds {42, 52, 62, 72, 82}; final FusionNN seed 42; bootstrap B = 2,000, seed 13.
+
+## 3. Rerunning
+
+Run from the repository root inside `~/venv`.
+
+| Step | Command | Output |
+| --- | --- | --- |
+| Sentence embeddings | `python -m fusion.run_embed` | `runs/cache/*.npz` (text-hash checked) |
+| 5×5 CV, one config | `python -m fusion.cv --config fusion_P4k1 --pooling P4k1 --epochs-max 20` | `runs/phase2/<config>/` |
+| Page-disjoint CV (A9) | add `--grouping page` | `runs/phase2_pagegroup/` |
+| Final fit and test scoring | `python -m fusion.final --config fusion_P4k1` | `runs/final/fusion_P4k1/` |
+| Matched-data fit (A11) | `python -m fusion.final --config fusion_P4k1 --train-only` | `runs/final_trainonly/` |
+| Encoder baselines | `baselines_strong/strong_baselines.py` (in `venv26`) | `baselines_strong/out/` |
+| Generalisation | `python -m fusion.generalise ...` | `runs/phase3/` |
+| BIPIA (A7) | `python -m fusion.bipia ...` | `runs/bipia/` |
+| Latency | `python -m fusion.latency ...` | `runs/latency/` |
+| Tables, decision, figures | `python -m fusion.report` | `results/` |
+| Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
+| Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
+| Tests | `python -m pytest -q tests` | 76 tests, CPU, under 10 s |
+
+The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
+
+## 4. Reproducibility package (`results/repro/`)
+
+- `test_unpaired_scores.csv`: instance id, label, bootstrap cluster id and the score of every model on the 1,342 unpaired test rows (no text). The decision test can be recomputed from this file alone with `fusion.stats.paired_bootstrap`.
+- `final_<config>_test_scores.csv`, `trainonly_final_<config>_test_scores.csv`: paired test scores of each frozen FusionNN / LR-All fit.
+- `cv_folds.csv.gz`: the fold of every development row for each of the five CV seeds.
+- `frozen/`: pooling choice (fp32 and bf16), CV summaries with the frozen epoch and OOF thresholds, and the meta file of every final fit (epoch, seed, thresholds, git commit, time).
+- `dataset_checksums.json`: see Section 1.
+
+## 5. Model size and cost
+
+| Model | Parameters | Stored size | GPU ms/row | CPU ms/row |
+| --- | --- | --- | --- | --- |
+| FusionNN head | 487,297 trainable | 1.96 MB (`model.pt`, fp32 state dict) | 7.8 (with MiniLM) | 97 (with MiniLM) |
+| MiniLM-L6 encoder (frozen) | 22.7 M | 90.9 MB (`model.safetensors`) | included above | included above |
+| DeBERTa-v3-base (fine-tuned) | 184.4 M | about 738 MB in fp32 (from the parameter count; weights not saved) | 26.8 | 487 |
+
+Latency is end to end on 300 test rows, batch 8 for DeBERTa, tokenisation and embedding included; peak memory and throughput are in `results/latency.md`.
+
+## 6. Automated tests (`tests/`)
+
+Synthetic data only; the dataset is never loaded.
+
+- `test_model.py`: pooling P1–P4 output shapes, padded positions ignored, single-sentence rows, top-k with k above the sentence count; dropped views have no effect; modality dropout keeps at least one view and is off at evaluation; the loss reduces to BCE without auxiliary weights; the pair term and its margin.
+- `test_stats.py`: paired bootstrap (identity gives p = 1, a uniform win gives the plus-one minimum 2/(B+1), reproducible, cluster counts), whole-cluster resampling, mixed or missing classes rejected, cluster ids required (missing ids raise), Holm against a hand computation, thresholded metrics on a toy example.
+- `test_features_groups.py`: TF-IDF vocabulary from training rows only, structural matrix shape, sentence splitting and spans, leakage groups (shared seed, root, identical text), CV splits keep each group on one side.
+- `test_embed_cache.py`: text hashes; the embedding cache is rejected on a changed text, model name, cache version, instance ids or offsets.

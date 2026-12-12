@@ -1,0 +1,12 @@
+{
+  "means": {
+    "fusion_P1": 0.9403472928610028,
+    "fusion_P2": 0.9415994851267115,
+    "fusion_P3": 0.9400507182380305,
+    "fusion_P4k1": 0.984919224765024,
+    "fusion_P4k3": 0.9866243918918485
+  },
+  "best": 0.9866243918918485,
+  "choice": "fusion_P4k1",
+  "rule": "highest mean OOF AUROC; simpler wins within 0.002"
+}

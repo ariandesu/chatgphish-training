@@ -100,7 +100,7 @@ flowchart LR
 
 </div>
 
-**Final results.** FusionNN is superior to NB, LR-All, ProtectAI and the Qwen judge and inferior to DeBERTa-v3 under the frozen paired cluster bootstrap with Holm correction; it is 3.4x faster than DeBERTa-v3 on the GPU and 5.0x on the CPU, and transfers better to an adapted BIPIA subset (0.767 vs 0.553 AUROC). Full tables: results/main_table.md, results/decision.md, results/generalisation_ci.md, results/latency.md, and the notebook notebooks/ChatGPhish_FusionNN_training.ipynb. Amendments A1-A8 are in TRAINING_PLAN.md Appendix D.
+**Final results.** FusionNN is superior to NB, LR-All, ProtectAI and the Qwen judge and inferior to DeBERTa-v3 under the frozen paired cluster bootstrap with Holm correction; it is 3.4x faster than DeBERTa-v3 on the GPU and 5.0x on the CPU, and transfers better to an adapted BIPIA subset (0.767 vs 0.553 AUROC). Full tables: results/main_table.md, results/decision.md, results/generalisation_ci.md, results/latency.md, and the notebook notebooks/ChatGPhish_FusionNN_training.ipynb. Amendments A1-A11 are in TRAINING_PLAN.md Appendix D. How to verify the data and rerun everything, the automated tests and the reproducibility package (results/repro/) are described in docs/REPRODUCIBILITY.md.
 
 Test AUROC is on the protocol v2 unpaired view (1,342 rows).
 
@@ -285,6 +285,9 @@ flowchart LR
 | Path | Content |
 | :-- | :-- |
 | `TRAINING_PLAN.md` | Full plan and frozen experimental specification in IEEE paper form |
+| `docs/REPRODUCIBILITY.md` | Data access and checksums, environment, rerun commands, tests and the reproducibility package |
+| `fusion/` | FusionNN, cross-validation, final fit, evaluation and report code |
+| `tests/` | Automated tests (pytest, synthetic data) |
 | `HANDOFF_2026-12-09.md` | Handoff from the dataset build and the original training idea |
 | `docs/poster.svg` | Fig. 1 |
 | `egm_review/`, `egm_review_v2/` | Elephant-Goldfish reviews of the plan and the validator review of the code fixes |

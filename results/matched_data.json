@@ -1,0 +1,84 @@
+{
+  "note": "FusionNN refitted on the released train split only (12,344 rows), the data the fine-tuned encoders were trained on, with the frozen epoch (E = 10) and seed 42; the headline FusionNN is fitted on train + validation. Descriptive sensitivity check; the decision (Section VIII-E) is unchanged and uses the headline model.",
+  "n_train_rows": 12344,
+  "fusion_trainonly": {
+    "estimate": 0.9740377438959377,
+    "ci95_low": 0.9567519014484063,
+    "ci95_high": 0.9886746464164138,
+    "n_attack_clusters": 290,
+    "n_benign_clusters": 62
+  },
+  "fusion_full_dev": {
+    "estimate": 0.9765522266055372,
+    "ci95_low": 0.9607239212824915,
+    "ci95_high": 0.9900840766733184,
+    "n_attack_clusters": 290,
+    "n_benign_clusters": 62
+  },
+  "comparisons": {
+    "lr_all": {
+      "delta": 0.050428483846892025,
+      "ci95_low": 0.0319040015991784,
+      "ci95_high": 0.07061232110430322,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "protectai": {
+      "delta": 0.29863813661726546,
+      "ci95_low": 0.266847923676075,
+      "ci95_high": 0.33585484573726754,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "roberta_base_seed13": {
+      "delta": -0.023859819810214344,
+      "ci95_low": -0.040022981671023715,
+      "ci95_high": -0.010694601241063613,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "modernbert_base_seed13": {
+      "delta": -0.01624084834914874,
+      "ci95_low": -0.029078033120001366,
+      "ci95_high": -0.00578647327495358,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "deberta_v3_base_seed13": {
+      "delta": -0.024996001705938853,
+      "ci95_low": -0.04193592032111902,
+      "ci95_high": -0.011095879265020784,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "judge_luna": {
+      "delta": 0.010123458435511878,
+      "ci95_low": -0.006323814932888222,
+      "ci95_high": 0.027082161250944255,
+      "p_value": 0.2288855572213893,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "judge_qwen": {
+      "delta": 0.035681442584497236,
+      "ci95_low": 0.016107701964278957,
+      "ci95_high": 0.05673563704863203,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    },
+    "nb": {
+      "delta": 0.027473833386643887,
+      "ci95_low": 0.011145924298129276,
+      "ci95_high": 0.04524025702788466,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62
+    }
+  }
+}

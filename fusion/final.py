@@ -151,6 +151,20 @@ def main() -> None:
         raise ValueError(f"{args.config} has no frozen epoch in {summary_path}")
 
     bundle = cvdata.load_dev_bundle(args.cache)
+    if args.train_only:
+        train_ids = set(data.chatgphish_loader.load_setA("train", metadata=True, exclude_f9=True, strict=True)["instance_id"].astype(str))
+        keep = np.flatnonzero(bundle["frame"]["instance_id"].astype(str).isin(train_ids).to_numpy())
+        if len(keep) == 0 or len(keep) == len(bundle["frame"]):
+            raise ValueError(f"--train-only kept {len(keep)} of {len(bundle['frame'])} rows")
+        bundle = {
+            "frame": bundle["frame"].iloc[keep].reset_index(drop=True),
+            "texts": bundle["texts"][keep],
+            "sentences": [bundle["sentences"][i] for i in keep],
+            "structural": bundle["structural"][keep],
+            "labels": bundle["labels"][keep],
+            "groups": np.asarray(bundle["groups"])[keep],
+        }
+        print(f"[train-only] {len(keep)} rows", flush=True)
     scaler = StandardScaler().fit(bundle["structural"])
     tfidf = build_tfidf(bundle["texts"], bundle["labels"])
     state = fit_model(args.config, bundle, scaler, tfidf, epochs, args.seed, device)
@@ -191,7 +205,7 @@ def main() -> None:
         ))
     obfuscation = pd.concat(obfuscation_rows, ignore_index=True)
 
-    out_dir = args.out / args.config
+    out_dir = (args.out if not args.train_only or args.out != Path("runs/final") else Path("runs/final_trainonly")) / args.config
     out_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"instance_id": test_ids, "score": test_scores}).to_parquet(
         out_dir / "test_scores.parquet", index=False
@@ -210,6 +224,7 @@ def main() -> None:
         "config": args.config, "E": epochs, "seed": args.seed,
         "thresholds": summary.get("thresholds"), "git_commit": commit,
         "timestamp_utc": timestamp,
+        "train_only": bool(args.train_only), "n_train_rows": int(len(bundle["labels"])),
     }
     with (out_dir / "meta.json").open("w", encoding="utf-8") as handle:
         json.dump(meta, handle, indent=2)
@@ -230,6 +245,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=Path("runs/final"))
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--train-only", action="store_true", help="Fit on the released train split only (12,344 rows), not train+val; matched-data sensitivity check against the encoder baselines")
     return parser.parse_args()
 
 
