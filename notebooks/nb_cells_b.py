@@ -140,6 +140,7 @@ def cells() -> List:
         "    display(pd.DataFrame(rows))\n"
         "else: print(f'not available yet: {path}')"
     ))
+    c.append(nbf.new_markdown_cell("GPT-6 Luna (in-family) and the Qwen judge give coarse, discrete scores; Luna's 1% OOF threshold equals its maximum score, so its TPR and FPR at that threshold are 0."))
     c.append(nbf.new_code_cell(
         "import os\nfrom IPython.display import Image, display\n"
         "img_path = 'results/figures/roc.png'\n"
@@ -155,6 +156,26 @@ def cells() -> List:
         "        display(Image(filename=img_path))\n"
         "    else:\n"
         "        print(f'not available yet: {img_path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### Held-out families F4 and F7, and the Markdown-link subset\n\nF4 (urgency) and F7 (roleplay) never appear in any training set. Their attack rows are scored against all benign test rows. The Markdown-link subset holds test rows whose text or insertion contains Markdown link syntax."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "path = 'results/subsets.md'\n"
+        "if os.path.exists(path):\n"
+        "    with open(path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {path}')"
+    ))
+    c.append(nbf.new_markdown_cell("### Inference cost\n\nEnd-to-end latency and memory on 300 test rows (Section X), measured on the GPU and the CPU used for this study."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "path = 'results/latency.md'\n"
+        "if os.path.exists(path):\n"
+        "    with open(path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {path}')"
     ))
     # XI
     c.append(nbf.new_markdown_cell("## XI. Decision tests\n\nDisplay statistical decision results from `results/decision.json` (delta, ci, p, adjusted p, wording)."))
@@ -283,6 +304,15 @@ def cells() -> List:
         "else: print(f'not available yet: {img_path}')"
     ))
     c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "path = 'results/obfuscation.md'\n"
+        "if os.path.exists(path):\n"
+        "    with open(path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {path}')"
+    ))
+    c.append(nbf.new_code_cell(
         "import os, glob, pandas as pd\n"
         "paths = sorted(glob.glob('runs/final/*/setb_scores.parquet'))\n"
         "if paths:\n"
@@ -369,11 +399,12 @@ def cells() -> List:
         "### Main finding\n"
         "FusionNN numbers below use fp32 inference (amendment A6); bf16 inference had rounded 519 of the 1,342 unpaired test scores to exactly 1.0. Repeating the decision test with the bf16 scores gives the same five verdicts (Section XI). "
         "On the unpaired test set (1,342 rows; 678 attack, 664 benign), FusionNN P4k1 reaches 0.977 AUROC [0.961, 0.990] and a TPR of 0.870 at its frozen 1% OOF threshold (test FPR 0.036). The other models score DeBERTa-v3 0.999, RoBERTa 0.998, ModernBERT 0.990, Luna judge 0.964, NB 0.947, Qwen judge 0.938, LR-All 0.924 and ProtectAI 0.675. "
-        "Decision: superior to NB (+0.030, Holm p<0.001), LR-All (+0.053, p<0.001), ProtectAI (+0.301, p<0.001) and the Qwen judge (+0.038, Holm p=0.002); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], p<0.001).\n\n"
+        "Decision: superior to NB (+0.030, Holm p<0.001), LR-All (+0.053, p<0.001), ProtectAI (+0.301, p<0.001) and the Qwen judge (+0.038, Holm p=0.002); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], p<0.001). "
+        "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. End to end, FusionNN (with MiniLM) takes 7.8 ms per row on the GPU and 97 ms on the CPU, against 26.8 ms and 487 ms for DeBERTa-v3 (tokenisation included, padding per batch of 8), that is 3.4 and 5.0 times faster.\n\n"
         "### Why FusionNN\n"
         "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.940 for mean/max pooling; "
-        "across all 25 folds the top-1 selected sentence lies inside the inserted text for 98.4% of attack rows (SD 0.8%; chance 7.9%). "
-        "Ablation: removing the semantic view drops CV AUROC to 0.943; no optional head met the +0.005 adoption bar. "
+        "across all 25 folds the top-1 sentence chosen by the pooling lies inside the inserted sentence for 98.4% of attack rows and 90.9% of benign rows (chance 7.9%): the pooling locates the insertion in both classes without any sentence-level supervision; it is not a sentence-level attack detector. "
+        "Ablation: only the semantic view clearly matters (removing it drops CV AUROC to 0.943); removing the structural view (0.988) or the lexical view (0.985) does not lower AUROC against the bf16 reference (0.985); no optional head met the +0.005 adoption bar. "
         "Note: ablations are bf16-scored and compared with the bf16 P4k1 run (0.985).\n\n"
         "### Generalisation\n"
         "Leave-one-family-out (LOFO) AUROC (DeBERTa / FusionNN / LR-All): F1 1.000/0.985/0.946, "
@@ -389,9 +420,12 @@ def cells() -> List:
         "At its validation 1% FPR threshold DeBERTa catches only 60% of held-out F6 attacks, at an actual FPR of 6.9%. "
         "The human-agreed subset (23 disputed benign roots removed, 1,179 rows kept) shows "
         "FusionNN 0.973 on the subset; the ranking is unchanged except that NB and the Qwen judge swap places (Qwen 0.938 vs NB 0.934 on the subset; NB 0.947 vs Qwen 0.938 on the full set). "
-        "On the external BIPIA benchmark (amendment A7; 600 attack and 200 benign rows, descriptive), models trained on ChatGPhish transfer poorly, and FusionNN transfers best: AUROC 0.767 [0.716, 0.813] for FusionNN, 0.621 [0.565, 0.672] for LR-All and 0.553 [0.488, 0.611] for DeBERTa-v3, which is near chance and falls to 0.334 on code contexts. Trained on BIPIA and tested on ChatGPhish, FusionNN reaches 0.570 [0.534, 0.611] and LR-All 0.520 [0.491, 0.550]. BIPIA attacks mostly hijack the task rather than steer the user, so neither dataset covers the other.\n\n"
+        "On the external BIPIA benchmark (amendment A7; 600 attack and 200 benign rows, descriptive), models trained on ChatGPhish transfer poorly, and FusionNN transfers best: AUROC 0.767 [0.716, 0.813] for FusionNN, 0.621 [0.565, 0.672] for LR-All and 0.553 [0.488, 0.611] for DeBERTa-v3, which is near chance and falls to 0.334 on code contexts. "
+        "At the frozen ChatGPhish 1% thresholds, FusionNN catches only 7.5% and DeBERTa 6.0% of BIPIA attacks, so the operating points do not transfer. "
+        "Trained on BIPIA and tested on ChatGPhish, FusionNN reaches 0.570 [0.534, 0.611] and LR-All 0.520 [0.491, 0.550]. BIPIA attacks mostly hijack the task rather than steer the user, so neither dataset covers the other. "
+        "Under character obfuscation FusionNN degrades gradually (0.977 clean, 0.878 at 20%), while LR-All probabilities saturate at 1.0 from a 5% rate, so it flags every row.\n\n"
         "### Limitations\n"
-        "Single dataset; paraphrases from only two LLMs; F6/F8 remain weak; "
+        "A single training dataset (BIPIA is used only as an external test); paraphrases from only two LLMs; F6/F8 remain weak; "
         "FusionNN has 487K trainable parameters plus a frozen 22.7M MiniLM encoder, versus about 184M for DeBERTa, a deployment trade-off; "
         "scope excludes QR codes, tracking pixels, Markdown image URLs, rendering, "
         "and AI-response detection. "
@@ -402,6 +436,7 @@ def cells() -> List:
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "
         "See `results/decision.md` for the frozen statistical decision record "
-        "and `TRAINING_PLAN.md` for the full experimental specification."
+        "and `TRAINING_PLAN.md` for the full experimental specification.\n\n"
+        "*Numbers in this section were written by hand from the result files at commit 479060d and later; the tables in Sections X\u2013XIV are generated from the files and take precedence.*"
     ))
     return c

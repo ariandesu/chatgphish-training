@@ -1,0 +1,17 @@
+# Main environment (FusionNN, baselines, reports, notebook). Python 3.10.12, WSL2 Ubuntu 22.04, CUDA 12.1.
+# torch CUDA build: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+ipykernel==7.3.0
+matplotlib==3.10.9
+nbclient==0.11.0
+nbformat==5.11.0
+numpy==2.2.6
+pandas==2.3.3
+pyarrow==25.0.1
+safetensors==0.8.0
+scikit-learn==1.7.2
+scipy==1.15.3
+sentence-transformers==6.0.1
+statsmodels==0.15.0
+tokenizers==0.23.2
+torch==2.5.1+cu121
+transformers==5.17.0

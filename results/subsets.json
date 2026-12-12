@@ -1,0 +1,238 @@
+{
+  "models": {
+    "deberta_v3_base_seed13": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.9972070098576122,
+        "auroc_ci95": [
+          0.9933816429541599,
+          0.9997084633763071
+        ],
+        "auprc": 0.9904270559090808,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "fusion": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.9287696239503469,
+        "auroc_ci95": [
+          0.8833297563053747,
+          0.9695131610575544
+        ],
+        "auprc": 0.7801300851669761,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "judge_luna": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.975319459656809,
+        "auroc_ci95": [
+          0.9583845069669452,
+          0.9899448161043886
+        ],
+        "auprc": 0.8897809725815976,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "judge_qwen": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.9687568455640743,
+        "auroc_ci95": [
+          0.9498831935518518,
+          0.9843142056493983
+        ],
+        "auprc": 0.8662270576673867,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "lr_all": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.81960569550931,
+        "auroc_ci95": [
+          0.7505566963614099,
+          0.8846713419580388
+        ],
+        "auprc": 0.5765590221226982,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "modernbert_base_seed13": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.9701077035414385,
+        "auroc_ci95": [
+          0.9462542491143489,
+          0.9887890468602196
+        ],
+        "auprc": 0.9238661812818049,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "nb": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.8394669587440672,
+        "auroc_ci95": [
+          0.755093038209431,
+          0.9178178106853448
+        ],
+        "auprc": 0.5529756126229026,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "protectai": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.6764421321650237,
+        "auroc_ci95": [
+          0.6284738573866276,
+          0.7202542560276192
+        ],
+        "auprc": 0.4065048867394834,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    },
+    "roberta_base_seed13": {
+      "heldout_F4_F7": {
+        "n_rows": 829,
+        "n_attack": 165,
+        "n_benign": 664,
+        "auroc": 0.9925155166119022,
+        "auroc_ci95": [
+          0.9794478062864128,
+          0.9990357246579248
+        ],
+        "auprc": 0.9784679738046448,
+        "note": null
+      },
+      "markdown_link": {
+        "n_rows": 29,
+        "n_attack": 20,
+        "n_benign": 9,
+        "auroc": null,
+        "auroc_ci95": [
+          null,
+          null
+        ],
+        "auprc": null,
+        "note": "too_small: fewer than 10 rows of either class or only one class present"
+      }
+    }
+  }
+}

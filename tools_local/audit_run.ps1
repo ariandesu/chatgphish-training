@@ -7,7 +7,7 @@ $egm = 'tools/elephant-goldfish-model'
 $common = "Mode: REVIEW. Target: runs/audit/notebook_export.md, a text export of notebooks/ChatGPhish_FusionNN_training.ipynb (markdown cells, code cells and their recorded outputs). " +
   "The question: is this notebook up to the mark to be published as an IEEE conference paper (or as the companion artifact of one)? Judge against IEEE conference expectations: clear contribution, related work, method description, reproducibility, correct statistics, honest limitations, figures and tables with captions, references. " +
   "You may also read TRAINING_PLAN.md (the IEEE-style paper draft and frozen spec), results/*.md and the code in fusion/ to check claims. " +
-  "STRICTLY READ-ONLY: do not create, edit or delete any file and do not run commands. " +
+  "STRICTLY READ-ONLY: do not create, edit or delete any file (never use the write or edit tools; put your whole review in your reply) and do not run commands. " +
   "Output a findings list; for each finding give severity (Blocker / Major / Minor), the cell number or file:line, the exact quoted text or number at issue, what is wrong, and the fix. End with a verdict: Ready / Ready with minor revisions / Major revisions / Not ready."
 $jobs = [ordered]@{
   'egm_comprehension' = "Read $egm/agents/comprehension.md and adopt that persona. $common"
@@ -15,7 +15,7 @@ $jobs = [ordered]@{
   'egm_style'         = "Read $egm/agents/style.md and adopt that persona. $common"
   'egm_codebase'      = "Read $egm/agents/codebase_details.md and adopt that persona. Focus on whether every number and claim in the notebook matches results/*.md, runs/ outputs and the code in fusion/. $common"
   'egm_design'        = "Read $egm/agents/design_critic.md and adopt that persona, acting as a hostile IEEE program-committee reviewer of the methodology: leakage, statistics, baselines, threshold selection, generalisation design, overclaiming. $common"
-  'ocr_review'        = "Use the ocr-review skill to review my changes --from ea33629~1 restricted to notebooks/, fusion/report.py, fusion/extra_eval.py and fusion/trainloop.py. Focus on correctness of the notebook builder code and whether cells could silently show wrong or stale numbers. Do not edit any files."
+  'ocr_review'        = "Use the ocr-review skill to review my changes --from ea33629~1 restricted to notebooks/, fusion/report.py, fusion/extra_eval.py, fusion/trainloop.py, fusion/selection_check.py and fusion/bipia.py. Focus on correctness of the notebook builder code and whether cells could silently show wrong or stale numbers. Do not edit any files."
 }
 # Sequential, so the NVIDIA API is not rate-limited (HTTP 429). A run counts as failed if it ends in a provider error or is short.
 function Test-Good([string]$body) {

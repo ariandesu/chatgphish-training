@@ -20,6 +20,7 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score, roc_curve
 
 from . import report_data, stats
+from .features import MARKDOWN_LINK_RE
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS, FIGURES = ROOT / "results", ROOT / "results" / "figures"
@@ -185,7 +186,8 @@ def _bf16_sensitivity(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
 
     copy = frame.copy()
     merged = copy[["instance_id"]].merge(bf16_scores, on="instance_id", how="left")
-    assert merged["score"].notna().all(), "Not all rows matched in bf16 merge"
+    if not merged["score"].notna().all():
+        raise ValueError("Not all rows matched in bf16 merge")
     copy[proposed] = merged["score"].to_numpy(dtype=float)
 
     _decision(copy, models, clusters, labels, stem="decision_bf16")
@@ -224,6 +226,235 @@ def _bf16_sensitivity(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     _json(RESULTS / "bf16_defect.json", defect)
 
     return [str(bf16_path), str(original_path)]
+
+
+def _subsets(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+             clusters: np.ndarray, labels: np.ndarray) -> list[str]:
+    """Analyze heldout family and markdown link subsets of the unpaired test view."""
+    if "family" not in frame.columns:
+        raise ValueError("frame must have a 'family' column for subset analysis")
+    if "text_masked" not in frame.columns:
+        raise ValueError("frame must have a 'text_masked' column for subset analysis")
+    if "insert_masked" not in frame.columns:
+        raise ValueError("frame must have an 'insert_masked' column for subset analysis")
+
+    frame_ids = frame["instance_id"].astype(str)
+    family_col = frame["family"].astype(str)
+    text_masked = frame["text_masked"].astype(str)
+    insert_masked = frame["insert_masked"].astype(str)
+
+    # Subset (a): heldout_F4_F7
+    heldout_mask = ((family_col == "F4_urgency") | (family_col == "F7_roleplay")) & (labels == 1)
+    heldout_mask = heldout_mask | (labels == 0)  # all benign rows
+    heldout_indices = np.where(heldout_mask)[0]
+
+    # Subset (b): markdown_link
+    md_mask = text_masked.str.contains(MARKDOWN_LINK_RE, na=False) | \
+              insert_masked.str.contains(MARKDOWN_LINK_RE, na=False)
+    md_indices = np.where(md_mask)[0]
+
+    subsets = {
+        "heldout_F4_F7": {
+            "indices": heldout_indices,
+            "description": "Attack rows from families F4_urgency and F7_roleplay (never trained on) plus all benign rows"
+        },
+        "markdown_link": {
+            "indices": md_indices,
+            "description": "Rows where text_masked or insert_masked matches MARKDOWN_LINK_RE"
+        }
+    }
+
+    payload: dict[str, dict[str, Any]] = {}
+    md_tables: list[str] = []
+
+    for subset_name, info in subsets.items():
+        indices = info["indices"]
+        if len(indices) < 10:
+            # Too small overall
+            for name in models:
+                if name not in frame:
+                    continue
+                payload.setdefault(name, {})[subset_name] = {
+                    "n_rows": int(len(indices)),
+                    "n_attack": int(labels[indices].sum()) if len(indices) else 0,
+                    "n_benign": int(len(indices) - labels[indices].sum()) if len(indices) else 0,
+                    "auroc": None,
+                    "auroc_ci95": [None, None],
+                    "auprc": None,
+                    "note": "too_small: fewer than 10 rows"
+                }
+            note = (f"{subset_name}: {len(indices)} rows. "
+                    "Descriptive only; F4/F7 families were never in any training set.")
+            md_tables.append(f"## {subset_name}\n\n{note}\n\nNo metrics computed (too few rows).")
+            continue
+
+        sub_labels = labels[indices]
+        sub_clusters = clusters[indices]
+        n_attack = int(sub_labels.sum())
+        n_benign = int(len(indices) - n_attack)
+
+        if n_attack < 10 or n_benign < 10 or np.unique(sub_labels).size < 2:
+            for name in models:
+                if name not in frame:
+                    continue
+                payload.setdefault(name, {})[subset_name] = {
+                    "n_rows": int(len(indices)),
+                    "n_attack": n_attack,
+                    "n_benign": n_benign,
+                    "auroc": None,
+                    "auroc_ci95": [None, None],
+                    "auprc": None,
+                    "note": "too_small: fewer than 10 rows of either class or only one class present"
+                }
+            note = (f"{subset_name}: {len(indices)} rows ({n_attack} attack, {n_benign} benign). "
+                    "Descriptive only; F4/F7 families were never in any training set.")
+            md_tables.append(f"## {subset_name}\n\n{note}\n\nNo metrics computed (too few rows per class).")
+            continue
+
+        # Compute metrics for each model
+        model_rows = []
+        for name in sorted(models):
+            if name not in frame:
+                continue
+            values = frame[name].to_numpy(dtype=float)[indices]
+            mask = np.isfinite(values)
+            if not mask.any():
+                payload.setdefault(name, {})[subset_name] = {
+                    "n_rows": int(len(indices)),
+                    "n_attack": n_attack,
+                    "n_benign": n_benign,
+                    "auroc": None,
+                    "auroc_ci95": [None, None],
+                    "auprc": None,
+                    "note": "no finite scores"
+                }
+                continue
+            y, scores = sub_labels[mask], values[mask]
+            c = sub_clusters[mask]
+
+            auroc = float(roc_auc_score(y, scores))
+            auprc = float(average_precision_score(y, scores))
+            ci = stats.cluster_ci(y, scores, c, B=B, seed=SEED)
+
+            payload.setdefault(name, {})[subset_name] = {
+                "n_rows": int(mask.sum()),
+                "n_attack": int(y.sum()),
+                "n_benign": int(len(y) - y.sum()),
+                "auroc": auroc,
+                "auroc_ci95": [ci["ci95_low"], ci["ci95_high"]],
+                "auprc": auprc,
+                "note": None
+            }
+            model_rows.append([name,
+                               _fmt(auroc),
+                               f"[{_fmt(ci['ci95_low'])}, {_fmt(ci['ci95_high'])}]",
+                               _fmt(auprc),
+                               str(int(y.sum())),
+                               str(int(len(y) - y.sum()))])
+
+        header = ("Model", "AUROC", "95% CI", "AUPRC", "n_attack", "n_benign")
+        note = (f"{subset_name}: {len(indices)} rows ({n_attack} attack, {n_benign} benign). "
+                "Descriptive only; F4/F7 families were never in any training set. "
+                "AUROC intervals: 95% two-level cluster bootstrap.")
+        md_tables.append(f"## {subset_name}\n\n{note}\n\n" + _table(header, model_rows))
+
+    _json(RESULTS / "subsets.json", {"models": payload})
+    _write(RESULTS / "subsets.md", "\n\n".join(["# Subset analyses", *md_tables]))
+
+    # Return input paths for manifest
+    return []
+
+
+def _obfuscation_table(frame: pd.DataFrame, root: Path) -> list[str]:
+    """Compute AUROC per obfuscation rate for pooling choice and lr_all configs."""
+    choice_path = root / "runs" / "phase2" / "pooling_choice.json"
+    choice = _load(choice_path).get("choice") if choice_path.is_file() else None
+    configs = [c for c in (choice, "lr_all") if c]
+
+    if not configs:
+        _write(RESULTS / "obfuscation.md", "# Obfuscation sweep\n\nNo configs found.")
+        _json(RESULTS / "obfuscation.json", {"models": {}})
+        return [str(choice_path)] if choice_path.is_file() else []
+
+    ids = frame[["instance_id", "label", "seed_id", "benign_root_id"]].copy()
+    ids["instance_id"] = ids["instance_id"].astype(str)
+
+    payload: dict[str, dict[str, Any]] = {}
+    all_rows = []
+
+    for config in configs:
+        path = root / "runs" / "final" / str(config) / "obfuscation_scores.parquet"
+        if not path.is_file():
+            continue
+        scores = pd.read_parquet(path, columns=["instance_id", "rate", "score"])
+        scores["instance_id"] = scores["instance_id"].astype(str)
+        merged = scores.merge(ids, on="instance_id", how="inner")
+        if merged.empty:
+            continue
+
+        rates = sorted(merged["rate"].unique())
+        clean_auroc = None
+        for rate in rates:
+            sub = merged[merged["rate"] == rate]
+            y = sub["label"].to_numpy(dtype=np.int64)
+            s = sub["score"].to_numpy(dtype=float)
+            c = stats.cluster_ids(sub)
+            if np.unique(y).size < 2:
+                auroc = None
+                ci_low = ci_high = None
+                note = "single class"
+            else:
+                auroc = float(roc_auc_score(y, s))
+                ci = stats.cluster_ci(y, s, c, B=B, seed=SEED)
+                ci_low, ci_high = ci["ci95_low"], ci["ci95_high"]
+                note = None
+            if rate == 0:
+                clean_auroc = auroc
+            drop = None
+            if clean_auroc is not None and auroc is not None:
+                drop = float(clean_auroc - auroc)
+            # New columns: n_distinct and share_at_max
+            n_distinct = int(np.unique(s).size)
+            max_score = float(np.max(s)) if len(s) else 0.0
+            share_at_max = float(np.mean(s == max_score)) if len(s) else 0.0
+            payload.setdefault(config, {})[float(rate)] = {
+                "auroc": auroc,
+                "auroc_ci95": [ci_low, ci_high] if ci_low is not None else [None, None],
+                "drop_vs_clean": drop,
+                "n_rows": int(len(sub)),
+                "n_attack": int(y.sum()) if np.unique(y).size >= 2 else int(y.sum()),
+                "n_benign": int(len(y) - y.sum()) if np.unique(y).size >= 2 else int(len(y) - y.sum()),
+                "n_distinct": n_distinct,
+                "share_at_max": share_at_max,
+                "note": note
+            }
+            all_rows.append([config, _fmt(rate), _fmt(auroc),
+                             f"[{_fmt(ci_low)}, {_fmt(ci_high)}]" if ci_low is not None else "n/a",
+                             _fmt(drop), _fmt(n_distinct), _fmt(share_at_max)])
+
+    if not all_rows:
+        _write(RESULTS / "obfuscation.md", "# Obfuscation sweep\n\nNo obfuscation scores found.")
+        _json(RESULTS / "obfuscation.json", {"models": {}})
+        return [str(choice_path)] if choice_path.is_file() else []
+
+    header = ("Model", "Rate", "AUROC", "95% CI", "Drop vs clean", "n_distinct", "share_at_max")
+    note = ("Rates are the share of characters perturbed by homoglyph swaps, "
+            "zero-width spaces and doubled whitespace (fusion.final.obfuscate), "
+            "one seeded stream per rate. AUROC intervals: 95% two-level cluster bootstrap. "
+            "Descriptive only.\n\n"
+            "LR-All probabilities saturate under obfuscation: when share_at_max is near 1, "
+            "almost every row scores exactly 1.0, so LR-All flags every row and its AUROC of "
+            "about 0.5 reflects tied scores rather than a measured ranking. FusionNN scores "
+            "stay distinct at every rate.")
+    _write(RESULTS / "obfuscation.md", "\n\n".join(["# Obfuscation sweep", note, _table(header, all_rows)]))
+    _json(RESULTS / "obfuscation.json", {"models": payload})
+
+    extra = [str(choice_path)] if choice_path.is_file() else []
+    for config in configs:
+        path = root / "runs" / "final" / str(config) / "obfuscation_scores.parquet"
+        if path.is_file():
+            extra.append(str(path))
+    return extra
 
 
 def _ablations(root: Path) -> list[str]:
@@ -451,6 +682,110 @@ def _human_subset(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     return [str(subset_path)]
 
 
+def _latency(root: Path) -> list[str]:
+    """Collect latency measurements and write results/latency.json and results/latency.md."""
+    latency_dir = root / "runs" / "latency"
+    patterns = ["fusion_cuda.json", "fusion_cpu.json", "deberta_cuda.json", "deberta_cpu.json"]
+    records = []
+    extra_paths = []
+
+    for pattern in patterns:
+        path = latency_dir / pattern
+        if not path.is_file():
+            continue
+        extra_paths.append(str(path))
+        doc = _load(path)
+        measurements = doc.get("measurements", {})
+        record = {
+            "model": doc.get("model"),
+            "device": doc.get("device"),
+            "n": doc.get("n"),
+            "gpu_name": doc.get("gpu_name"),
+            "ms_per_row": measurements.get("ms_per_row"),
+            "rows_per_second": measurements.get("rows_per_second"),
+            "peak_gpu_memory_mb": measurements.get("peak_gpu_memory_mb"),
+            "peak_rss_mb": measurements.get("peak_rss_mb"),
+            "params": measurements.get("params", doc.get("params")),
+        }
+        if "breakdown_ms_per_row" in measurements:
+            record["breakdown_ms_per_row"] = measurements["breakdown_ms_per_row"]
+        records.append(record)
+
+    if not records:
+        return []
+
+    # Write latency.json
+    _json(RESULTS / "latency.json", {"records": records})
+
+    # Write latency.md
+    lines = ["# Latency measurements", ""]
+    # Main table
+    header = ("Model", "Device", "ms/row", "rows/s", "peak GPU MB", "peak RSS MB", "parameters")
+    rows = []
+    for r in records:
+        params_val = r.get("params")
+        if isinstance(params_val, dict):
+            # FusionNN: fusion_trainable, fusion_total, minilm_trainable, minilm_total
+            # DeBERTa: deberta_trainable, deberta_total
+            if "fusion_trainable" in params_val:
+                # FusionNN
+                head_trainable = params_val.get("fusion_trainable", 0)
+                minilm_frozen = params_val.get("minilm_total", 0)
+                params_str = f"{head_trainable:,} trainable head + {minilm_frozen:,} frozen MiniLM"
+            elif "deberta_total" in params_val:
+                # DeBERTa
+                total = params_val.get("deberta_total", 0)
+                params_str = f"{total:,}"
+            else:
+                params_str = "n/a"
+        else:
+            params_str = f"{params_val:,}" if params_val is not None else "n/a"
+        rows.append([
+            r.get("model", "n/a"),
+            r.get("device", "n/a"),
+            _fmt(r.get("ms_per_row"), 2),
+            _fmt(r.get("rows_per_second"), 1),
+            _fmt(r.get("peak_gpu_memory_mb"), 1),
+            _fmt(r.get("peak_rss_mb"), 1),
+            params_str,
+        ])
+    lines.append(_table(header, rows))
+    lines.append("")
+
+    # FusionNN breakdown table
+    fusion_records = [r for r in records if r.get("model", "").startswith("fusion")]
+    if fusion_records:
+        lines.append("## FusionNN breakdown (ms/row)")
+        lines.append("")
+        bd_header = ("Model", "Device", "embed", "features_and_head", "total")
+        bd_rows = []
+        for r in fusion_records:
+            bd = r.get("breakdown_ms_per_row", {})
+            embed = bd.get("embed")
+            feats = bd.get("features_and_head")
+            total = r.get("ms_per_row")
+            bd_rows.append([
+                r.get("model", "n/a"),
+                r.get("device", "n/a"),
+                _fmt(embed, 2),
+                _fmt(feats, 2),
+                _fmt(total, 2),
+            ])
+        lines.append(_table(bd_header, bd_rows))
+        lines.append("")
+
+    note = ("End-to-end inference on n test rows after one warm-up pass; "
+            "FusionNN includes sentence splitting, MiniLM embedding, structural features, "
+            "TF-IDF and the head; DeBERTa-v3-base runs fp32, batch 8, tokenised per batch inside the timed region (padding per batch), inputs truncated to 512 tokens; "
+            "the DeBERTa head is untrained, which does not affect speed. "
+            "Measured on an NVIDIA GeForce RTX 4060 GPU and the host CPU; numbers are indicative.")
+    lines.append(note)
+
+    _write(RESULTS / "latency.md", "\n".join(lines))
+
+    return [str(RESULTS / "latency.json"), str(RESULTS / "latency.md"), *extra_paths]
+
+
 def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
     entries = {}
     for raw in dict.fromkeys([*files, *extra]):
@@ -476,7 +811,12 @@ def main() -> None:
     summary_files = _ablations(ROOT)
     generalisation_files = _generalisation(ROOT)
     figure_files = _figures(frame, models, labels, ROOT)
-    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files, *human_subset_files, *bf16_files])
+    subset_files = _subsets(frame, models, clusters, labels)
+    obfuscation_files = _obfuscation_table(frame, ROOT)
+    latency_files = _latency(ROOT)
+    _manifest(ROOT, files, [*summary_files, *generalisation_files, *figure_files,
+                            *human_subset_files, *bf16_files, *subset_files, *obfuscation_files,
+                            *latency_files])
 
 
 if __name__ == "__main__":

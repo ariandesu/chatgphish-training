@@ -1,0 +1,11 @@
+# Second environment for the fine-tuned encoders (baselines_strong/strong_baselines.py with DeBERTa-v3).
+# transformers 5 needs torch >= 2.6 to load .bin checkpoints. torch CUDA build: --index-url https://download.pytorch.org/whl/cu124
+numpy==2.2.6
+pandas==2.3.3
+protobuf==7.37.0
+scikit-learn==1.7.2
+sentencepiece==0.2.3
+statsmodels==0.15.0
+tokenizers==0.23.3
+torch==2.6.0+cu124
+transformers==5.20.2

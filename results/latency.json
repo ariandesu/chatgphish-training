@@ -1,0 +1,80 @@
+{
+  "records": [
+    {
+      "model": "fusion",
+      "device": "cuda",
+      "n": 300,
+      "gpu_name": "NVIDIA GeForce RTX 4060",
+      "ms_per_row": 7.8446544466666515,
+      "rows_per_second": 127.47534092147546,
+      "peak_gpu_memory_mb": 1170.13671875,
+      "peak_rss_mb": 2137.9375,
+      "params": {
+        "fusion_trainable": 487297,
+        "fusion_total": 487297,
+        "minilm_trainable": 22713216,
+        "minilm_total": 22713216
+      },
+      "breakdown_ms_per_row": {
+        "embed": 5.584104346666645,
+        "features_and_head": 2.260550100000008
+      }
+    },
+    {
+      "model": "fusion",
+      "device": "cpu",
+      "n": 300,
+      "gpu_name": null,
+      "ms_per_row": 96.9289460666666,
+      "rows_per_second": 10.31683558502959,
+      "peak_gpu_memory_mb": null,
+      "peak_rss_mb": 2598.48828125,
+      "params": {
+        "fusion_trainable": 487297,
+        "fusion_total": 487297,
+        "minilm_trainable": 22713216,
+        "minilm_total": 22713216
+      },
+      "breakdown_ms_per_row": {
+        "embed": 94.61839877999996,
+        "features_and_head": 2.3105472866666332
+      }
+    },
+    {
+      "model": "deberta",
+      "device": "cuda",
+      "n": 300,
+      "gpu_name": "NVIDIA GeForce RTX 4060",
+      "ms_per_row": 26.771313763333307,
+      "rows_per_second": 37.3534152578506,
+      "peak_gpu_memory_mb": 1415.3642578125,
+      "peak_rss_mb": 1937.5,
+      "params": {
+        "deberta_trainable": 184423682,
+        "deberta_total": 184423682
+      },
+      "breakdown_ms_per_row": {
+        "tokenize": 1.243610596666637,
+        "forward": 25.509370889999968
+      }
+    },
+    {
+      "model": "deberta",
+      "device": "cpu",
+      "n": 300,
+      "gpu_name": null,
+      "ms_per_row": 486.76279262666657,
+      "rows_per_second": 2.054388739541504,
+      "peak_gpu_memory_mb": null,
+      "peak_rss_mb": 2655.6171875,
+      "params": {
+        "deberta_trainable": 184423682,
+        "deberta_total": 184423682
+      },
+      "breakdown_ms_per_row": {
+        "tokenize": 0.8702480899999424,
+        "forward": 485.8912383533332
+      }
+    }
+  ]
+}

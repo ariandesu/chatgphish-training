@@ -619,7 +619,8 @@ def _report_forward() -> tuple[dict[str, Any], str]:
         deberta_df = pd.read_csv(deberta_path)
         deberta_df = deberta_df.rename(columns={"score": "deberta_score"})
         deberta_merged = test_rows.merge(deberta_df[["instance_id", "deberta_score"]], on="instance_id", how="left")
-        assert len(deberta_merged) == 800, f"DeBERTa merged frame must have 800 rows, got {len(deberta_merged)}"
+        if len(deberta_merged) != 800:
+            raise ValueError(f"DeBERTa merged frame must have 800 rows, got {len(deberta_merged)}")
         models.append("deberta_v3_base_seed13")
 
     # Per-model overall metrics
@@ -634,7 +635,8 @@ def _report_forward() -> tuple[dict[str, Any], str]:
             model_clusters = _compute_cluster_ids(model_merged)
         else:
             model_merged = merged[merged["model"] == model].copy()
-            assert len(model_merged) == 800, f"Model {model} frame must have 800 rows, got {len(model_merged)}"
+            if len(model_merged) != 800:
+                raise ValueError(f"Model {model} frame must have 800 rows, got {len(model_merged)}")
             if model_merged.empty:
                 continue
             y = model_merged["label"].to_numpy()

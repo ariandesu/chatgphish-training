@@ -85,8 +85,10 @@ def _compute_page_level_for_model(
         on="instance_id",
         how="left",
     )
-    assert len(merged) == len(setb_scores), "Merge dropped rows"
-    assert merged['batch'].notna().all(), 'Set B ids did not match'
+    if len(merged) != len(setb_scores):
+        raise ValueError("Merge dropped rows")
+    if not merged['batch'].notna().all():
+        raise ValueError('Set B ids did not match')
 
     results = {}
     for view in ("visible", "alltext"):
@@ -405,7 +407,8 @@ def _compute_fusion_lr_generalisation(
                 on="instance_id",
                 how="left",
             )
-            assert len(merged) == len(scores_df), f"Merge dropped rows for {model_key}/{test_folder}/{condition}"
+            if len(merged) != len(scores_df):
+                raise ValueError(f"Merge dropped rows for {model_key}/{test_folder}/{condition}")
 
             labels = merged["label"].to_numpy()
             scores = merged["score"].to_numpy()

@@ -77,7 +77,7 @@ All public links are masked as `<URL>`.
 | Part | Unit | Size | Role |
 | :-- | :-- | --: | :-- |
 | Set A | segment + one insertion (156–323 words) | 20,974 rows | development and test |
-| — train / val / test | | 14,732 / 3,152 / 3,090 | split by attack seed and benign root |
+| — train / val / test (raw release splits) | | 14,732 / 3,152 / 3,090 | split by attack seed and benign root; after protocol v2 (exclude_f9, strict): dev 14,972 (train 12,344 + val 2,628), test 2,684 paired / 1,342 unpaired |
 | Set B | whole page (HTML + text) | 1,000 pages | test only: whole-page transfer |
 | Set B summaries | summary of a Set B page | 11,150 | relay (attack-success) labels |
 | Payload bank | attack sentence | 24,169 | source of attack insertions |
@@ -597,6 +597,10 @@ Ablations isolate the semantic, structural and lexical evidence, so a negative r
 **A7 (2026-12-12, BIPIA cross-benchmark; the row construction was fixed before any BIPIA scoring, and this entry was written after the FusionNN and LR-All forward scores were computed).**
 - **What happened.** Section VII-D asks for training on ChatGPhish and testing on BIPIA, and the reverse, after a licence and format check, but gives no construction details. BIPIA (github.com/microsoft/BIPIA; code under MIT, tables from WikiTableQuestions under CC BY-SA 4.0) ships contexts for EmailQA, TableQA and CodeQA, and only build scripts for WebQA and summarisation.
 - **Amendment.** (1) Only the email, table and code tasks are used; WebQA and summarisation are excluded because their contexts are not shipped. BIPIA code is never run; only its JSON files are read. (2) Rows: each context gives one clean benign row and, for each of the start, middle and end positions, one attack row, with the attack chosen by cycling through the task family's attack list (text attacks for email and table, code attacks for code), inserted as BIPIA does; middle insertion uses our sentence splitter instead of NLTK Punkt. The test split gives 600 attack and 200 benign rows; the train split 3,000 and 1,000. (3) All texts are masked with the dataset's mask_public (URLs, e-mails, phone numbers) so they match the ChatGPhish inputs. (4) Rows are scored with 250-word windows, stride 125, maximum over windows, as for Set B. (5) Forward: the frozen fp32 FusionNN (reloaded from runs/final/fusion_P4k1/model.pt) and LR-All (refitted on the development set, deterministic) are scored, after checking they reproduce their saved ChatGPhish test scores exactly; DeBERTa-v3 is retrained with its phase-1 settings because its weights were not saved, so it is a near-identical, not identical, model. Thresholds are the frozen ChatGPhish ones. (6) Reverse: FusionNN P4k1 (10 epochs, seed 42) and LR-All are trained on the BIPIA train rows and scored on the ChatGPhish unpaired test set; DeBERTa is not run in reverse. (7) Clusters for the bootstrap: attack rows by attack string, benign rows by context. Results are descriptive; BIPIA is not part of the decision family.
+
+**A8 (2026-12-12, after the Phase 2 results).**
+- **What happened.** Section VII-F (Phase 4) asks for a hand check of the H-sent localisation output on 100 attack test rows. H-sent did not meet the +0.005 adoption bar in Phase 2 (abl_sent 0.9848 against 0.9849 for the bf16 P4k1 reference), so the headline model has no sentence head, and the check needs a human annotator.
+- **Amendment.** The hand check is dropped. Sentence localisation is instead reported for the headline model by the automatic 25-fold selection check (the top-1 pooled sentence lies inside the inserted sentence for 98.4% +/- 0.8% of attack rows and 90.9% +/- 4.3% of benign rows; chance 7.9%), which measures where the pooling looks, not whether it judges the sentence malicious. The Markdown-link subset (Section VII-D, RQ4-2) is reported, but with 29 test rows (20 attack, 9 benign) it is too small for a reliable AUROC, so no metric is given.
 
 ## APPENDIX C — CHANGES FROM VERSION 2
 
