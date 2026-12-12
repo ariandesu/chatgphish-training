@@ -122,3 +122,19 @@ Still open:
 - **A2 BIPIA:** run it, or drop it by amendment.
 - **A4:** sentence-selection check on 25 folds (GPU).
 - **W1–W9:** paper writing.
+
+## E. A4 done (2026-12-12)
+
+The sentence-selection check was run on all 25 CV folds (P4k1, 10 epochs, fp32 inference). Results are in `runs/phase2/selection_check_25.json` and the notebook's section VIII.
+
+| Top-1 sentence inside the inserted text | 25 folds (mean ± SD, range) | Earlier single fold |
+|---|---|---|
+| Attack rows | 98.4% ± 0.8 (96.9–99.5) | 99.3% |
+| Benign rows | 90.9% ± 4.3 (79.7–96.0) | 92.1% |
+| Chance | 7.9% | 7.9% |
+
+The Conclusion now cites 98.4%, and the "one fold" limitation is removed. OCR found two bugs in the new display cell: it read the wrong JSON key (`per_fold` instead of `folds`) and was missing an import. Both are fixed.
+
+Still open:
+- **A2 (BIPIA):** waiting for the user's decision to download it or drop it.
+- **W1–W9:** paper writing.
