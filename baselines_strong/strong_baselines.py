@@ -415,11 +415,15 @@ def parse_args():
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--grad-checkpointing", action="store_true")
     parser.add_argument("--no-bf16", action="store_true")
+    parser.add_argument("--extra-texts", type=Path, help="Path to parquet with columns instance_id, split, text")
+    parser.add_argument("--extra-out", type=Path, help="Path to output CSV with columns instance_id, score")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch < 1 or args.grad_accum < 1 or args.max_len < 2:
         parser.error("--epochs, --batch, --grad-accum, and --max-len must be positive")
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
+    if args.extra_texts is not None and args.extra_out is None:
+        parser.error("--extra-out is required when --extra-texts is given")
     return args
 
 
@@ -534,6 +538,24 @@ def main():
     page, view_scores = evaluate_pages(
         sb, model, tokenizer, device, args.model, score_max_len, t1, t5
     )
+
+    # Score extra texts if requested
+    if args.extra_texts is not None:
+        extra_df = pd.read_parquet(args.extra_texts)
+        if "split" not in extra_df.columns or "instance_id" not in extra_df.columns or "text" not in extra_df.columns:
+            raise ValueError("extra-texts parquet must have columns: instance_id, split, text")
+        test_df = extra_df[extra_df.split == "test"].copy()
+        if len(test_df) == 0:
+            raise ValueError("No rows with split == 'test' found in extra-texts parquet")
+        extra_scores = page_scores(
+            test_df, test_df.text.tolist(), model, tokenizer, device, args.model, score_max_len
+        )
+        pd.DataFrame({
+            "instance_id": test_df.instance_id.values,
+            "score": extra_scores,
+        }).to_csv(args.extra_out, index=False)
+        print(f"Scored {len(test_df)} extra texts, wrote to {args.extra_out}")
+
     runtime_seconds = round(time.time() - started, 3)
 
     report = {

@@ -138,3 +138,24 @@ The Conclusion now cites 98.4%, and the "one fold" limitation is removed. OCR fo
 Still open:
 - **A2 (BIPIA):** waiting for the user's decision to download it or drop it.
 - **W1–W9:** paper writing.
+
+## F. A2 done (2026-12-12): BIPIA cross-benchmark
+
+The user approved the download. BIPIA (`github.com/microsoft/BIPIA`, MIT; tables CC BY-SA 4.0) was cloned into `external/` (gitignored). Only its JSON files were read; none of its code was run. The construction is recorded in amendment A7. Results are in `results/bipia.*` and the notebook, section XIII.
+
+| AUROC (cluster bootstrap 95% CI) | FusionNN | LR-All | DeBERTa-v3 |
+|---|---|---|---|
+| ChatGPhish → BIPIA test (600 attack / 200 benign) | 0.767 [0.716, 0.813] | 0.621 [0.565, 0.672] | 0.553 [0.488, 0.611] |
+| BIPIA train → ChatGPhish test | 0.570 [0.534, 0.611] | 0.520 [0.491, 0.550] | not run |
+
+Checks:
+- **Frozen models:** the reloaded FusionNN and refitted LR-All reproduce their saved ChatGPhish test scores exactly (maximum difference 0.0).
+- **DeBERTa:** it was retrained with its phase-1 settings because its weights were not saved. It reaches ChatGPhish test AUROC 0.998, against 0.999 for the original.
+
+Two bugs in Nemotron's report code were caught by Claude's independent recomputation and fixed:
+- DeBERTa rows were counted twice.
+- Reverse LR-All probabilities saturated at exactly 1.0, so it is now ranked by its logit.
+
+OCR found no blocking issues.
+
+Still open: W1–W9, the paper writing.
