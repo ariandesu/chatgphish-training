@@ -1,7 +1,7 @@
 {
-  "git_head": "1767e9c9ce4722b13467abd9683738aba63cab63",
-  "tracked_changes": true,
-  "generated_utc": "2026-12-12T20:23:36.498936+00:00",
+  "git_head": "b25d148edd1228dd3a9c9060320a2e4343c4f58a",
+  "tracked_changes": false,
+  "generated_utc": "2026-12-12T20:25:17.280760+00:00",
   "note": "Every file of the released reproducibility package with its SHA-256. results/RESULTS_MANIFEST.json additionally lists internal run artefacts under runs/ that are not released.",
   "files": {
     "cv_folds.csv.gz": "35aeca1be39c41a1de575fa44457c97b393c5f8f49e8d8633a36f776040e6a4e",
