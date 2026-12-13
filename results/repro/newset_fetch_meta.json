@@ -1,0 +1,16 @@
+{
+  "fetched_utc": "2026-12-13T12:50:24.632597+00:00",
+  "n_pages": 150,
+  "pages_source": "Hugging Face wikimedia/wikipedia, config 20231101.en, datasets-server rows API, seed 14",
+  "excluded_dataset_wikipedia_titles": 1360,
+  "excluded_curids": 1360,
+  "pi_rows": 662,
+  "pi_label_counts": {
+    "0": 399,
+    "1": 263
+  },
+  "pi_files": [
+    "https://huggingface.co/datasets/deepset/prompt-injections/resolve/refs%2Fconvert%2Fparquet/default/test/0000.parquet",
+    "https://huggingface.co/datasets/deepset/prompt-injections/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
+  ]
+}

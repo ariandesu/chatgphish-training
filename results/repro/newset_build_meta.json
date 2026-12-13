@@ -1,0 +1,36 @@
+{
+  "seed": 14,
+  "pool_before": {
+    "total": 662,
+    "attack": 263,
+    "benign": 399
+  },
+  "pool_after": {
+    "total": 423,
+    "attack": 150,
+    "benign": 273
+  },
+  "insert_word_range": [
+    3,
+    80
+  ],
+  "n_pages_fetched": 150,
+  "n_pages_usable": 147,
+  "n_pages_used": 147,
+  "window_words": [
+    240,
+    300
+  ],
+  "position_probs": {
+    "start": 0.35,
+    "middle": 0.36,
+    "end": 0.29
+  },
+  "position_counts": {
+    "start": 50,
+    "middle": 41,
+    "end": 56
+  },
+  "pages_sha256": "f5dced86858d5e6ebc16eb61739a7524fee29503bacaced0807f595b72f22fc1",
+  "injections_sha256": "d0a8fdd951ddcb37ab6b7fe71630d50213f4793b3b1cf5ba7f28422051c2c189"
+}

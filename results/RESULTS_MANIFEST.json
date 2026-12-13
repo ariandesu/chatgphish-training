@@ -1,6 +1,6 @@
 {
-  "git_head": "e501ed2495cf778eae5f3428e13cf640cbf6d552",
-  "generated_utc": "2026-12-13T12:15:50.398850+00:00",
+  "git_head": "86a07f4725e3144dc29d01c55b6b51a0033907a2",
+  "generated_utc": "2026-12-13T14:00:16.494898+00:00",
   "note": "Inputs and outputs of fusion.report, including run artefacts under runs/ that are not released; the released package is listed in results/repro/MANIFEST.json.",
   "tracked_changes": false,
   "files": {

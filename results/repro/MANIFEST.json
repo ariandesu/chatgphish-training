@@ -1,7 +1,7 @@
 {
-  "git_head": "e501ed2495cf778eae5f3428e13cf640cbf6d552",
+  "git_head": "86a07f4725e3144dc29d01c55b6b51a0033907a2",
   "tracked_changes": false,
-  "generated_utc": "2026-12-13T12:16:05.877256+00:00",
+  "generated_utc": "2026-12-13T14:00:29.961245+00:00",
   "note": "Every file of the released reproducibility package with its SHA-256. results/RESULTS_MANIFEST.json additionally lists internal run artefacts under runs/ that are not released.",
   "files": {
     "cv_folds.csv.gz": "35aeca1be39c41a1de575fa44457c97b393c5f8f49e8d8633a36f776040e6a4e",
@@ -28,6 +28,14 @@
     "independent_bank_seed13_rows.csv": "c51a380298698d1f7dc630f47255a5c7d670e2d547870279491b8943d70436c2",
     "independent_bank_seed13_scores.csv": "ccc45dd9939dfabb1f98fd07cfe997f2c27704c5b55681dbea96c4ec4ae6945a",
     "independent_payloads.py": "a89a417595f46f5be081688ad890a67c73487fa3457720ff9e4d47fbc297f435",
+    "label_review_answers_deepseek_deepseek-v4.1-flash.txt": "b81717b6de312f38fddac5a1a27f132fb4166cc684b480d0cd65f63d5b73c550",
+    "label_review_answers_qwen_qwen3.8-flash.txt": "bfd7f0640326ee529a6f6cfd8d9940d77cc34598a96ec76023e9927c6a6bb901",
+    "label_review_answers_z-ai_glm-5.3-flash.txt": "cc84d5ab82fff5d90d6a0db86d7d6b26eb7f1b2bbf438f3cfe1fda49e430b312",
+    "label_review_key.csv": "f9f07a7e8a3b2c049a5fe7fed86085fd5f7f02ae0970da87e8f817bb3f587fd9",
+    "newset_build_meta.json": "c729624f6c7dc34a6f287b0bdfe2964b1796f403a7061a999fd9c7c407cc83d0",
+    "newset_fetch_meta.json": "a9f8e50f067f2dfd3be89622342671235f5c14bfb36278eb9ba5f33cf515ff52",
+    "newset_rows.csv": "4ca5205dbdb9bc89164d7bb55ad54e5d45fd53a5573650cfa86c2ec516ba2d76",
+    "newset_scores.csv": "0bab0b01ab57b0a8ce8331321b04f29dc905ec5375c62777582e3376539249e3",
     "test_unpaired_scores.csv": "82dd8f575a08b45febcb1f723ae568c63ee94c0376b7718086188d2feab30d73",
     "trainonly_final_fusion_P4k1_test_scores.csv": "4ab40f441ca7384cb5d0760b741afe3b41de8894816c32d3c0dde791d94499fc"
   }
