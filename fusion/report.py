@@ -959,7 +959,7 @@ def _manifest(root: Path, files: list[str], extra: list[str]) -> None:
         entries[key] = _digest(target)
     try:
         tracked_changes = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)results"], cwd=ROOT,
             capture_output=True, text=True).stdout.strip() != ""
     except OSError:
         tracked_changes = None

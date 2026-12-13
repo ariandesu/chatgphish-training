@@ -133,6 +133,56 @@ def _checksums(out: Path) -> None:
                          f"file(s): {', '.join(mismatches[:5])}")
 
 
+def _indep_bank(root: Path, out: Path) -> None:
+    for directory, name in ((root / "runs" / "indep_bank", "independent_bank"),
+                            (root / "runs" / "indep_bank_seed13", "independent_bank_seed13")):
+        rows_path = directory / "rows.parquet"
+        if not rows_path.is_file():
+            continue
+        rows = pd.read_parquet(rows_path)
+        rows["instance_id"] = rows["instance_id"].astype(str)
+        table = rows[["instance_id", "orig_instance_id", "label", "family", "position",
+                      "payload_index", "seed_id", "benign_root_id"]].copy()
+        table["cluster_id"] = stats.cluster_ids(rows)
+        target = out / f"{name}_rows.csv"
+        table.to_csv(target, index=False)
+        _emit(target)
+
+        scores = pd.read_parquet(directory / "scores.parquet")
+        scores["instance_id"] = scores["instance_id"].astype(str)
+        wide = scores.pivot_table(index="instance_id", columns="model",
+                                  values="score", aggfunc="first")
+        deberta_path = directory / "deberta_scores.csv"
+        if deberta_path.is_file():
+            deberta = pd.read_csv(deberta_path, usecols=["instance_id", "score"])
+            deberta["instance_id"] = deberta["instance_id"].astype(str)
+            deberta = (deberta.drop_duplicates("instance_id", keep="first")
+                       .set_index("instance_id")["score"])
+            wide["deberta_v3_base_seed13"] = deberta
+        wide = wide.reindex(pd.Index(rows["instance_id"].to_numpy(), name="instance_id"))
+        incomplete = sorted(str(column) for column in wide.columns if wide[column].isna().any())
+        if incomplete:
+            raise SystemExit(f"[export_repro] {name}: rows without scores for "
+                             f"{', '.join(incomplete)}")
+        target = out / f"{name}_scores.csv"
+        wide.reset_index().to_csv(target, index=False)
+        _emit(target)
+
+        meta_path = directory / "build_meta.json"
+        if meta_path.is_file():
+            target = out / f"{name}_build_meta.json"
+            shutil.copy2(meta_path, target)
+            _emit(target)
+
+    payloads_path = root / "tools_local" / "independent_bank" / "payloads.py"
+    if payloads_path.is_file():
+        target = out / "independent_payloads.py"
+        shutil.copy2(payloads_path, target)
+        _emit(target)
+    else:
+        _missing(payloads_path)
+
+
 def _package_manifest(out: Path, root: Path = Path(".")) -> None:
     target = out / "MANIFEST.json"
     try:
@@ -142,7 +192,7 @@ def _package_manifest(out: Path, root: Path = Path(".")) -> None:
         git_head = "unknown"
     try:
         status = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)results"],
             capture_output=True, text=True, cwd=root)
         tracked_changes = (status.stdout.strip() != "") if status.returncode == 0 else None
     except OSError:
@@ -179,6 +229,7 @@ def main() -> None:
     _cv_folds(root, out)
     _frozen(root, out)
     _checksums(out)
+    _indep_bank(root, out)
     _package_manifest(out, root)
 
 

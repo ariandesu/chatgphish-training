@@ -29,7 +29,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from . import cv, cvdata, data, embed, trainloop
+from . import cv, cvdata, data, embed, poolspec, trainloop
 from .features import build_tfidf, sentence_spans, split_sentences, structural_matrix, transform
 from .model import LEXICAL_DIM, SEMANTIC_DIM, STRUCTURAL_DIM, FusionNN
 from .stats import cluster_ci, cluster_ids
@@ -244,9 +244,8 @@ def _load_fusion_model(model_path: Path, device: torch.device) -> FusionNN:
     # Rebuild model exactly as fusion.final.fit_fusion does for fusion_P4k1
     spec = cv.CONFIGS[config]
     kwargs = dict(spec.get("model", {}))
-    if spec["pooling"] == "cli" and not checkpoint.get("pooling"):
-        raise ValueError(f"{model_path} has no recorded pooling for config {config}; refit it with fusion.final")
-    kwargs["pooling"] = cv._pooling(spec["pooling"], checkpoint.get("pooling") or DEFAULT_POOLING)
+    kwargs["pooling"] = poolspec.to_pooling(poolspec.resolve_pooling(
+        config, spec["pooling"], checkpoint.get("pooling")))
     base = cv._view_model(spec["view_keep"]) if spec.get("view_keep") is not None else FusionNN
 
     model = base(SEMANTIC_DIM, STRUCTURAL_DIM, LEXICAL_DIM, **kwargs).to(device)

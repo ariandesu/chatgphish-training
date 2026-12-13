@@ -38,17 +38,19 @@ Run from the repository root inside `~/venv`.
 | Latency | `python -m fusion.latency ...` | `runs/latency/` |
 | Matched-batch latency (A12) | `python -m fusion.latency --model fusion --device cuda --batch-size 8 --out runs/latency/matched/fusion_cuda_b8.json` (and `--model deberta` in `venv26`; batch 1, 8, 32; cuda and cpu) | `runs/latency/matched/` |
 | Variants, failures, BIPIA thresholds (A12) | `python -m fusion.audit5` | `results/variants.md`, `results/failure_analysis.md`, `results/bipia_thresholds.md` |
-| Independent payload set (A12) | `python -m fusion.indep_bank build`, then `score`, then the DeBERTa scorer with `--extra-texts runs/indep_bank/deberta_input.parquet`, then `report` | `results/independent_bank.md` |
+| Independent payload set (A12) | `python -m fusion.indep_bank build` (add `--bank-dir runs/indep_bank_seed13 --assign-seed 13` and `--results-name independent_bank_seed13` for the seeded assignment, A13), then `score`, then the DeBERTa scorer with `--extra-texts runs/indep_bank/deberta_input.parquet`, then `report` | `results/independent_bank.md` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 76 tests, CPU, under 1 min (68 pass and 1 module is skipped when sentence-transformers is not installed) |
+| Tests | `python -m pytest -q tests` | 84 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module, so pytest reports 76 passed, 1 skipped |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 
 ## 4. Reproducibility package (`results/repro/`)
 
 - `MANIFEST.json`: SHA-256 of every file in the package, the git commit it was exported from and whether tracked files had uncommitted changes. `results/RESULTS_MANIFEST.json` also lists internal run artefacts under `runs/`, which are not released.
+- `independent_bank_rows.csv`, `independent_bank_seed13_rows.csv`: the payload-swap rows (instance id, original instance id, label, family, position, payload index, payload cluster, benign root, bootstrap cluster id; no text), `*_scores.csv`: the score of every model on each row, `*_build_meta.json`: assignment rule, seed, payload counts and the SHA-256 of the payload file; `independent_payloads.py`: the 200 payloads (links on .example.invalid only). The A12/A13 metrics can be recomputed from these files alone.
+- Provenance of every file: `docs/PROVENANCE.md`.
 - `test_unpaired_scores.csv`: instance id, label, bootstrap cluster id and the score of every model on the 1,342 unpaired test rows (no text). The decision test can be recomputed from this file alone with `fusion.stats.paired_bootstrap`.
 - `final_<config>_test_scores.csv`, `trainonly_final_<config>_test_scores.csv`: paired test scores of each frozen FusionNN / LR-All fit.
 - `cv_folds.csv.gz`: the fold of every development row for each of the five CV seeds.
@@ -73,3 +75,4 @@ Synthetic data only; the dataset is never loaded.
 - `test_stats.py`: paired bootstrap (identity gives p = 1, a uniform win gives the plus-one minimum 2/(B+1), reproducible, cluster counts), whole-cluster resampling, mixed or missing classes rejected, cluster ids required (missing ids raise), Holm against a hand computation, thresholded metrics on a toy example.
 - `test_features_groups.py`: TF-IDF vocabulary from training rows only, structural matrix shape, sentence splitting and spans, leakage groups (shared seed, root, identical text), CV splits keep each group on one side.
 - `test_embed_cache.py`: text hashes; the embedding cache is rejected on a changed text, model name, cache version, instance ids or offsets.
+- `test_poolspec.py`: a configuration whose pooling comes from its CV run is refitted and reloaded with the recorded pooling, a missing or conflicting recorded pooling raises, and a P4k1 state dict cannot be loaded into a P3 model (A12 fix).

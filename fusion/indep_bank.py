@@ -15,6 +15,7 @@ Modes:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import logging
@@ -62,6 +63,10 @@ BOOTSTRAP_NOTE = (
 )
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def _module_from(path: Path, name: str) -> Any:
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
@@ -105,12 +110,13 @@ def _aligned(values: pd.Series, identifiers: np.ndarray, label: str, path: Path)
 
 def mode_build(args: argparse.Namespace) -> None:
     """Rebuild every attack row with an independent payload of its own family."""
-    RUNS_INDEP.mkdir(parents=True, exist_ok=True)
+    args.bank_dir.mkdir(parents=True, exist_ok=True)
     frame = data.load_test(unpaired=True)[0].reset_index(drop=True)
     payloads = _load_payloads()
     mask_public = _load_mask_public()
     bank = {family: [mask_public(text) for text in items] for family, items in payloads.items()}
 
+    rng = None if args.assign_seed is None else np.random.default_rng(args.assign_seed)
     attacks = frame.loc[frame["label"] == 1, ["instance_id", "family"]]
     assigned: dict[str, int] = {}
     for family, group in attacks.groupby("family", sort=True):
@@ -118,6 +124,8 @@ def mode_build(args: argparse.Namespace) -> None:
         if not bank.get(key):
             raise ValueError(f"family {key} has no payload list in {PAYLOADS_PATH}")
         order = group["instance_id"].astype(str).sort_values(kind="mergesort").to_numpy()
+        if rng is not None:
+            order = order[rng.permutation(order.size)]
         for position, identifier in enumerate(order):
             assigned[str(identifier)] = position % N_PAYLOADS
 
@@ -156,15 +164,32 @@ def mode_build(args: argparse.Namespace) -> None:
         rows.append(base)
 
     out = pd.DataFrame(rows, columns=list(ROW_COLUMNS))
-    rows_path = RUNS_INDEP / "rows.parquet"
+    rows_path = args.bank_dir / "rows.parquet"
     out.to_parquet(rows_path, index=False)
     pd.DataFrame({
         "instance_id": out["instance_id"].astype(str),
         "split": "test",
         "text": out["text_masked"].astype(str),
-    }).to_parquet(RUNS_INDEP / "deberta_input.parquet", index=False)
+    }).to_parquet(args.bank_dir / "deberta_input.parquet", index=False)
 
     new_attacks = out.loc[out["label"] == 1]
+    new_attacks[["instance_id", "orig_instance_id", "family", "payload_index"]].to_csv(
+        args.bank_dir / "assignment.csv", index=False)
+    payload_counts = {
+        str(family): {int(index): int(count)
+                      for index, count in group["payload_index"].value_counts().sort_index().items()}
+        for family, group in new_attacks.groupby("family", sort=True)
+    }
+    build_meta = {
+        "assignment": "seeded_random_balanced" if rng is not None else "cycled_sorted_ids",
+        "assign_seed": args.assign_seed,
+        "n_attack": int(len(new_attacks)),
+        "n_benign": int(len(out) - len(new_attacks)),
+        "payloads_sha256": _sha256(PAYLOADS_PATH),
+        "payload_counts": payload_counts,
+    }
+    with (args.bank_dir / "build_meta.json").open("w", encoding="utf-8") as handle:
+        json.dump(build_meta, handle, indent=2)
     print(f"[build] {len(out)} rows ({len(new_attacks)} attack, "
           f"{int(len(out) - len(new_attacks))} benign) -> {rows_path}", flush=True)
     for family, group in new_attacks.groupby("family", sort=True):
@@ -176,8 +201,8 @@ def mode_build(args: argparse.Namespace) -> None:
 def mode_score(args: argparse.Namespace) -> None:
     """Score the new rows with the frozen models, after a frozen-score reproduction check."""
     device = torch.device(args.device)
-    RUNS_INDEP.mkdir(parents=True, exist_ok=True)
-    rows_path = RUNS_INDEP / "rows.parquet"
+    args.bank_dir.mkdir(parents=True, exist_ok=True)
+    rows_path = args.bank_dir / "rows.parquet"
     if not rows_path.is_file():
         raise FileNotFoundError(f"{rows_path} not found. Run 'build' first.")
 
@@ -255,9 +280,9 @@ def mode_score(args: argparse.Namespace) -> None:
     if not frames:
         raise ValueError("no frozen model states were loaded, nothing to score")
     scores = pd.concat(frames, ignore_index=True)
-    scores.to_parquet(RUNS_INDEP / "scores.parquet", index=False)
+    scores.to_parquet(args.bank_dir / "scores.parquet", index=False)
     print(f"[score] wrote {len(scores)} scores ({len(frames)} models) to "
-          f"{RUNS_INDEP / 'scores.parquet'}", flush=True)
+          f"{args.bank_dir / 'scores.parquet'}", flush=True)
 
 
 def _thresholds(model: str) -> dict[str, float]:
@@ -299,9 +324,11 @@ def _metrics(y: np.ndarray, scores: np.ndarray, clusters: np.ndarray,
 
 
 def mode_report(args: argparse.Namespace) -> None:
+    if Path(args.bank_dir).resolve() != RUNS_INDEP.resolve() and args.results_name == "independent_bank":
+        raise ValueError("a non-default --bank-dir needs its own --results-name, or it would overwrite results/independent_bank.*")
     """Write results/independent_bank.json and results/independent_bank.md."""
-    rows_path = RUNS_INDEP / "rows.parquet"
-    scores_path = RUNS_INDEP / "scores.parquet"
+    rows_path = args.bank_dir / "rows.parquet"
+    scores_path = args.bank_dir / "scores.parquet"
     for path in (rows_path, scores_path):
         if not path.is_file():
             raise FileNotFoundError(f"{path} not found. Run 'build' and 'score' first.")
@@ -320,7 +347,7 @@ def mode_report(args: argparse.Namespace) -> None:
         values = sub.drop_duplicates("instance_id", keep="first").set_index("instance_id")["score"]
         vectors[name] = _aligned(values, rows["instance_id"].to_numpy(), name, scores_path)
 
-    deberta_path = RUNS_INDEP / "deberta_scores.csv"
+    deberta_path = args.bank_dir / "deberta_scores.csv"
     if deberta_path.is_file():
         deberta = pd.read_csv(deberta_path, usecols=["instance_id", "score"])
         deberta["instance_id"] = deberta["instance_id"].astype(str)
@@ -360,6 +387,11 @@ def mode_report(args: argparse.Namespace) -> None:
     clusters_orig = stats.cluster_ids(original)
     family_orig = original["family"].astype(str).to_numpy()
 
+    build_meta_path = args.bank_dir / "build_meta.json"
+    build_meta: dict[str, Any] | None = None
+    if build_meta_path.is_file():
+        with build_meta_path.open("r", encoding="utf-8") as handle:
+            build_meta = json.load(handle)
     payload: dict[str, Any] = {
         "note": NOTE, "B": int(report.B), "seed": int(report.SEED),
         "n_rows": int(len(rows)), "n_attack": int(labels_new.sum()),
@@ -368,6 +400,8 @@ def mode_report(args: argparse.Namespace) -> None:
         "n_benign_clusters": int(len(set(clusters_new[labels_new == 0].tolist()))),
         "models": {},
     }
+    if build_meta is not None:
+        payload["build_meta"] = build_meta
     main_rows: list[list[Any]] = []
     family_sections: list[str] = []
     for name in [model for model in (*MODELS, DEBERTA) if model in vectors]:
@@ -450,9 +484,16 @@ def mode_report(args: argparse.Namespace) -> None:
               f"{payload['n_attack_clusters']} new payload clusters and "
               f"{payload['n_benign']} unchanged benign rows in "
               f"{payload['n_benign_clusters']} benign clusters.")
+    assignment = (build_meta or {}).get("assignment") or (
+        "seeded_random_balanced" if args.assign_seed is not None else "cycled_sorted_ids")
+    assign_seed = (build_meta or {}).get("assign_seed", args.assign_seed)
+    assignment_line = (f"Payload assignment rule: {assignment}"
+                       + (f" with seed {assign_seed}" if assign_seed is not None else "") + ".")
     lines = [
-        "# Independent attack-payload evaluation (amendment A12)",
+        ("# Independent attack-payload evaluation (amendment A12)" if args.results_name == "independent_bank"
+         else f"# Independent attack-payload evaluation: {args.results_name} (amendment A13)"),
         NOTE,
+        assignment_line,
         "## (a) Overall metrics",
         counts,
         BOOTSTRAP_NOTE,
@@ -468,16 +509,25 @@ def mode_report(args: argparse.Namespace) -> None:
                           paired_rows),
         ])
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    report._json(RESULTS_DIR / "independent_bank.json", payload)
-    report._write(RESULTS_DIR / "independent_bank.md", "\n\n".join(lines))
-    print(f"wrote {RESULTS_DIR / 'independent_bank.json'}", flush=True)
-    print(f"wrote {RESULTS_DIR / 'independent_bank.md'}", flush=True)
+    results_json = RESULTS_DIR / f"{args.results_name}.json"
+    results_md = RESULTS_DIR / f"{args.results_name}.md"
+    report._json(results_json, payload)
+    report._write(results_md, "\n\n".join(lines))
+    print(f"wrote {results_json}", flush=True)
+    print(f"wrote {results_md}", flush=True)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("build", "score", "report"))
     parser.add_argument("--device", default="cuda", help="Device to use (default: cuda)")
+    parser.add_argument("--bank-dir", type=Path, default=REPO / "runs" / "indep_bank",
+                        help="folder holding the independent-bank artefacts")
+    parser.add_argument("--results-name", default="independent_bank",
+                        help="base name of the results files under results/")
+    parser.add_argument("--assign-seed", type=int, default=None,
+                        help="build only: assign payloads by a seeded random balanced permutation "
+                             "instead of cycling in instance-id order")
     return parser.parse_args()
 
 

@@ -22,19 +22,25 @@ from sentence_transformers import SentenceTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-from . import cv, cvdata, data, embed, trainloop
+from . import cv, cvdata, data, embed, poolspec, trainloop
 from .features import build_tfidf, split_sentences, structural_matrix, transform
 from .model import LEXICAL_DIM, SEMANTIC_DIM, STRUCTURAL_DIM, FusionNN
 
 ZWSP = "\u200b"
 HOMOGLYPHS = {"a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у"}
 RATES = (0.0, 0.05, 0.10, 0.20)
-DEFAULT_POOLING = "P3"
 
 
 def git_commit() -> str:
     result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else "unknown"
+
+
+def uncommitted_code_changes() -> bool | None:
+    """True if tracked files outside results/ differ from git_commit (the code was not committed)."""
+    result = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)results"],
+                            capture_output=True, text=True)
+    return (result.stdout.strip() != "") if result.returncode == 0 else None
 
 
 def obfuscate(text: str, rate: float, rng: random.Random) -> str:
@@ -91,9 +97,7 @@ def lr_matrix(view, sentences, structural, lexical):
 
 def fit_fusion(name, spec, bundle, structural, lexical, epochs, seed, device, pooling=None):
     kwargs = dict(spec.get("model", {}))
-    if spec["pooling"] == "cli" and pooling is None:
-        raise ValueError(f"{name} takes its pooling from the CV run; pass the pooling recorded in its summary.json")
-    kwargs["pooling"] = cv._pooling(spec["pooling"], pooling or DEFAULT_POOLING)
+    kwargs["pooling"] = poolspec.to_pooling(poolspec.resolve_pooling(name, spec["pooling"], pooling))
     base = cv._view_model(spec["view_keep"]) if spec.get("view_keep") is not None else FusionNN
     captured = {}
 
@@ -169,10 +173,10 @@ def main() -> None:
         print(f"[train-only] {len(keep)} rows", flush=True)
     scaler = StandardScaler().fit(bundle["structural"])
     tfidf = build_tfidf(bundle["texts"], bundle["labels"])
-    pooling = summary.get("pooling") if spec["kind"] == "fusion" and spec.get("pooling") == "cli" else None
+    pooling = summary.get("pooling") if spec["kind"] == "fusion" else None
     state = fit_model(args.config, bundle, scaler, tfidf, epochs, args.seed, device, pooling)
-    if spec["kind"] == "fusion" and pooling is None:
-        pooling = spec["pooling"]  # explicit pooling of the config, recorded for provenance
+    if spec["kind"] == "fusion":
+        pooling = poolspec.resolve_pooling(args.config, spec["pooling"], pooling)
 
     test_frame = data.load_test(unpaired=False)[0].reset_index(drop=True)
     test_ids = test_frame["instance_id"].astype(str).to_numpy()
@@ -228,6 +232,7 @@ def main() -> None:
     meta = {
         "config": args.config, "E": epochs, "seed": args.seed, "pooling": pooling,
         "thresholds": summary.get("thresholds"), "git_commit": commit,
+        "uncommitted_code_changes": uncommitted_code_changes(),
         "timestamp_utc": timestamp,
         "train_only": bool(args.train_only), "n_train_rows": int(len(bundle["labels"])),
     }
