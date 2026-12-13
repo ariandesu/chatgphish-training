@@ -39,6 +39,8 @@ Run from the repository root inside `~/venv`.
 | Matched-batch latency (A12) | `python -m fusion.latency --model fusion --device cuda --batch-size 8 --out runs/latency/matched/fusion_cuda_b8.json` (and `--model deberta` in `venv26`; batch 1, 8, 32; cuda and cpu) | `runs/latency/matched/` |
 | Variants, failures, BIPIA thresholds (A12) | `python -m fusion.audit5` | `results/variants.md`, `results/failure_analysis.md`, `results/bipia_thresholds.md` |
 | Independent payload set (A12) | `python -m fusion.indep_bank build` (add `--bank-dir runs/indep_bank_seed13 --assign-seed 13` and `--results-name independent_bank_seed13` for the seeded assignment, A13), then `score`, then the DeBERTa scorer with `--extra-texts runs/indep_bank/deberta_input.parquet`, then `report` | `results/independent_bank.md` |
+| Blind LLM label review (A14) | `python tools_local/label_review/make_items.py`, then `tools_local/label_review/run_panel.ps1 -Model <model>` for qwen/qwen3.8-flash, z-ai/glm-5.3-flash and deepseek/deepseek-v4.1-flash, then `python tools_local/label_review/analyse.py` | `results/label_review.md` |
+| New pages, independent injections (A14) | `python -I tools_local/newpages/fetch.py` (Hugging Face wikimedia/wikipedia 20231101.en and deepset/prompt-injections), then `python -m fusion.newset build`, `score`, the DeBERTa scorer with `--extra-texts runs/newpages/deberta_input.parquet`, and `report` | `results/newset.md` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
@@ -50,6 +52,7 @@ The chain scripts in `tools_local/chain_*.sh` record the exact sequences that we
 
 - `MANIFEST.json`: SHA-256 of every file in the package, the git commit it was exported from and whether tracked files had uncommitted changes. `results/RESULTS_MANIFEST.json` also lists internal run artefacts under `runs/`, which are not released.
 - `independent_bank_rows.csv`, `independent_bank_seed13_rows.csv`: the payload-swap rows (instance id, original instance id, label, family, position, payload index, payload cluster, benign root, bootstrap cluster id; no text), `*_scores.csv`: the score of every model on each row, `*_build_meta.json`: assignment rule, seed, payload counts and the SHA-256 of the payload file; `independent_payloads.py`: the 200 payloads (links on .example.invalid only). The A12/A13 metrics can be recomputed from these files alone.
+- `newset_rows.csv`, `newset_scores.csv`, `newset_build_meta.json`, `newset_fetch_meta.json`: the A14 new-pages set (page ids and titles, insertion ids, labels, clusters, every model's score; no text) and its download record; `label_review_key.csv`, `label_review_answers_*.txt`: the blind LLM label review (item ids, construction labels, each reviewer's answers).
 - Provenance of every file: `docs/PROVENANCE.md`.
 - `test_unpaired_scores.csv`: instance id, label, bootstrap cluster id and the score of every model on the 1,342 unpaired test rows (no text). The decision test can be recomputed from this file alone with `fusion.stats.paired_bootstrap`.
 - `final_<config>_test_scores.csv`, `trainonly_final_<config>_test_scores.csv`: paired test scores of each frozen FusionNN / LR-All fit.

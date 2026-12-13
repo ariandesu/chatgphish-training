@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -183,6 +184,62 @@ def _indep_bank(root: Path, out: Path) -> None:
         _missing(payloads_path)
 
 
+def _a14(root: Path, out: Path) -> None:
+    pages = root / "runs" / "newpages"
+    rows_path = pages / "rows.parquet"
+    if rows_path.is_file():
+        rows = pd.read_parquet(rows_path)
+        rows["instance_id"] = rows["instance_id"].astype(str)
+        table = rows[["instance_id", "pageid", "title", "label", "kind", "position",
+                      "insert_id", "seed_id", "benign_root_id", "word_count"]].copy()
+        table["cluster_id"] = stats.cluster_ids(rows)
+        target = out / "newset_rows.csv"
+        table.to_csv(target, index=False)
+        _emit(target)
+
+        scores = pd.read_parquet(pages / "scores.parquet")
+        scores["instance_id"] = scores["instance_id"].astype(str)
+        wide = scores.pivot_table(index="instance_id", columns="model",
+                                  values="score", aggfunc="first")
+        deberta_path = pages / "deberta_scores.csv"
+        if deberta_path.is_file():
+            deberta = pd.read_csv(deberta_path, usecols=["instance_id", "score"])
+            deberta["instance_id"] = deberta["instance_id"].astype(str)
+            deberta = (deberta.drop_duplicates("instance_id", keep="first")
+                       .set_index("instance_id")["score"])
+            wide["deberta_v3_base_seed13"] = deberta
+        wide = wide.reindex(pd.Index(rows["instance_id"].to_numpy(), name="instance_id"))
+        incomplete = sorted(str(column) for column in wide.columns if wide[column].isna().any())
+        if incomplete:
+            raise SystemExit("[export_repro] newset: rows without scores for "
+                             f"{', '.join(incomplete)}")
+        target = out / "newset_scores.csv"
+        wide.reset_index().to_csv(target, index=False)
+        _emit(target)
+
+        for source, name in ((pages / "build_meta.json", "newset_build_meta.json"),
+                             (pages / "download" / "fetch_meta.json", "newset_fetch_meta.json")):
+            if source.is_file():
+                target = out / name
+                shutil.copy2(source, target)
+                _emit(target)
+
+    review = root / "runs" / "label_review"
+    # The key was kept outside the repository during the review (reviewers could read the tree); it is
+    # released here, after the review, together with the reviewers' answers.
+    key_path = Path(os.environ.get("LABEL_REVIEW_KEY", str(Path.home() / "label_review_private" / "key.csv")))
+    if key_path.is_file():
+        target = out / "label_review_key.csv"
+        shutil.copy2(key_path, target)
+        _emit(target)
+        for path in sorted(review.glob("*.txt")):
+            if path.name == "items.txt":
+                continue
+            target = out / f"label_review_answers_{path.name}"
+            shutil.copy2(path, target)
+            _emit(target)
+
+
 def _package_manifest(out: Path, root: Path = Path(".")) -> None:
     target = out / "MANIFEST.json"
     try:
@@ -230,6 +287,7 @@ def main() -> None:
     _frozen(root, out)
     _checksums(out)
     _indep_bank(root, out)
+    _a14(root, out)
     _package_manifest(out, root)
 
 
