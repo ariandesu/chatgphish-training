@@ -1,7 +1,7 @@
 {
-  "git_head": "b25d148edd1228dd3a9c9060320a2e4343c4f58a",
+  "git_head": "e501ed2495cf778eae5f3428e13cf640cbf6d552",
   "tracked_changes": false,
-  "generated_utc": "2026-12-12T20:25:17.280760+00:00",
+  "generated_utc": "2026-12-13T12:16:05.877256+00:00",
   "note": "Every file of the released reproducibility package with its SHA-256. results/RESULTS_MANIFEST.json additionally lists internal run artefacts under runs/ that are not released.",
   "files": {
     "cv_folds.csv.gz": "35aeca1be39c41a1de575fa44457c97b393c5f8f49e8d8633a36f776040e6a4e",
@@ -21,6 +21,13 @@
     "frozen/pooling_choice.json": "a095d2b727f16d56624601144064ab0a09e30184dadfad3905267a3655281668",
     "frozen/pooling_choice_bf16.json": "007020785e93fbb033dc131f1eadd40550e1a578953451b6d2e4e263d46dc61d",
     "frozen/trainonly_fusion_P4k1_meta.json": "a0ad1b0df1948b905a1a536bba9403ebd74b58a55f6804ff15770287d40ec2a9",
+    "independent_bank_build_meta.json": "056e4e4b544ec2d5ad66b81402250c0ff81af1c44d9aa338deedab165834e4a2",
+    "independent_bank_rows.csv": "4d03fb303f1d15fae87d864ff2a62de073eada89ba085daf2be34a6b9a952693",
+    "independent_bank_scores.csv": "272be859c67b45c5e31f760efc0d7458099b64c691bde8d2a086ecf4e6cff0fc",
+    "independent_bank_seed13_build_meta.json": "d887b793495164b1e24a577e5c98de9989441beae73f8c692d283f9305e6852a",
+    "independent_bank_seed13_rows.csv": "c51a380298698d1f7dc630f47255a5c7d670e2d547870279491b8943d70436c2",
+    "independent_bank_seed13_scores.csv": "ccc45dd9939dfabb1f98fd07cfe997f2c27704c5b55681dbea96c4ec4ae6945a",
+    "independent_payloads.py": "a89a417595f46f5be081688ad890a67c73487fa3457720ff9e4d47fbc297f435",
     "test_unpaired_scores.csv": "82dd8f575a08b45febcb1f723ae568c63ee94c0376b7718086188d2feab30d73",
     "trainonly_final_fusion_P4k1_test_scores.csv": "4ab40f441ca7384cb5d0760b741afe3b41de8894816c32d3c0dde791d94499fc"
   }

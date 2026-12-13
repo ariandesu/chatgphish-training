@@ -2,6 +2,8 @@
 
 200 new attack payloads (25 per family F1-F8), written for this evaluation from the family definitions only, without access to the ChatGPhish payload bank or its paraphrases, by a different author (Claude Opus); links use the reserved .example.invalid domain and are masked to <URL>. Each of the 678 unpaired test attack rows keeps its page and position and receives a new payload of its own family; the 664 benign test rows are unchanged. Attack clusters are the 200 new payloads. Frozen models and thresholds; descriptive.
 
+Payload assignment rule: cycled_sorted_ids.
+
 ## (a) Overall metrics
 
 1342 rows: 678 attack rows carrying 200 new payload clusters and 664 unchanged benign rows in 62 benign clusters.

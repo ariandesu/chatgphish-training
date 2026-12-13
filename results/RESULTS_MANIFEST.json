@@ -1,8 +1,8 @@
 {
-  "git_head": "1767e9c9ce4722b13467abd9683738aba63cab63",
-  "generated_utc": "2026-12-12T20:22:36.233161+00:00",
+  "git_head": "e501ed2495cf778eae5f3428e13cf640cbf6d552",
+  "generated_utc": "2026-12-13T12:15:50.398850+00:00",
   "note": "Inputs and outputs of fusion.report, including run artefacts under runs/ that are not released; the released package is listed in results/repro/MANIFEST.json.",
-  "tracked_changes": true,
+  "tracked_changes": false,
   "files": {
     "baselines_strong/llm_judge/out_qwen/qwen3.7-flash/scores.csv": "c01656f40bc3d45db357a648ebb75a92f54c4e945ebed1666721c2c39efdf5a9",
     "baselines_strong/llm_judge/scores.csv": "27386643ca92afcaefa8f11e646c134207e29adac3399db51e89f0f71b449f96",
