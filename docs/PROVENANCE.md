@@ -1,6 +1,6 @@
 # Provenance of the released results
 
-Each artefact records the git commit that was checked out when it was produced. Artefacts were produced over several commits as the experiments grew (amendments A1-A18), so different files name different commits. Old records are not rewritten; this page explains the chain.
+Each FusionNN fit, report and export records the git commit that was checked out when it was produced; the fine-tuned encoder reports record none. Artefacts were produced over several commits as the experiments grew (amendments A1-A18), so different files name different commits. Old records are not rewritten; this page explains the chain.
 
 ## Code, data and release
 
@@ -38,4 +38,4 @@ Code changes after a model was fitted did not touch its training path, except wh
 
 The A15 label-sensitivity retrains and the A16 BrowseSafe-Bench scores were produced on 2026-12-17 from the working tree on top of `e2ad0b3`, before that code was committed; the same code was committed afterwards on the same day, with report text, a post hoc report section and tests added after the scoring runs. The reports were then regenerated from a clean checkout.
 
-The A17 seed runs (2026-12-17) record `uncommitted_code_changes: true`. The cause is the owner's uncommitted edit of `notebooks/build_notebook.py`, which is not on any training path, and, for FusionNN seed 52, `fusion/seeds.py`, `fusion/adjudication.py` and their tests, which were written but not yet committed (they were committed in `58a3ab1`). Between `2c1e17f` and `5c1e517` only these new scripts, their tests and documentation changed; the training code (`fusion/`, apart from the two new scripts, and `baselines_strong/`) is identical across all seed runs.
+The A17 FusionNN seed runs (2026-12-17) record `uncommitted_code_changes: true`; the DeBERTa-v3 reports record no commit or flag, so their provenance rests on `runs/gpu_queue.log` and the working tree at `5c1e517`. The cause is the owner's uncommitted edit of `notebooks/build_notebook.py`, which is not on any training path, and, for FusionNN seed 52, `fusion/seeds.py`, `fusion/adjudication.py` and their tests, which were written but not yet committed (they were committed in `58a3ab1`). Between `2c1e17f` and `5c1e517` only these new scripts, their tests and documentation changed; the training code (`fusion/`, apart from the two new scripts, and `baselines_strong/`) is identical across all seed runs. FusionNN seed 62 was started twice: the first run (18:08 local time) was cut off when the chain was relaunched at 18:13, and the reported model comes from the run started at 18:14. Seed 72 was stopped at 18:23 at the owner's request and rerun from the start at 18:43. Every reported model comes from one completed run.

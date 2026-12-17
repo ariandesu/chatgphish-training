@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import data, report_data, stats
+from . import data, report_data, seeds, stats
 
 
 def _emit(path: Path) -> None:
@@ -27,6 +27,12 @@ def _emit(path: Path) -> None:
 
 def _missing(path: Path) -> None:
     print(f"[export_repro] skipped {path}: missing", flush=True)
+
+
+def _missing_or_raise(path: Path, strict: bool = False) -> None:
+    if strict:
+        raise SystemExit(f"[export_repro] missing {path}")
+    _missing(path)
 
 
 def _sha256(path: Path) -> str:
@@ -70,10 +76,39 @@ def _score_files(root: Path, out: Path) -> None:
             _emit(target)
 
 
-def _cv_folds(root: Path, out: Path) -> None:
+def _seed_scores(root: Path, out: Path, strict: bool = False) -> None:
+    frame, _, _ = report_data.load_unpaired_scores(root)
+    table = pd.DataFrame({
+        "instance_id": frame["instance_id"].astype(str).to_numpy(),
+    })
+    for seed in seeds.FUSION_SEEDS:
+        path = Path(seeds._fusion_dir(root, seed)) / "test_scores.parquet"
+        if not path.is_file():
+            _missing_or_raise(path, strict)
+            continue
+        table[f"fusion_s{seed}"] = seeds._aligned(frame, path)
+    for seed in seeds.DEBERTA_SEEDS:
+        path = Path(seeds._deberta_dir(root, seed)) / "scores_test.csv"
+        if not path.is_file():
+            _missing_or_raise(path, strict)
+            continue
+        table[f"deberta_s{seed}"] = seeds._aligned(frame, path)
+    target = out / "seeds_test_scores.csv"
+    table.to_csv(target, index=False)
+    _emit(target)
+    seeds_path = root / "results" / "seeds.json"
+    if not seeds_path.is_file():
+        _missing_or_raise(seeds_path, strict)
+    else:
+        target = out / "seeds.json"
+        shutil.copy2(seeds_path, target)
+        _emit(target)
+
+
+def _cv_folds(root: Path, out: Path, strict: bool = False) -> None:
     path = root / "runs" / "phase2" / "fusion_P4k1" / "oof.parquet"
     if not path.is_file():
-        _missing(path)
+        _missing_or_raise(path, strict)
         return
     folds = pd.read_parquet(path, columns=["instance_id", "seed", "fold"])
     folds["instance_id"] = folds["instance_id"].astype(str)
@@ -83,7 +118,7 @@ def _cv_folds(root: Path, out: Path) -> None:
     _emit(target)
 
 
-def _frozen(root: Path, out: Path) -> None:
+def _frozen(root: Path, out: Path, strict: bool = False) -> None:
     frozen = out / "frozen"
     frozen.mkdir(parents=True, exist_ok=True)
     targets = [
@@ -98,7 +133,7 @@ def _frozen(root: Path, out: Path) -> None:
                        for meta in sorted(directory.glob("*/meta.json")))
     for source, name in targets:
         if not source.is_file():
-            _missing(source)
+            _missing_or_raise(source, strict)
             continue
         target = frozen / name
         shutil.copy2(source, target)
@@ -134,11 +169,13 @@ def _checksums(out: Path) -> None:
                          f"file(s): {', '.join(mismatches[:5])}")
 
 
-def _indep_bank(root: Path, out: Path) -> None:
+def _indep_bank(root: Path, out: Path, strict: bool = False) -> None:
     for directory, name in ((root / "runs" / "indep_bank", "independent_bank"),
                             (root / "runs" / "indep_bank_seed13", "independent_bank_seed13")):
         rows_path = directory / "rows.parquet"
         if not rows_path.is_file():
+            if strict:
+                raise SystemExit(f"[export_repro] missing {rows_path}")
             continue
         rows = pd.read_parquet(rows_path)
         rows["instance_id"] = rows["instance_id"].astype(str)
@@ -181,13 +218,15 @@ def _indep_bank(root: Path, out: Path) -> None:
         shutil.copy2(payloads_path, target)
         _emit(target)
     else:
-        _missing(payloads_path)
+        _missing_or_raise(payloads_path, strict)
 
 
-def _browsesafe(root: Path, out: Path) -> None:
+def _browsesafe(root: Path, out: Path, strict: bool = False) -> None:
     directory = root / "runs" / "browsesafe"
     rows_path = directory / "rows.parquet"
     if not rows_path.is_file():
+        if strict:
+            raise SystemExit(f"[export_repro] missing {rows_path}")
         return
     rows = pd.read_parquet(rows_path, columns=["instance_id", "label"])
     rows["instance_id"] = rows["instance_id"].astype(str)
@@ -251,9 +290,11 @@ def _browsesafe(root: Path, out: Path) -> None:
         _emit(target)
 
 
-def _a14(root: Path, out: Path) -> None:
+def _a14(root: Path, out: Path, strict: bool = False) -> None:
     pages = root / "runs" / "newpages"
     rows_path = pages / "rows.parquet"
+    if strict and not rows_path.is_file():
+        raise SystemExit(f"[export_repro] missing {rows_path}")
     if rows_path.is_file():
         rows = pd.read_parquet(rows_path)
         rows["instance_id"] = rows["instance_id"].astype(str)
@@ -307,10 +348,10 @@ def _a14(root: Path, out: Path) -> None:
             _emit(target)
 
 
-def _human_audit(root: Path, out: Path) -> None:
+def _human_audit(root: Path, out: Path, strict: bool = False) -> None:
     source = root / "results" / "human_audit.json"
     if not source.is_file():
-        _missing(source)
+        _missing_or_raise(source, strict)
         return
     target = out / "human_audit.json"
     shutil.copy2(source, target)
@@ -351,6 +392,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root")
     parser.add_argument("--out", type=Path, default=Path("results/repro"),
                         help="reproducibility package directory")
+    parser.add_argument("--strict", action="store_true",
+                        help="stop on any missing input instead of skipping it")
     return parser.parse_args()
 
 
@@ -360,13 +403,14 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     _unpaired_scores(root, out)
     _score_files(root, out)
-    _cv_folds(root, out)
-    _frozen(root, out)
+    _seed_scores(root, out, args.strict)
+    _cv_folds(root, out, args.strict)
+    _frozen(root, out, args.strict)
     _checksums(out)
-    _indep_bank(root, out)
-    _a14(root, out)
-    _browsesafe(root, out)
-    _human_audit(root, out)
+    _indep_bank(root, out, args.strict)
+    _a14(root, out, args.strict)
+    _browsesafe(root, out, args.strict)
+    _human_audit(root, out, args.strict)
     _package_manifest(out, root)
 
 

@@ -7,32 +7,39 @@ adjudicators cannot tell them apart:
   the dataset label in the private answer key (items whose human majority
   is Unsure are not included);
 - control items: the human majority equals the dataset label, drawn
-  20 per dataset label with seed 13.
+  20 per dataset label with the control seed (default 13).
 
 Items whose answer-key family is F9 are excluded from both lists: F9 is
 already excluded from training and testing.
 
 The blinded sheet contains only ``item_id`` and ``text`` columns, in a
-seeded shuffled order: no label, votes, family, benign kind or model score
-is included, and controls are not marked. An empty answer template with
-``item_id`` and ``adjudicated_label`` columns is written beside it; the
-script never fills in the template. A private roles file
+shuffled order drawn with a secret shuffle seed: no label, votes, family,
+benign kind or model score is included, and controls are not marked. The
+shuffle seed is drawn fresh (``secrets.randbits(63)``) unless
+``--shuffle-seed`` is given, and is recorded only in the private file
+``shuffle_PRIVATE.json``, which must never be given to adjudicators or
+published (it must not appear in ``summary.json``, the sheet, the
+template or printed output). An empty answer template with ``item_id``
+and ``adjudicated_label`` columns is written beside it; the script never
+fills in the template. A private roles file
 (``item_roles_PRIVATE.csv``) records which items are disputed and which
 are controls, with their dataset label and human majority; it is used to
 score the controls and the disputed items later and must not be given to
 the adjudicators. ``summary.json`` holds aggregate counts only (no item
-ids).
+ids and no shuffle seed).
 
 Run from the repo root as:
 ``python -m fusion.adjudication --labels runs/human_labels_final --key annotation_answer_key_PRIVATE.csv``
 
-The sheet, template, private roles file and summary are written under
-``runs/adjudication/`` and must not be committed.
+The sheet, template, private roles file, private shuffle-seed file and
+summary are written under ``runs/adjudication/`` and must not be
+committed.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +52,7 @@ from .human_audit import (
     _load_key,
     _load_wide_labels,
     _require_exact_item_sets,
+    _validate_id_set,
     majority,
 )
 
@@ -81,6 +89,7 @@ def _load_merged_items(labels_dir: Path, key_path: Path,
     audit_ids = {str(v).strip() for v in audit["item_id"].tolist()}
     key_ids = {str(v).strip() for v in key["item_id"].tolist()}
     item_ids = items["item_id"].tolist()
+    _validate_id_set(item_ids, items_path, "item_id")
     _require_exact_item_sets(audit_ids, key_ids, "annotator", "answer key")
     _require_exact_item_sets(item_ids, audit_ids, "annotation_items", "annotator")
 
@@ -172,14 +181,19 @@ def _repo_relative(path: Path) -> str:
 
 
 def write_sheets(disputed: pd.DataFrame, controls: pd.DataFrame, out_dir: Path, *,
-                 seed: int = 13, f9_disagreements_excluded: int = 0) -> dict[str, Any]:
+                 shuffle_seed: int, f9_disagreements_excluded: int = 0,
+                 control_seed: int = 13) -> dict[str, Any]:
     """Write the blinded sheet, empty template, private roles and summary.
 
     Disputed and control items are concatenated with a private ``role``
-    column, shuffled with the given seed and written as a blinded sheet
+    column, shuffled with ``shuffle_seed`` and written as a blinded sheet
     (``item_id`` and ``text`` only; controls are not marked), a blank
     answer template, and ``item_roles_PRIVATE.csv`` in sheet order. The
-    summary holds aggregate counts only (no item ids).
+    shuffle seed is secret: it is written only to
+    ``shuffle_PRIVATE.json`` and must not appear in the summary, the
+    sheet, the template or printed output. The summary holds aggregate
+    counts only (no item ids). ``control_seed`` is the (published) seed
+    that drew the controls; it is recorded in the summary rule.
     """
     disputed = disputed.copy()
     controls = controls.copy()
@@ -193,7 +207,7 @@ def write_sheets(disputed: pd.DataFrame, controls: pd.DataFrame, out_dir: Path, 
     combined["item_id"] = item_ids
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    order = np.random.default_rng(seed).permutation(len(combined))
+    order = np.random.default_rng(shuffle_seed).permutation(len(combined))
     shuffled = combined.iloc[order].reset_index(drop=True)
     sheet = pd.DataFrame({
         "item_id": shuffled["item_id"].astype(str),
@@ -218,6 +232,13 @@ def write_sheets(disputed: pd.DataFrame, controls: pd.DataFrame, out_dir: Path, 
     roles_path = out_dir / "item_roles_PRIVATE.csv"
     roles.to_csv(roles_path, index=False, encoding="utf-8")
 
+    shuffle_path = out_dir / "shuffle_PRIVATE.json"
+    shuffle_path.write_text(
+        json.dumps({"shuffle_seed": int(shuffle_seed),
+                    "note": "secret; never give to adjudicators or publish"},
+                   indent=2) + "\n",
+        encoding="utf-8")
+
     is_disputed = shuffled["role"] == "disputed"
     is_control = shuffled["role"] == "control"
     counts = {
@@ -240,17 +261,19 @@ def write_sheets(disputed: pd.DataFrame, controls: pd.DataFrame, out_dir: Path, 
         "rule": "F9 excluded; disputed = human majority Attack or Benign and different "
                 "from the dataset label (Unsure majority not included); controls = "
                 f"{counts['controls_attack']} Attack and {counts['controls_benign']} Benign "
-                f"by dataset label, drawn with seed {seed} from items where the human majority "
+                f"by dataset label, drawn with control seed {control_seed} from items where "
+                "the human majority "
                 "equals the dataset label, F9 excluded; controls are shuffled in and not "
                 "marked in the sheet; roles are in item_roles_PRIVATE.csv, which must not "
                 "be given to adjudicators",
         "columns": {"blinded_sheet.csv": ["item_id", "text"],
                     "adjudication_answers_template.csv": ["item_id", "adjudicated_label"],
                     "item_roles_PRIVATE.csv": ["item_id", "role", "true_label", "majority"]},
-        "order": f"seeded shuffle (seed {seed})",
+        "order": "shuffled with a secret seed stored in shuffle_PRIVATE.json",
         "counts": counts,
         "files": [_repo_relative(sheet_path), _repo_relative(template_path),
-                  _repo_relative(roles_path), _repo_relative(summary_path)],
+                  _repo_relative(roles_path), _repo_relative(shuffle_path),
+                  _repo_relative(summary_path)],
         "note": "No label, votes, family, benign kind or model score is in the sheet, and "
                 "controls are not marked. The answer template is intentionally blank and "
                 "was not filled by the script. item_roles_PRIVATE.csv is private: it must "
@@ -267,9 +290,15 @@ def parse_args(argv: Any = None) -> argparse.Namespace:
     parser.add_argument("--root", default=".")
     parser.add_argument("--out", type=Path, default=None,
                         help="output directory (default: ROOT/runs/adjudication)")
-    parser.add_argument("--seed", type=int, default=13)
+    parser.add_argument("--control-seed", "--seed", dest="control_seed", type=int, default=13,
+                        help="seed drawing the controls (default 13; --seed is an alias)")
+    parser.add_argument("--shuffle-seed", type=int, default=None,
+                        help="secret shuffle seed (default: drawn with secrets.randbits(63); "
+                             "stored only in shuffle_PRIVATE.json)")
     parser.add_argument("--controls-per-label", type=int, default=20)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    args.seed = args.control_seed
+    return args
 
 
 def main(argv: Any = None) -> None:
@@ -283,11 +312,15 @@ def main(argv: Any = None) -> None:
         key_path = root / key_path
     out_dir = Path(args.out) if args.out is not None else root / DEFAULT_OUT
     items_path = root / "dataset" / "chatgphish-dataset-main" / "annotation" / "annotation_items.csv"
+    shuffle_seed = args.shuffle_seed
+    if shuffle_seed is None:
+        shuffle_seed = secrets.randbits(63)
     merged, f9_disagreements_excluded = _load_merged_items(labels_dir, key_path, items_path)
     disputed = _disagreements(merged)
-    controls = _controls(merged, n_per_label=args.controls_per_label, seed=args.seed)
-    summary = write_sheets(disputed, controls, out_dir, seed=args.seed,
-                           f9_disagreements_excluded=f9_disagreements_excluded)
+    controls = _controls(merged, n_per_label=args.controls_per_label, seed=args.control_seed)
+    summary = write_sheets(disputed, controls, out_dir, shuffle_seed=shuffle_seed,
+                           f9_disagreements_excluded=f9_disagreements_excluded,
+                           control_seed=args.control_seed)
     counts = summary["counts"]
     print(f"wrote blinded sheet with {counts['n_items']} items to {out_dir} "
           f"(disputed {counts['n_disputed']}: key Attack/human Benign "

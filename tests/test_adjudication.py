@@ -90,8 +90,9 @@ def test_blinded_sheet_has_only_ids_and_text_and_blank_template(tmp_path):
     assert f9_disagreements_excluded == 2
 
     out = tmp_path / "adjudication"
-    summary = adjudication.write_sheets(selected, controls, out, seed=13,
-                                        f9_disagreements_excluded=f9_disagreements_excluded)
+    summary = adjudication.write_sheets(selected, controls, out, shuffle_seed=987654321,
+                                        f9_disagreements_excluded=f9_disagreements_excluded,
+                                        control_seed=13)
     assert summary["counts"] == {
         "n_items": 6,
         "n_disputed": 2,
@@ -106,6 +107,7 @@ def test_blinded_sheet_has_only_ids_and_text_and_blank_template(tmp_path):
         "runs/adjudication/blinded_sheet.csv",
         "runs/adjudication/adjudication_answers_template.csv",
         "runs/adjudication/item_roles_PRIVATE.csv",
+        "runs/adjudication/shuffle_PRIVATE.json",
         "runs/adjudication/summary.json",
     ]
     assert all(not Path(path).is_absolute() for path in summary["files"])
@@ -143,10 +145,14 @@ def test_blinded_sheet_has_only_ids_and_text_and_blank_template(tmp_path):
     for item_id in ("i1", "i2", "i3", "i4", "i5", "i6", "i7", "i8", "i9", "i10"):
         assert f'"{item_id}"' not in summary_text
 
+    assert summary["order"] == "shuffled with a secret seed stored in shuffle_PRIVATE.json"
+    assert "control seed 13" in summary["rule"]
+
     # Seeded order is deterministic.
     first = sheet["item_id"].tolist()
-    adjudication.write_sheets(selected, controls, out, seed=13,
-                              f9_disagreements_excluded=f9_disagreements_excluded)
+    adjudication.write_sheets(selected, controls, out, shuffle_seed=987654321,
+                              f9_disagreements_excluded=f9_disagreements_excluded,
+                              control_seed=13)
     assert pd.read_csv(out / "blinded_sheet.csv")["item_id"].tolist() == first
     assert pd.read_csv(out / "item_roles_PRIVATE.csv")["item_id"].tolist() == first
 
@@ -166,7 +172,7 @@ def test_write_sheets_rejects_duplicate_item_ids(tmp_path):
     overlapping = pd.concat([controls, selected.iloc[[0]]], ignore_index=True)
     with pytest.raises(ValueError):
         adjudication.write_sheets(selected, overlapping, tmp_path / "adjudication",
-                                  seed=13)
+                                  shuffle_seed=987654321)
 
 
 def test_disagreement_items_rejects_bad_item_sets(tmp_path):
@@ -182,3 +188,52 @@ def test_disagreement_items_rejects_bad_item_sets(tmp_path):
         assert "does not exactly match" in str(exc)
     else:
         raise AssertionError("mismatched item sets should raise")
+
+
+def test_shuffle_seed_only_in_private_file(tmp_path):
+    labels, key, items = _synthetic(tmp_path)
+    selected = adjudication.disagreement_items(labels, key, items)
+    controls = adjudication.control_items(labels, key, items, n_per_label=2, seed=13)
+    shuffle_seed = 876543219
+    out = tmp_path / "adjudication"
+    adjudication.write_sheets(selected, controls, out, shuffle_seed=shuffle_seed,
+                              control_seed=13)
+    private = json.loads((out / "shuffle_PRIVATE.json").read_text(encoding="utf-8"))
+    assert private == {"shuffle_seed": shuffle_seed,
+                       "note": "secret; never give to adjudicators or publish"}
+    summary_text = (out / "summary.json").read_text(encoding="utf-8")
+    assert str(shuffle_seed) not in summary_text
+    assert str(shuffle_seed) not in (out / "blinded_sheet.csv").read_text(encoding="utf-8")
+    assert str(shuffle_seed) not in (out / "adjudication_answers_template.csv").read_text(
+        encoding="utf-8")
+
+
+def test_different_shuffle_seeds_give_different_orders(tmp_path):
+    labels, key, items = _synthetic(tmp_path)
+    selected = adjudication.disagreement_items(labels, key, items)
+    controls = adjudication.control_items(labels, key, items, n_per_label=2, seed=13)
+    out_first = tmp_path / "adjudication_first"
+    adjudication.write_sheets(selected, controls, out_first, shuffle_seed=111111111,
+                              control_seed=13)
+    first = pd.read_csv(out_first / "blinded_sheet.csv")["item_id"].tolist()
+    second = None
+    for candidate in (222222222, 333333333, 444444444, 555555555, 666666666, 777777777):
+        out_second = tmp_path / f"adjudication_{candidate}"
+        adjudication.write_sheets(selected, controls, out_second,
+                                  shuffle_seed=candidate, control_seed=13)
+        order = pd.read_csv(out_second / "blinded_sheet.csv")["item_id"].tolist()
+        if order != first:
+            second = order
+            break
+    assert second is not None
+    assert second != first
+    assert set(second) == set(first)
+
+
+def test_duplicate_item_ids_in_items_csv_raises(tmp_path):
+    labels, key, items = _synthetic(tmp_path)
+    frame = pd.read_csv(items)
+    duplicated = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
+    duplicated.to_csv(items, index=False)
+    with pytest.raises(ValueError):
+        adjudication.disagreement_items(labels, key, items)

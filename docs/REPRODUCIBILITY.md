@@ -19,7 +19,7 @@ How to check and rerun the ChatGPhish-FusionNN experiments. Everything here is a
 - Main environment (`~/venv`, Python 3.10): `requirements.txt` (torch 2.5.1+cu121, transformers, sentence-transformers, scikit-learn, pandas, pyarrow ≥ 23).
 - Encoder baselines (`venv26`): `requirements-deberta.txt` (torch 2.6.0+cu124).
 - Tests: `pip install pytest`.
-- Seeds: CV seeds {42, 52, 62, 72, 82}; final FusionNN seed 42; bootstrap B = 2,000, seed 13.
+- Seeds: CV seeds {42, 52, 62, 72, 82}; final FusionNN seed 42; A17 retrains FusionNN seeds {42, 52, 62, 72, 82} and DeBERTa-v3 seeds {13, 23, 33, 43, 53}. The frozen paired cluster bootstrap (`fusion/stats.py`) and the A17 seed-drawing bootstrap (`fusion/seeds.py`, one seed per model per replicate) both use B = 2,000 and seed 13.
 
 ## 3. Rerunning
 
@@ -45,12 +45,12 @@ Run from the repository root inside `~/venv`.
 | Relay-linked recall (A15) | `python -m fusion.relay_recall` | `results/relay_recall.md`, `results/relay_recall.json` |
 | Label-sensitivity retrain (A15) | `python -m fusion.final --config fusion_P4k1 --train-only --drop-benign-kinds hard_ai_note,hard_instruction`, and the DeBERTa scorer with `--train-query "not (benign_kind in ['hard_ai_note', 'hard_instruction'])"` | `runs/label_sensitivity/fusion/fusion_P4k1/` |
 | BrowseSafe-Bench (A16) | Download the test file at revision `b506fb5bc7fd4472c8738055a67a0ef6406afdc9` to `runs/browsesafe/download/test.parquet`, then `python -m fusion.browsesafe build`, `score`, the DeBERTa scorer with `--extra-texts runs/browsesafe/deberta_input.parquet --extra-out runs/browsesafe/deberta_scores.csv --save-model <folder>`, then `report` | `results/browsesafe.md` |
-| Five-seed retrains (A17) | `python -m fusion.final --config fusion_P4k1 --train-only --seed <s> --out runs/seeds/fusion_s<s>` (seeds 52, 62, 72, 82; seed 42 is the existing `runs/final_trainonly/fusion_P4k1`), and the DeBERTa scorer with `--seed <s> --out runs/seeds/deberta_s<s> --save-model runs/seeds/deberta_s<s>_model` (seeds 23, 33, 43, 53; seed 13 is the existing `runs/phase1/deberta_v3_base_seed13`), then `python -m fusion.seeds` | `results/seeds.md`, `results/seeds.json` |
-| Blinded adjudication sheet (not committed) | `python -m fusion.adjudication --labels runs/human_labels_final --key annotation_answer_key_PRIVATE.csv` (needs the private labels and key; F9 items are excluded, disputed items are those whose human majority Attack or Benign differs from the dataset label, the controls are 20 per dataset label drawn with seed 13 from agreeing non-F9 items and shuffled in unmarked, the sheet writes `item_id` and `text` only, the answer template is left blank, and the private roles file `item_roles_PRIVATE.csv` must not be given to adjudicators) | `runs/adjudication/` |
+| Five-seed retrains (A17) | `python -m fusion.final --config fusion_P4k1 --train-only --seed <s> --out runs/seeds/fusion_s<s>` (seeds 52, 62, 72, 82; seed 42 is the existing `runs/final_trainonly/fusion_P4k1`), and in `baselines_strong/` with `~/venv26` and `CHATGPHISH_FINETUNE_BASE=microsoft/deberta-v3-base`: `python strong_baselines.py --model finetune --data-root <dataset> --out runs/seeds/deberta_s<s> --epochs 4 --batch 8 --grad-accum 2 --lr 2e-5 --seed <s> --device cuda --grad-checkpointing --save-model runs/seeds/deberta_s<s>_model` (as in `tools_local/chain_seeds.sh`) (seeds 23, 33, 43, 53; seed 13 is the existing `runs/phase1/deberta_v3_base_seed13`), then `python -m fusion.seeds` | `results/seeds.md`, `results/seeds.json` |
+| Blinded adjudication sheet (not committed) | `python -m fusion.adjudication --labels runs/human_labels_final --key annotation_answer_key_PRIVATE.csv` (needs the private labels and key; F9 items are excluded, disputed items are those whose human majority Attack or Benign differs from the dataset label, the controls are 20 per dataset label drawn with seed 13 from agreeing non-F9 items and shuffled in unmarked with a secret seed kept in `shuffle_PRIVATE.json`, the sheet writes `item_id` and `text` only, the answer template is left blank, and the private roles file `item_roles_PRIVATE.csv` and `shuffle_PRIVATE.json` must not be given to adjudicators) | `runs/adjudication/` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 177 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
+| Tests | `python -m pytest -q tests` | 190 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 
@@ -61,10 +61,13 @@ The chain scripts in `tools_local/chain_*.sh` record the exact sequences that we
 - `newset_rows.csv`, `newset_scores.csv`, `newset_build_meta.json`, `newset_fetch_meta.json`: the A14 new-pages set (page ids and titles, insertion ids, labels, clusters, every model's score; no text) and its download record; `label_review_key.csv`, `label_review_answers_*.txt`: the blind LLM label review (item ids, construction labels, each reviewer's answers).
 - Provenance of every file: `docs/PROVENANCE.md`.
 - `test_unpaired_scores.csv`: instance id, label, bootstrap cluster id and the score of every model on the 1,342 unpaired test rows (no text). The decision test can be recomputed from this file alone with `fusion.stats.paired_bootstrap`.
+- `seeds_test_scores.csv`, `seeds.json` (A17): the test score of every FusionNN and DeBERTa-v3 seed on the 1,342 unpaired rows, aligned with `test_unpaired_scores.csv`, and the seeds report with thresholds; `results/seeds.md` can be recomputed from these files.
 - `final_<config>_test_scores.csv`, `trainonly_final_<config>_test_scores.csv`: paired test scores of each frozen FusionNN / LR-All fit.
 - `cv_folds.csv.gz`: the fold of every development row for each of the five CV seeds.
 - `frozen/`: pooling choice (fp32 and bf16), CV summaries with the frozen epoch and OOF thresholds, and the meta file of every final fit (epoch, seed, thresholds, git commit, time).
 - `dataset_checksums.json`: see Section 1.
+
+For a release, run `python -m fusion.export_repro --strict`, which stops on any missing input instead of skipping it.
 
 ## 5. Model size and cost
 
@@ -87,3 +90,4 @@ Synthetic data only; the dataset is never loaded.
 - `test_poolspec.py`: a configuration whose pooling comes from its CV run is refitted and reloaded with the recorded pooling, a missing or conflicting recorded pooling raises, and a P4k1 state dict cannot be loaded into a P3 model (A12 fix).
 - `test_seeds.py` (A17): hand-computed threshold metrics, sample standard deviation across seeds, deterministic seed-drawing cluster bootstrap with a positive and a reversed difference, and rejection of empty or mismatched inputs.
 - `test_adjudication.py`: synthetic human/dataset disagreements exclude F9 items (counted in the summary) and produce a sheet with only `item_id` and `text`, mixing disputed items with agreeing, label-balanced, seed-deterministic controls disjoint from the disputed items (a too-small control pool raises), a blank answer template, no votes or labels, a private roles file with the right roles, a summary with no item ids, deterministic order, and rejection of duplicate item ids and mismatched item sets.
+- `test_export_repro.py`: strict mode raises on a missing input and non-strict mode prints and continues, and `_seed_scores` writes the per-seed test scores with the expected columns in the expected order (synthetic files under `tmp_path`).

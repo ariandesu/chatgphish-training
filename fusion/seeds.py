@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -37,12 +38,33 @@ METRICS = (
     "tpr_at_own_5pct",
     "fpr_at_own_5pct",
 )
+EXPECTED_DEBERTA_REPORT: dict[str, Any] = {
+    "model": "finetune",
+    "model_name": "microsoft/deberta-v3-base",
+    "settings": {
+        "epochs": 4,
+        "batch": 8,
+        "grad_accum": 2,
+        "lr": 2e-05,
+        "max_len": 512,
+        "limit": None,
+        "train_query": None,
+        "test_query": None,
+    },
+    "sizes": {
+        "train_rows": 12344,
+        "val_rows": 2628,
+        "test_unpaired_rows": 1342,
+    },
+}
 NOTE = (
     "Both models are trained on the 12,344-row train split only. FusionNN uses "
     "the frozen P4k1 configuration and epoch (E = 10); DeBERTa-v3-base uses its "
     "phase-1 settings, with the validation split picking the best epoch and the "
-    "validation 1% and 5% FPR thresholds. FusionNN thresholds are its frozen "
-    "out-of-fold thresholds. No model, pooling, epoch or threshold was selected "
+    "validation 1% and 5% FPR thresholds. Frozen thresholds are FusionNN's "
+    "cross-validation out-of-fold thresholds, shared by all its seeds, and each "
+    "DeBERTa-v3 seed's own validation thresholds. No model, pooling, epoch or "
+    "threshold was selected "
     "from test results, and the frozen seed-42 model remains the paper's headline "
     "model. Metrics are on the frozen unpaired test view; TPR at a common 1% test "
     "FPR is read from each seed's own ROC curve and is descriptive. The "
@@ -204,6 +226,23 @@ def _load_fusion(root: Path, frame: pd.DataFrame, labels: np.ndarray, seed: int,
         raise ValueError(f"{meta_path}: expected a train-only fit")
     if train_only and int(meta.get("n_train_rows", 0)) != 12344:
         raise ValueError(f"{meta_path}: expected 12344 train rows, got {meta.get('n_train_rows')}")
+    if meta.get("config") != "fusion_P4k1":
+        raise ValueError(f"{meta_path}: expected config 'fusion_P4k1', got {meta.get('config')!r}")
+    if "E" not in meta:
+        raise ValueError(f"{meta_path}: missing E")
+    try:
+        epochs = int(meta["E"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{meta_path}: invalid E {meta.get('E')!r}") from exc
+    if epochs != 10:
+        raise ValueError(f"{meta_path}: expected E 10, got {meta.get('E')!r}")
+    pooling = meta.get("pooling")
+    if pooling is not None and pooling != "P4k1":
+        raise ValueError(f"{meta_path}: expected pooling 'P4k1' or absent, got {pooling!r}")
+    if meta.get("dropped_benign_kinds"):
+        raise ValueError(
+            f"{meta_path}: expected no dropped benign kinds, "
+            f"got {meta.get('dropped_benign_kinds')!r}")
     thr_1pct, thr_5pct = _fusion_thresholds(meta, meta_path)
     scores = _aligned(frame, scores_path)
     return {
@@ -222,9 +261,47 @@ def _load_deberta(root: Path, frame: pd.DataFrame, labels: np.ndarray,
     if not scores_path.is_file() or not report_path.is_file():
         raise FileNotFoundError(f"missing DeBERTa seed {seed} outputs in {directory}")
     doc = _read_json(report_path)
-    recorded_seed = (doc.get("settings") or {}).get("seed")
-    if recorded_seed is not None and int(recorded_seed) != seed:
+    settings = doc.get("settings")
+    if not isinstance(settings, dict):
+        raise ValueError(f"{report_path}: missing settings")
+    if "seed" not in settings or settings.get("seed") is None:
+        raise ValueError(f"{report_path}: missing settings.seed")
+    try:
+        recorded_seed = int(settings["seed"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"{report_path}: invalid settings.seed {settings.get('seed')!r}") from exc
+    if recorded_seed != seed:
         raise ValueError(f"{report_path}: recorded seed {recorded_seed} != {seed}")
+    for key in ("model", "model_name"):
+        if key not in doc:
+            raise ValueError(f"{report_path}: missing {key}")
+        if doc[key] != EXPECTED_DEBERTA_REPORT[key]:
+            raise ValueError(
+                f"{report_path}: expected {key} {EXPECTED_DEBERTA_REPORT[key]!r}, "
+                f"got {doc[key]!r}")
+    for section in ("settings", "sizes"):
+        expected_section = EXPECTED_DEBERTA_REPORT[section]
+        actual_section = doc.get(section)
+        if not isinstance(actual_section, dict):
+            raise ValueError(f"{report_path}: missing {section}")
+        for key, expected in expected_section.items():
+            if key not in actual_section:
+                raise ValueError(f"{report_path}: missing {section}.{key}")
+            actual = actual_section[key]
+            if key == "lr":
+                try:
+                    actual_lr = float(actual)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(
+                        f"{report_path}: expected settings.lr {expected!r}, "
+                        f"got {actual!r}") from exc
+                if not math.isclose(actual_lr, expected):
+                    raise ValueError(
+                        f"{report_path}: expected settings.lr {expected!r}, got {actual!r}")
+            elif actual != expected:
+                raise ValueError(
+                    f"{report_path}: expected {section}.{key} {expected!r}, got {actual!r}")
     thr_1pct, thr_5pct = _deberta_thresholds(doc, report_path)
     scores = _aligned(frame, scores_path)
     return {
@@ -246,7 +323,7 @@ def _fmt_mean_sd(mean: dict[str, float], sd: dict[str, float], key: str) -> str:
 def _render_markdown(payload: dict[str, Any]) -> str:
     lines = [TITLE, NOTE]
     header = ("Model", "Seed", "AUROC", "AUPRC", "TPR@common 1% FPR",
-              "TPR@own 1%", "FPR@own 1%", "TPR@own 5%", "FPR@own 5%",
+              "TPR@frozen 1%", "FPR@frozen 1%", "TPR@frozen 5%", "FPR@frozen 5%",
               "thr 1%", "thr 5%")
     rows: list[list[Any]] = []
     for model_key, label in (("fusion_trainonly", "FusionNN"),
@@ -292,17 +369,31 @@ def _render_markdown(payload: dict[str, Any]) -> str:
     lines.append("## Mean ± SD across seeds")
     lines.append(report._table(
         ("Model", "Seeds", "AUROC", "AUPRC", "TPR@common 1% FPR",
-         "TPR@own 1%", "FPR@own 1%", "TPR@own 5%", "FPR@own 5%"),
+         "TPR@frozen 1%", "FPR@frozen 1%", "TPR@frozen 5%", "FPR@frozen 5%"),
         summary_rows))
 
     comparison = payload["comparison"]["fusion_minus_deberta"]
+    p_floor = 2.0 / (int(comparison["B"]) + 1.0)
+    try:
+        p_is_floor = math.isclose(float(comparison["p_value"]), p_floor)
+    except (TypeError, ValueError):
+        p_is_floor = False
+    if p_is_floor:
+        p_text = f"<= {_fmt(p_floor)}"
+    else:
+        p_text = _fmt(comparison["p_value"])
     lines.append("## FusionNN minus DeBERTa-v3 (seed-drawing cluster bootstrap)")
     lines.append(report._table(
-        ("Comparison", "Delta AUROC", "95% CI", "p (two-sided)", "B", "Seed"),
+        ("Comparison", "Delta AUROC", "95% interval (one seed pair)", "p (two-sided)", "B", "Seed"),
         [["FusionNN train-only minus DeBERTa-v3 train-only",
           _fmt(comparison["delta"]),
           f"[{_fmt(comparison['ci95_low'])}, {_fmt(comparison['ci95_high'])}]",
-          _fmt(comparison["p_value"]), str(comparison["B"]), str(comparison["seed"])]]))
+          p_text, str(comparison["B"]), str(comparison["seed"])]]))
+    lines.append(
+        "Because each replicate draws one seed per model, the interval describes "
+        "the difference for a single random pair of seeds, not the uncertainty of "
+        "the mean of five" + (", and the p-value is at its floor 2/(B+1)." if p_is_floor
+                              else "."))
     lines.append(
         f"The old train+validation FusionNN fit (seed 42) reaches AUROC "
         f"{_fmt(rm['auroc'])} beside the five-seed train-only mean of "
@@ -311,7 +402,9 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         f"DeBERTa-v3 train-only mean AUROC is "
         f"{_fmt(payload['models']['deberta_v3_base']['mean']['auroc'])} "
         f"(SD {_fmt(payload['models']['deberta_v3_base']['sd']['auroc'])}). "
-        "All comparisons are descriptive; no decision or model was re-selected.")
+        "All comparisons are descriptive; the interval above is for a single "
+        "random pair of seeds, not the uncertainty of the mean of five, and no "
+        "decision or model was re-selected.")
     return "\n\n".join(lines) + "\n"
 
 
@@ -330,6 +423,14 @@ def main(argv: Any = None) -> None:
     clusters = stats.cluster_ids(frame)
 
     fusion_records = [_load_fusion(root, frame, labels, seed) for seed in FUSION_SEEDS]
+    fusion_thresholds = {
+        (record["thresholds"]["thr_1pct"], record["thresholds"]["thr_5pct"])
+        for record in fusion_records
+    }
+    if len(fusion_thresholds) != 1:
+        raise ValueError(
+            "FusionNN train-only seeds must share identical thr_1pct and thr_5pct "
+            f"(the frozen CV thresholds); got {sorted(fusion_thresholds)}")
     deberta_records = [_load_deberta(root, frame, labels, seed) for seed in DEBERTA_SEEDS]
     reference = _load_fusion(root, frame, labels, 42, train_only=False)
 
