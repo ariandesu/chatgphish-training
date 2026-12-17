@@ -157,6 +157,8 @@ def _output_dir(config, out, *, train_only=False, dropped_kinds=()):
 def lr_matrix(view, sentences, structural, lexical):
     parts = []
     if view in ("P1", "P2", "P3", "all"):
+        # LR-All ("all") uses mean+max (P3) semantic pooling, not the chosen
+        # P4k1 pooling and not the no-attention ablation.
         parts.append(cvdata.pooled(sentences, "P3" if view == "all" else view))
     if view in ("structural", "all"):
         parts.append(structural)

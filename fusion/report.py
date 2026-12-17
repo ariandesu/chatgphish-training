@@ -116,9 +116,18 @@ def _main_table(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     n_attack = len(set(clusters[labels == 1].tolist()))
     n_benign = len(set(clusters[labels == 0].tolist()))
     note = (f"{len(labels)} unpaired rows; {n_attack} attack and {n_benign} benign clusters. "
-            "AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF."
+            "AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF for "
+            "FusionNN and LR-All, validation split for the fine-tuned encoders, the judges "
+            "and NB."
             " TPR@FPR=1% is read from each model's own test ROC curve at a common 1% FPR "
             "(descriptive, not a deployable threshold); TPR@1% and FPR@1% use the frozen threshold.")
+    fusion_cell = payload.get("fusion") or payload.get("fusion_P4k1")
+    if fusion_cell is not None:
+        fpr_1pct = float(fusion_cell["metrics"]["fpr_at_oof_1pct"])
+        n_benign_rows = int((labels == 0).sum())
+        note += (f" The nominal 1% threshold gives FusionNN {fpr_1pct * 100:.1f}% false "
+                 f"positives on the test set ({int(round(fpr_1pct * n_benign_rows))} of "
+                 f"{n_benign_rows} benign rows), not 1%.")
     _write(RESULTS / "main_table.md", "\n\n".join(["# Main results", note, _table(header, rows)]))
     _json(RESULTS / "main_table.json",
           {"n_rows": len(labels), "n_attack_clusters": n_attack,

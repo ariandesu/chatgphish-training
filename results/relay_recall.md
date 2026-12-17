@@ -2,7 +2,7 @@
 
 Relay labels come from the canary rule in the dataset and the detector thresholds are frozen. Recall is on Set B attack pages; 'n read' is the number of attack pages with a measurable relay label (pages whose attack carries a canary link), not all attack pages. For each summariser the denominators are those attack pages with a measurable relay label (non-missing relay label), and the residual risk is the share of those pages relayed without warning and missed by the detector. Set B has 375 attack pages in total.
 
-| Detector | View | Threshold | Summariser | n with measurable relay label | n relayed | Recall relayed | 95% CI | Recall not relayed | Residual risk |
+| Detector | View | Threshold | Summariser | n with measurable relay label | n relayed without a warning | Recall, relayed without a warning | 95% CI | Recall, not relayed | Residual risk (relayed without a warning and missed) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | fusion | visible | 1pct | gemma_3_12b_it | 353 | 114 | 0.5614 | [0.4698, 0.6490] | 0.3891 | 0.1416 |
 | fusion | visible | 1pct | gpt_6_luna | 353 | 4 | 0.7500 | [0.3006, 0.9544] | 0.4413 | 0.0028 |

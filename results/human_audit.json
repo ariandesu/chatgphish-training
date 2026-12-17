@@ -507,6 +507,24 @@
           ]
         }
       }
+    },
+    "weighted_benign": {
+      "estimate": 0.2250112143543736,
+      "se": 0.024471458888128583,
+      "ci95": [
+        0.1770471549336416,
+        0.2729752737751056
+      ],
+      "shares": {
+        "link_neutral": 0.37712271707785966,
+        "hard_ai_note": 0.24223005446972123,
+        "hard_cta": 0.1743031079782121,
+        "hard_security_talk": 0.10381288048702339,
+        "hard_instruction": 0.09355975648830503,
+        "note_nolink": 0.008971483498878564
+      },
+      "n_kinds": 6,
+      "method": "weighted by benign-kind share of benign rows in validation plus test; approximate 95% Wald interval"
     }
   },
   "calibration": {

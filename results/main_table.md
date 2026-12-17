@@ -1,6 +1,6 @@
 # Main results
 
-1342 unpaired rows; 290 attack and 62 benign clusters. AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF. TPR@FPR=1% is read from each model's own test ROC curve at a common 1% FPR (descriptive, not a deployable threshold); TPR@1% and FPR@1% use the frozen threshold.
+1342 unpaired rows; 290 attack and 62 benign clusters. AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF for FusionNN and LR-All, validation split for the fine-tuned encoders, the judges and NB. TPR@FPR=1% is read from each model's own test ROC curve at a common 1% FPR (descriptive, not a deployable threshold); TPR@1% and FPR@1% use the frozen threshold. The nominal 1% threshold gives FusionNN 3.6% false positives on the test set (24 of 664 benign rows), not 1%.
 
 | Model | AUROC | 95% CI | AUPRC | pAUROC@5% | TPR@FPR=1% | TPR@1% | FPR@1% | TPR@5% | FPR@5% | F1 | MCC | ECE | Brier | thr_1% | thr_5% | thr_F1 | attack cl. | benign cl. |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

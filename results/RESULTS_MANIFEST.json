@@ -1,9 +1,13 @@
 {
-  "git_head": "6db53528fe90cd019b827d12d4c68bd0b6f61d06",
-  "generated_utc": "2026-12-17T10:09:13.132321+00:00",
+  "git_head": "7e676b23f5c3d6c1ad1366e1a9082fcb282c8f9f",
+  "generated_utc": "2026-12-17T11:52:56.314083+00:00",
   "note": "Inputs and outputs of fusion.report, including run artefacts under runs/ that are not released; the released package is listed in results/repro/MANIFEST.json.",
-  "tracked_changes": false,
+  "tracked_changes": true,
   "files": {
+    "baselines_strong/llm_judge/out_qwen/qwen3.7-flash/scores.csv": "c01656f40bc3d45db357a648ebb75a92f54c4e945ebed1666721c2c39efdf5a9",
+    "baselines_strong/llm_judge/scores.csv": "27386643ca92afcaefa8f11e646c134207e29adac3399db51e89f0f71b449f96",
+    "results/latency.json": "30d7a36f6c74976e1e9e4c08105ab7218a52504b688b2fa9bb4f9cfb89cae3e2",
+    "results/latency.md": "7917ba810f1ed72a0886f9294b08dcf4d5da989d5895d40a2dd3a7729c53c982",
     "runs/final/fusion_P4k1/obfuscation_scores.parquet": "3e4f008428558cb9d1a3a68d42b286599e04b1343a11dfd4f95c190274ccb031",
     "runs/final/fusion_P4k1/test_scores.parquet": "14fe561d12db6f4306ffb346542829ec0e26e5361e0d230829ee93cda8cf1a4c",
     "runs/final/fusion_P4k1_bf16/test_scores.parquet": "cb880bda1f18d99c8c80b11d441f98fb16b9c78b77641d755b9ddc22f8192f36",
@@ -90,10 +94,6 @@
     "runs/phase3/lr_all/lofo/results.json": "255c9696a448319d440d343811c212f21d3faec11e3b7d765225b9f816292347",
     "runs/phase3/lr_all/lunafree/results.json": "3275fad1702e96da5b8faf583cbdc547c4180f945e6d2d34681d88bcf70275a9",
     "runs/phase3/lr_all/paraphraser/results.json": "a7aa899b58aafa4afaf61290e862c7d250b73525d8b1a3ab80a5ffa206cb217b",
-    "runs/phase4/human_subset.json": "782560c47e4b5d5cfcc77fd225bac3f5097123d060bab83e4d67f180ed0fc320",
-    "baselines_strong/llm_judge/out_qwen/qwen3.7-flash/scores.csv": "c01656f40bc3d45db357a648ebb75a92f54c4e945ebed1666721c2c39efdf5a9",
-    "baselines_strong/llm_judge/scores.csv": "27386643ca92afcaefa8f11e646c134207e29adac3399db51e89f0f71b449f96",
-    "results/latency.json": "30d7a36f6c74976e1e9e4c08105ab7218a52504b688b2fa9bb4f9cfb89cae3e2",
-    "results/latency.md": "7917ba810f1ed72a0886f9294b08dcf4d5da989d5895d40a2dd3a7729c53c982"
+    "runs/phase4/human_subset.json": "782560c47e4b5d5cfcc77fd225bac3f5097123d060bab83e4d67f180ed0fc320"
   }
 }

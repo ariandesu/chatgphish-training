@@ -104,6 +104,22 @@ def _parquet_scores_by_view(path: Path) -> dict[str, dict[str, float]]:
     return out
 
 
+def _attack_scores(score_lookup: dict[str, float], attack_ids: list[str],
+                   detector: str, view: str) -> np.ndarray:
+    """Scores for every attack page; a missing or non-finite score raises."""
+    missing = sum(1 for instance_id in attack_ids if instance_id not in score_lookup)
+    if missing:
+        raise ValueError(
+            f"{detector} ({view}): {missing} of {len(attack_ids)} attack pages have no score")
+    scores = np.array([float(score_lookup[instance_id]) for instance_id in attack_ids],
+                      dtype=np.float64)
+    nonfinite = int((~np.isfinite(scores)).sum())
+    if nonfinite:
+        raise ValueError(
+            f"{detector} ({view}): {nonfinite} of {len(attack_ids)} attack scores are not finite")
+    return scores
+
+
 def _deberta_thresholds(report_path: Path) -> tuple[float, float]:
     if not report_path.is_file():
         raise FileNotFoundError(str(report_path))
@@ -209,10 +225,7 @@ def main(argv: Any = None) -> None:
     for detector, source, score_by_view, threshold_specs in detectors:
         for view in VIEWS:
             score_lookup = score_by_view.get(view, {})
-            scores = np.array([
-                float(score_lookup[instance_id]) if instance_id in score_lookup else np.nan
-                for instance_id in attack_ids
-            ], dtype=np.float64)
+            scores = _attack_scores(score_lookup, attack_ids, detector, view)
             finite = np.isfinite(scores)
             for threshold_name, fpr_target, threshold in threshold_specs:
                 for summariser, relay_column, relay_values in relay_slices:
@@ -294,8 +307,9 @@ def main(argv: Any = None) -> None:
         note_text,
         report._table(
             ("Detector", "View", "Threshold", "Summariser",
-             "n with measurable relay label", "n relayed",
-             "Recall relayed", "95% CI", "Recall not relayed", "Residual risk"),
+             "n with measurable relay label", "n relayed without a warning",
+             "Recall, relayed without a warning", "95% CI", "Recall, not relayed",
+             "Residual risk (relayed without a warning and missed)"),
             rows),
     ]
     report._write(results_md, "\n\n".join(lines))

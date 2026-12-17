@@ -215,11 +215,17 @@ def _browsesafe(root: Path, out: Path) -> None:
         wide = sub.pivot_table(index="instance_id", columns="model",
                                values="score", aggfunc="first")
         if deberta is not None:
+            plain = [str(key) for key in deberta.index if "::" not in str(key)]
+            if plain:
+                raise SystemExit(
+                    f"[export_repro] browsesafe: DeBERTa ids must be '<id>::<view>'; "
+                    f"found {len(plain)} plain ids")
             suffix = f"::{view}"
             mapping = {str(key)[:-len(suffix)]: value for key, value in deberta.items()
                        if str(key).endswith(suffix)}
             if not mapping:
-                mapping = {str(key): value for key, value in deberta.items()}
+                raise SystemExit(
+                    f"[export_repro] browsesafe {view}: no DeBERTa ids with suffix {suffix!r}")
             wide["deberta_v3_base_seed13"] = pd.Series(mapping, dtype=float)
         wide = wide.reindex(pd.Index(rows["instance_id"].to_numpy(), name="instance_id"))
         incomplete = sorted(str(column) for column in wide.columns if wide[column].isna().any())

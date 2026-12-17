@@ -82,6 +82,8 @@ Random-sample rates estimate the dataset label error rate; an Unsure majority co
 | link_neutral | 50 | 3 | 0.0600 [0.0206, 0.1622] | 0 | 1/15 = 0.0667 |
 | note_nolink | 28 | 3 | 0.1071 [0.0371, 0.2720] | 0 | 2/13 = 0.1538 |
 
+The benign sample has 50 items per benign kind (28 for `note_nolink`), so the unweighted benign rate above is not a dataset-wide rate. Weighted by each kind's share of benign rows in validation plus test, the benign dispute rate is 0.2250 (approximate 95% interval 0.1770 to 0.2730). Both the unweighted and weighted rates are reported.
+
 ## Calibration
 
 | Measure | Complete audit | Older partial |

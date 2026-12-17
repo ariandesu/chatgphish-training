@@ -17,12 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from fusion import human_audit  # noqa: E402
 from fusion.human_audit import (  # noqa: E402
     AUDIT_CATEGORIES,
     RELAY_CATEGORIES,
     _add_vote_columns,
     _agreement_block,
     _auroc,
+    _benign_kind_shares,
+    _cluster_ids_for,
     _contested_by_sample_type,
     _contested_check_block,
     _contested_unmapped,
@@ -40,6 +43,7 @@ from fusion.human_audit import (  # noqa: E402
     _relay_summary,
     _render_markdown,
     _require_exact_item_sets,
+    _weighted_benign_dispute_rate,
     bootstrap_auroc_ci,
     error_rate,
     fleiss,
@@ -708,3 +712,75 @@ def test_label_sensitivity_lines_state_exploratory_and_rule():
     assert "retrain minus base" in text
     assert "validation items only" in text
     assert "kind_x" in text
+
+
+def test_weighted_benign_dispute_rate_weights_by_kind_share():
+    by_kind = {
+        "kind_x": {"n": 50, "rate": 0.5},
+        "kind_y": {"n": 50, "rate": 0.25},
+    }
+    weighted = _weighted_benign_dispute_rate(by_kind, {"kind_x": 0.75, "kind_y": 0.25})
+    assert weighted["estimate"] == pytest.approx(0.4375)
+    assert weighted["shares"] == {"kind_x": pytest.approx(0.75),
+                                  "kind_y": pytest.approx(0.25)}
+    expected_se = np.sqrt(0.75 ** 2 * 0.5 * 0.5 / 50 + 0.25 ** 2 * 0.25 * 0.75 / 50)
+    assert weighted["se"] == pytest.approx(expected_se)
+    assert weighted["ci95"] == pytest.approx(
+        [max(0.0, 0.4375 - 1.96 * expected_se),
+         min(1.0, 0.4375 + 1.96 * expected_se)])
+    # Unknown kinds are ignored and the remaining shares are renormalised.
+    normalized = _weighted_benign_dispute_rate(by_kind, {"kind_x": 2.0, "unknown": 1.0})
+    assert normalized["shares"] == {"kind_x": pytest.approx(1.0)}
+    assert normalized["estimate"] == pytest.approx(0.5)
+    assert _weighted_benign_dispute_rate(by_kind, {"unknown": 1.0}) is None
+
+
+def test_error_rates_block_reports_weighted_benign_only_when_shares_given():
+    merged = pd.DataFrame([
+        {"majority": "Attack", "true_label": "Benign", "benign_kind": "kind_x",
+         "sample_type": "random", "family": "", "contested": False},
+        {"majority": "Benign", "true_label": "Benign", "benign_kind": "kind_x",
+         "sample_type": "random", "family": "", "contested": False},
+        {"majority": "Benign", "true_label": "Attack", "benign_kind": "",
+         "sample_type": "random", "family": "F1", "contested": False},
+    ])
+    without = _error_rates_block(merged, {})
+    assert "weighted_benign" not in without
+    with_shares = _error_rates_block(merged, {}, {"kind_x": 1.0})
+    assert with_shares["weighted_benign"]["estimate"] == pytest.approx(0.5)
+
+
+def test_benign_kind_shares_counts_val_and_test_benign_rows(tmp_path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    pd.DataFrame({
+        "label": [0, 0, 0, 1],
+        "benign_kind": ["kind_x", "kind_x", "kind_y", ""],
+    }).to_parquet(data_dir / "setA_val.parquet", index=False)
+    pd.DataFrame({
+        "label": [0, 0, 1, 1],
+        "benign_kind": ["kind_x", "kind_y", "", ""],
+    }).to_parquet(data_dir / "setA_test.parquet", index=False)
+    shares = _benign_kind_shares(tmp_path)
+    assert shares == {"kind_x": pytest.approx(0.6), "kind_y": pytest.approx(0.4)}
+
+
+def test_cluster_ids_for_uses_stats_clusters_and_raises_when_missing(monkeypatch):
+    frame = pd.DataFrame({
+        "instance_id": ["i1", "i2"],
+        "dataset_label": [1, 0],
+        "seed_id": ["seed_1", ""],
+        "benign_root_id": ["", "root_1"],
+    })
+    assert _cluster_ids_for(frame).tolist() == ["S:seed_1", "R:root_1"]
+    with pytest.raises(ValueError, match="missing seed_id"):
+        _cluster_ids_for(pd.DataFrame({
+            "instance_id": ["i1"], "dataset_label": [1],
+            "seed_id": [""], "benign_root_id": ["root_1"]}))
+    with pytest.raises(ValueError, match="missing benign_root_id"):
+        _cluster_ids_for(pd.DataFrame({
+            "instance_id": ["i1"], "dataset_label": [0],
+            "seed_id": ["seed_1"], "benign_root_id": [""]}))
+    monkeypatch.setattr(human_audit, "_stats_cluster_ids", None)
+    with pytest.raises(ValueError, match="unavailable"):
+        _cluster_ids_for(frame)

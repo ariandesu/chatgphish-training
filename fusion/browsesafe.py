@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import logging
 import re
@@ -633,10 +634,31 @@ def _fill_sentence_free(
     return filled, len(missing)
 
 
+def _verify_test_sha256() -> dict[str, Any]:
+    """Require test.parquet to match build_meta.json's recorded SHA-256."""
+    meta_path = RUNS_BS / "build_meta.json"
+    if not meta_path.is_file():
+        raise FileNotFoundError(f"{meta_path} not found; run 'build' first")
+    with meta_path.open("r", encoding="utf-8") as handle:
+        meta = json.load(handle)
+    expected = meta.get("download_sha256")
+    if not expected:
+        raise ValueError(f"{meta_path}: missing download_sha256")
+    if not TEST_PATH.is_file():
+        raise FileNotFoundError(f"{TEST_PATH} not found; cannot verify its SHA-256")
+    actual = hashlib.sha256(TEST_PATH.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(
+            f"{TEST_PATH} SHA-256 {actual} does not match build_meta.json "
+            f"download_sha256 {expected}")
+    return meta
+
+
 def mode_score(args: argparse.Namespace | None = None) -> None:
     """Score all windows in chunks, then take the maximum per page and view."""
     device_name = getattr(args, "device", "cuda") if args is not None else "cuda"
     device = torch.device(device_name or "cuda")
+    _verify_test_sha256()
     RUNS_BS.mkdir(parents=True, exist_ok=True)
     windows_path = RUNS_BS / "windows.parquet"
     if not windows_path.is_file():
@@ -706,10 +728,17 @@ def _deberta_vector(
     view: str,
     path: Path,
 ) -> np.ndarray:
-    composite = np.array([f"{instance_id}::{view}" for instance_id in instance_ids], dtype=object)
-    if set(composite.tolist()) <= set(values.index.tolist()):
-        return indep_bank._aligned(values, composite, DEBERTA, path)
-    return indep_bank._aligned(values, instance_ids, DEBERTA, path)
+    plain = [str(key) for key in values.index if "::" not in str(key)]
+    if plain:
+        raise ValueError(
+            f"{path}: DeBERTa ids must be '<id>::<view>'; found {len(plain)} plain ids")
+    suffix = f"::{view}"
+    mapping = {str(key)[:-len(suffix)]: value for key, value in values.items()
+               if str(key).endswith(suffix)}
+    if not mapping:
+        raise ValueError(f"{path}: no DeBERTa ids with suffix {suffix!r}")
+    aligned = pd.Series(mapping, dtype=float)
+    return indep_bank._aligned(aligned, instance_ids, DEBERTA, path)
 
 
 def mode_report(args: argparse.Namespace | None = None) -> None:
@@ -719,6 +748,7 @@ def mode_report(args: argparse.Namespace | None = None) -> None:
     for path in (rows_path, scores_path):
         if not path.is_file():
             raise FileNotFoundError(f"{path} not found. Run 'build' and 'score' first.")
+    build_meta = _verify_test_sha256()
 
     rows = pd.read_parquet(rows_path)
     missing_rows = {"instance_id", "label"} - set(rows.columns)
@@ -741,12 +771,6 @@ def mode_report(args: argparse.Namespace | None = None) -> None:
         deberta_values = (deberta.drop_duplicates("instance_id", keep="first")
                           .set_index("instance_id")["score"])
 
-    build_meta: dict[str, Any] | None = None
-    build_meta_path = RUNS_BS / "build_meta.json"
-    if build_meta_path.is_file():
-        with build_meta_path.open("r", encoding="utf-8") as handle:
-            build_meta = json.load(handle)
-
     empty_by_view: dict[str, int | None] = {}
     for view in VIEWS:
         column = f"empty_{view}"
@@ -757,12 +781,10 @@ def mode_report(args: argparse.Namespace | None = None) -> None:
         else:
             empty_by_view[view] = None
 
-    if f"n_words_{PRIMARY_VIEW}" in rows:
-        primary_lengths = rows[f"n_words_{PRIMARY_VIEW}"].to_numpy()
-    elif "n_words" in rows:
-        primary_lengths = rows["n_words"].to_numpy()
-    else:
-        primary_lengths = np.zeros(len(rows), dtype=np.int64)
+    length_column = f"n_words_{PRIMARY_VIEW}"
+    if length_column not in rows:
+        raise KeyError(f"{rows_path}: missing page-length column {length_column!r}")
+    primary_lengths = rows[length_column].to_numpy()
 
     payload: dict[str, Any] = {
         "title": TITLE,

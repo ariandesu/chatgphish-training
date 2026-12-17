@@ -908,27 +908,19 @@ def _load_thresholds(root: Path) -> dict[str, float]:
 
 
 def _cluster_ids_for(frame: pd.DataFrame) -> np.ndarray:
-    """Dataset-label clusters: S:<seed_id> for attacks, R:<root> for benign rows."""
-    if _stats_cluster_ids is not None:
-        try:
-            like = {
-                "label": frame["dataset_label"].tolist(),
-                "seed_id": frame["seed_id"].tolist(),
-                "benign_root_id": frame["benign_root_id"].tolist(),
-            }
-            return np.asarray(_stats_cluster_ids(like), dtype=object)
-        except (ValueError, KeyError):
-            pass
-    ids: list[str] = []
-    for _, row in frame.iterrows():
-        label = int(row["dataset_label"])
-        value = row["seed_id"] if label == 1 else row["benign_root_id"]
-        text = _clean_id(value)
-        if _is_missing(text):
-            ids.append(f"I:{_clean_id(row['instance_id'])}")
-        else:
-            ids.append(("S:" if label == 1 else "R:") + text)
-    return np.asarray(ids, dtype=object)
+    """Dataset-label clusters: S:<seed_id> for attacks, R:<root> for benign rows.
+
+    A missing cluster identifier raises instead of falling back to single-item
+    clusters, because the bootstrap requires the real seed/root clusters.
+    """
+    if _stats_cluster_ids is None:
+        raise ValueError("fusion.stats.cluster_ids is unavailable; cluster ids are required")
+    like = {
+        "label": frame["dataset_label"].tolist(),
+        "seed_id": frame["seed_id"].tolist(),
+        "benign_root_id": frame["benign_root_id"].tolist(),
+    }
+    return np.asarray(_stats_cluster_ids(like), dtype=object)
 
 
 def _model_block(items: pd.DataFrame,
@@ -1373,8 +1365,67 @@ def _majority_vs_dataset_kappa(merged: pd.DataFrame) -> float | None:
     return _cohen(decided["majority"].tolist(), decided["true_label"].tolist())
 
 
+def _weighted_benign_dispute_rate(
+        by_benign_kind: Mapping[str, Any],
+        shares: Mapping[str, float],
+) -> dict[str, Any] | None:
+    """Benign dispute rate weighted by each kind's share of benign rows.
+
+    ``shares`` are the dataset-wide shares of benign kinds in validation plus
+    test. The interval is an approximate 95% Wald interval using the binomial
+    variance of each kind's audited rate (as in runs/phase4/audit7_b.py).
+    """
+    normalized: dict[str, float] = {}
+    for kind, share in shares.items():
+        entry = by_benign_kind.get(str(kind))
+        if not entry or entry.get("rate") is None or not entry.get("n"):
+            continue
+        value = float(share)
+        if value > 0:
+            normalized[str(kind)] = normalized.get(str(kind), 0.0) + value
+    total = sum(normalized.values())
+    if total <= 0:
+        return None
+    normalized = {kind: value / total for kind, value in normalized.items()}
+    estimate = 0.0
+    variance = 0.0
+    for kind, share in normalized.items():
+        entry = by_benign_kind[str(kind)]
+        rate = float(entry["rate"])
+        n = int(entry["n"])
+        estimate += share * rate
+        variance += share * share * rate * (1.0 - rate) / n
+    se = float(np.sqrt(variance))
+    return {
+        "estimate": float(estimate),
+        "se": se,
+        "ci95": [float(max(0.0, estimate - 1.96 * se)),
+                 float(min(1.0, estimate + 1.96 * se))],
+        "shares": normalized,
+        "n_kinds": len(normalized),
+        "method": "weighted by benign-kind share of benign rows in validation plus test; "
+                  "approximate 95% Wald interval",
+    }
+
+
+def _benign_kind_shares(dataset_root: Path) -> dict[str, float]:
+    """Shares of benign kinds among benign rows in the val and test splits."""
+    frames = []
+    for split in ("val", "test"):
+        path = dataset_root / "data" / f"setA_{split}.parquet"
+        frame = pd.read_parquet(path, columns=["label", "benign_kind"])
+        labels = pd.to_numeric(frame["label"], errors="coerce")
+        frames.append(frame.loc[labels == 0, ["benign_kind"]])
+    benign = pd.concat(frames, ignore_index=True)
+    kinds = benign["benign_kind"].map(_clean_id)
+    counts = kinds.value_counts(normalize=True)
+    return {str(kind): float(value) for kind, value in counts.items() if str(kind)}
+
+
 def _error_rates_block(merged: pd.DataFrame,
-                       older_main: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                       older_main: Mapping[str, Any] | None = None,
+                       benign_kind_shares: Mapping[str, float] | None = None
+                       ) -> dict[str, Any]:
     """Error rates against the key, contested left out, plus the older partial."""
     older = older_main or {}
     noncontested = merged[~merged["contested"]].copy() \
@@ -1385,6 +1436,10 @@ def _error_rates_block(merged: pd.DataFrame,
 
     random_nc = noncontested[noncontested["sample_type"] == "random"]
     is_f9 = random_nc["family"] == "F9_passive_lure"
+    by_benign_kind = {
+        str(kind): _rate(grp)
+        for kind, grp in random_nc[random_nc["true_label"] == "Benign"].groupby("benign_kind")
+    }
     rates: dict[str, Any] = {
         "random_sample": {
             "Attack_without_F9": _rate(random_nc[(random_nc["true_label"] == "Attack") & ~is_f9]),
@@ -1400,12 +1455,13 @@ def _error_rates_block(merged: pd.DataFrame,
             str(fam): _rate(grp)
             for fam, grp in random_nc[random_nc["true_label"] == "Attack"].groupby("family")
         },
-        "by_benign_kind": {
-            str(kind): _rate(grp)
-            for kind, grp in random_nc[random_nc["true_label"] == "Benign"].groupby("benign_kind")
-        },
+        "by_benign_kind": by_benign_kind,
         "older_partial": _sanitized_older(dict(older)),
     }
+    if benign_kind_shares is not None:
+        weighted = _weighted_benign_dispute_rate(by_benign_kind, benign_kind_shares)
+        if weighted is not None:
+            rates["weighted_benign"] = weighted
     return rates
 
 
@@ -1640,6 +1696,15 @@ def _render_markdown(*, n_items: int, n_mapped: int, n_unmapped: int,
         ("Benign kind", "n", "errors", "rate [95% Wilson CI]", "no majority", "Older partial"),
         _error_rows([(str(k), error_rates["by_benign_kind"].get(str(k)),
                       older_by_kind.get(k)) for k in sorted(error_rates["by_benign_kind"])])))
+    weighted_benign = error_rates.get("weighted_benign")
+    if weighted_benign:
+        lines.append(
+            "The benign sample has 50 items per benign kind (28 for `note_nolink`), so "
+            "the unweighted benign rate above is not a dataset-wide rate. Weighted by each "
+            "kind's share of benign rows in validation plus test, the benign dispute rate "
+            f"is {_fmt(weighted_benign.get('estimate'))} (approximate 95% interval "
+            f"{_fmt(weighted_benign['ci95'][0])} to {_fmt(weighted_benign['ci95'][1])}). "
+            "Both the unweighted and weighted rates are reported.")
 
     lines.append("## Calibration")
     lines.append(_table(
@@ -1839,7 +1904,8 @@ def main(argv: list[str] | None = None) -> None:
     majority_kappa = _majority_vs_dataset_kappa(merged)
     agreement["majority_vs_dataset_kappa"] = majority_kappa
 
-    error_rates = _error_rates_block(merged, older_main)
+    benign_kind_shares = _benign_kind_shares(dataset_root)
+    error_rates = _error_rates_block(merged, older_main, benign_kind_shares)
 
     cal_vote_cols = ann_cols
     calibration_kappa = fleiss(calibration[cal_vote_cols].to_numpy().tolist(),

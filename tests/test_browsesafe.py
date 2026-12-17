@@ -4,6 +4,8 @@ Synthetic HTML and in-memory scores only; the BrowseSafe download is never read.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -137,7 +139,21 @@ def test_row_bootstrap_is_deterministic():
     assert paired_first["p_value"] == pytest.approx(2.0 / 51.0)
 
 
-def _synthetic_report_files(tmp_path: Path) -> tuple[Path, Path]:
+def _write_test_parquet(path: Path, contents: list[str], labels: np.ndarray,
+                        meta_path: Path | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({
+        "content": contents,
+        "label": ["yes" if int(value) == 1 else "no" for value in labels],
+    }).to_parquet(path, index=False)
+    if meta_path is not None:
+        meta = (json.loads(meta_path.read_text(encoding="utf-8"))
+                if meta_path.is_file() else {})
+        meta["download_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        meta_path.write_text(json.dumps(meta), encoding="utf-8")
+
+
+def _synthetic_report_files(tmp_path: Path) -> tuple[Path, Path, Path]:
     runs = tmp_path / "runs" / "browsesafe"
     runs.mkdir(parents=True)
     results = tmp_path / "results"
@@ -170,16 +186,18 @@ def _synthetic_report_files(tmp_path: Path) -> tuple[Path, Path]:
             })
     pd.DataFrame(score_rows).to_parquet(runs / "scores.parquet", index=False)
     pd.DataFrame(deberta_rows).to_csv(runs / "deberta_scores.csv", index=False)
-    (runs / "build_meta.json").write_text(
-        json.dumps({"n_rows": n, "download_sha256": "synthetic"}), encoding="utf-8")
-    return runs, results
+    meta_path = runs / "build_meta.json"
+    meta_path.write_text(json.dumps({"n_rows": n}), encoding="utf-8")
+    test_path = runs / "download" / "test.parquet"
+    _write_test_parquet(test_path, ["<p>short text</p>"] * n, labels, meta_path)
+    return runs, results, test_path
 
 
 def test_report_rendering_on_synthetic_scores(tmp_path, monkeypatch):
-    runs, results = _synthetic_report_files(tmp_path)
+    runs, results, test_path = _synthetic_report_files(tmp_path)
     monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
     monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
-    monkeypatch.setattr(browsesafe, "TEST_PATH", tmp_path / "missing_test.parquet")
+    monkeypatch.setattr(browsesafe, "TEST_PATH", test_path)
     monkeypatch.setattr(browsesafe.report, "B", 25)
 
     browsesafe.mode_report()
@@ -193,11 +211,11 @@ def test_report_rendering_on_synthetic_scores(tmp_path, monkeypatch):
     assert "machine-generated" in md
     assert "may be too narrow" in md
     assert "no BrowseSafe threshold" in md or "no threshold was chosen" in md
-    assert "## (e) Text our extraction does not read (post hoc)" not in md
+    assert "## (e) Text our extraction does not read (post hoc)" in md
     assert "## (f) Numbers as reported by the BrowseSafe paper" in md
 
     assert payload["title"] == browsesafe.TITLE
-    assert payload["unread_attributes"] is None
+    assert payload["unread_attributes"]["n_with_unread_attribute"] == 0
     assert payload["n_rows"] == 12
     assert payload["n_attack"] == 6 and payload["n_benign"] == 6
     for view in browsesafe.VIEWS:
@@ -213,7 +231,7 @@ def test_report_rendering_on_synthetic_scores(tmp_path, monkeypatch):
 
 def test_export_repro_browsesafe_writes_wide_scores_without_text(tmp_path):
     root = tmp_path
-    runs, _ = _synthetic_report_files(tmp_path)
+    runs, _, _ = _synthetic_report_files(tmp_path)
     out = tmp_path / "repro"
     out.mkdir()
     export_repro._browsesafe(root, out)
@@ -225,6 +243,74 @@ def test_export_repro_browsesafe_writes_wide_scores_without_text(tmp_path):
     assert len(exported) == 24
     assert set(exported["view"]) == {"alltext", "visible"}
     assert (out / "browsesafe_build_meta.json").is_file()
+
+
+def test_export_repro_browsesafe_rejects_plain_deberta_ids(tmp_path):
+    runs, _, _ = _synthetic_report_files(tmp_path)
+    labels = np.array([1, 0] * 6, dtype=np.int64)
+    pd.DataFrame({
+        "instance_id": [f"BS-{i}" for i in range(12)],
+        "score": [0.8 if labels[i] == 1 else 0.2 for i in range(12)],
+    }).to_csv(runs / "deberta_scores.csv", index=False)
+    out = tmp_path / "repro"
+    out.mkdir()
+    with pytest.raises(SystemExit, match="plain ids"):
+        export_repro._browsesafe(tmp_path, out)
+
+
+def test_deberta_vector_rejects_plain_ids_and_missing_view_suffix():
+    values = pd.Series({"BS-0": 0.5, "BS-1": 0.6})
+    with pytest.raises(ValueError, match="plain ids"):
+        browsesafe._deberta_vector(
+            values, np.array(["BS-0", "BS-1"]), "alltext", Path("deberta_scores.csv"))
+    values = pd.Series({"BS-0::visible": 0.5, "BS-1::visible": 0.6})
+    with pytest.raises(ValueError, match="no DeBERTa ids with suffix"):
+        browsesafe._deberta_vector(
+            values, np.array(["BS-0", "BS-1"]), "alltext", Path("deberta_scores.csv"))
+
+
+def test_report_rejects_plain_deberta_ids(tmp_path, monkeypatch):
+    runs, results, test_path = _synthetic_report_files(tmp_path)
+    labels = np.array([1, 0] * 6, dtype=np.int64)
+    pd.DataFrame({
+        "instance_id": [f"BS-{i}" for i in range(12)],
+        "score": [0.8 if labels[i] == 1 else 0.2 for i in range(12)],
+    }).to_csv(runs / "deberta_scores.csv", index=False)
+    monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
+    monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
+    monkeypatch.setattr(browsesafe, "TEST_PATH", test_path)
+    monkeypatch.setattr(browsesafe.report, "B", 25)
+    with pytest.raises(ValueError, match="plain ids"):
+        browsesafe.mode_report()
+
+
+def test_report_requires_page_length_column(tmp_path, monkeypatch):
+    runs, results, test_path = _synthetic_report_files(tmp_path)
+    rows = pd.read_parquet(runs / "rows.parquet").drop(columns=["n_words_alltext"])
+    rows.to_parquet(runs / "rows.parquet", index=False)
+    monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
+    monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
+    monkeypatch.setattr(browsesafe, "TEST_PATH", test_path)
+    monkeypatch.setattr(browsesafe.report, "B", 25)
+    with pytest.raises(KeyError, match="page-length column"):
+        browsesafe.mode_report()
+
+
+def test_report_and_score_require_matching_test_sha256(tmp_path, monkeypatch):
+    runs, results, test_path = _synthetic_report_files(tmp_path)
+    meta_path = runs / "build_meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["download_sha256"] = "0" * 64
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
+    monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
+    monkeypatch.setattr(browsesafe, "TEST_PATH", test_path)
+    monkeypatch.setattr(browsesafe.report, "B", 25)
+
+    with pytest.raises(ValueError, match="does not match build_meta.json"):
+        browsesafe.mode_report()
+    with pytest.raises(ValueError, match="does not match build_meta.json"):
+        browsesafe.mode_score(argparse.Namespace(device="cpu"))
 
 
 def test_reader_text_skips_nested_hidden_elements():
@@ -267,16 +353,13 @@ def test_has_unread_attribute_true_false_and_word_boundary():
 
 
 def test_report_unread_attribute_section_on_synthetic_raw_file(tmp_path, monkeypatch):
-    runs, results = _synthetic_report_files(tmp_path)
+    runs, results, _ = _synthetic_report_files(tmp_path)
     labels = np.array([1, 0] * 6, dtype=np.int64)
     contents = ["<p>short text</p>"] * 12
     contents[0] = '<div data-note="one two three four five six seven eight">text</div>'
     contents[1] = '<div data-note="one two three four five six seven">text</div>'
     raw_path = tmp_path / "raw_test.parquet"
-    pd.DataFrame({
-        "content": contents,
-        "label": ["yes" if int(value) == 1 else "no" for value in labels],
-    }).to_parquet(raw_path, index=False)
+    _write_test_parquet(raw_path, contents, labels, runs / "build_meta.json")
     monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
     monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
     monkeypatch.setattr(browsesafe, "TEST_PATH", raw_path)
@@ -300,12 +383,11 @@ def test_report_unread_attribute_section_on_synthetic_raw_file(tmp_path, monkeyp
 
 
 def test_report_unread_attribute_length_mismatch_raises(tmp_path, monkeypatch):
-    runs, results = _synthetic_report_files(tmp_path)
+    runs, results, _ = _synthetic_report_files(tmp_path)
     raw_path = tmp_path / "raw_test_short.parquet"
-    pd.DataFrame({
-        "content": ["<p>short text</p>"] * 11,
-        "label": ["yes", "no"] * 5 + ["yes"],
-    }).to_parquet(raw_path, index=False)
+    _write_test_parquet(raw_path, ["<p>short text</p>"] * 11,
+                        np.array([1, 0] * 5 + [1], dtype=np.int64),
+                        runs / "build_meta.json")
     monkeypatch.setattr(browsesafe, "RUNS_BS", runs)
     monkeypatch.setattr(browsesafe, "RESULTS_DIR", results)
     monkeypatch.setattr(browsesafe, "TEST_PATH", raw_path)

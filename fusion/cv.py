@@ -188,6 +188,8 @@ def run_lr(name, spec, bundle, splits, args):
     labels, view = bundle["labels"], spec["view"]
     semantic = None
     if view in ("P1", "P2", "P3", "all"):
+        # LR-All ("all") is a linear baseline on the three concatenated views
+        # with mean+max (P3) semantic pooling; it is not the no-attention ablation.
         semantic = cvdata.pooled(bundle["sentences"], "P3" if view == "all" else view)
     rows = []
     for seed, fold, train_idx, val_idx in splits:

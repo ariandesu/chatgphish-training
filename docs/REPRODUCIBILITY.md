@@ -48,7 +48,7 @@ Run from the repository root inside `~/venv`.
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 157 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
+| Tests | `python -m pytest -q tests` | 169 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 
