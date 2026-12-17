@@ -1,6 +1,6 @@
 # Provenance of the released results
 
-Each FusionNN fit, report and export records the git commit that was checked out when it was produced; the fine-tuned encoder reports record none. Artefacts were produced over several commits as the experiments grew (amendments A1-A19), so different files name different commits. Old records are not rewritten; this page explains the chain.
+Each FusionNN fit, report and export records the git commit that was checked out when it was produced; the fine-tuned encoder reports record none. Artefacts were produced over several commits as the experiments grew (amendments A1-A20), so different files name different commits. Old records are not rewritten; this page explains the chain.
 
 ## Code, data and release
 
