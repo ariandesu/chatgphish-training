@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "share": "disabled",
+  "permission": {
+    "read": {"*": "allow", "*PRIVATE*": "deny", "*human_labels_final*": "deny", "*label_review*key*": "deny", "*.env*": "deny", "*setB_summaries*": "deny"},
+    "grep": "allow", "glob": "allow", "list": "allow",
+    "edit": {"*": "deny", "fusion/*": "allow", "tests/*": "allow", "notebooks/nb_cells_a.py": "allow", "notebooks/nb_cells_b.py": "allow", "docs/*": "allow", "README.md": "allow", "TRAINING_PLAN.md": "allow"},
+    "bash": {"*": "deny", "wsl -e bash tools_local/worker_check.sh": "allow"},
+    "external_directory": "deny", "webfetch": "deny", "websearch": "deny", "task": "deny"
+  }
+}

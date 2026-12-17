@@ -41,10 +41,14 @@ Run from the repository root inside `~/venv`.
 | Independent payload set (A12) | `python -m fusion.indep_bank build` (add `--bank-dir runs/indep_bank_seed13 --assign-seed 13` and `--results-name independent_bank_seed13` for the seeded assignment, A13), then `score`, then the DeBERTa scorer with `--extra-texts runs/indep_bank/deberta_input.parquet`, then `report` | `results/independent_bank.md` |
 | Blind LLM label review (A14) | `python tools_local/label_review/make_items.py`, then `tools_local/label_review/run_panel.ps1 -Model <model>` for qwen/qwen3.8-flash, z-ai/glm-5.3-flash and deepseek/deepseek-v4.1-flash, then `python tools_local/label_review/analyse.py` | `results/label_review.md` |
 | New pages, independent injections (A14) | `python -I tools_local/newpages/fetch.py` (Hugging Face wikimedia/wikipedia 20231101.en and deepset/prompt-injections), then `python -m fusion.newset build`, `score`, the DeBERTa scorer with `--extra-texts runs/newpages/deberta_input.parquet`, and `report` | `results/newset.md` |
+| Complete human label audit (A15) | `python -m fusion.human_audit --labels runs/human_labels_final --key annotation_answer_key_PRIVATE.csv` (needs the private labels and key, not released) | `results/human_audit.md`, `results/human_audit.json` |
+| Relay-linked recall (A15) | `python -m fusion.relay_recall` | `results/relay_recall.md`, `results/relay_recall.json` |
+| Label-sensitivity retrain (A15) | `python -m fusion.final --config fusion_P4k1 --train-only --drop-benign-kinds hard_ai_note,hard_instruction`, and the DeBERTa scorer with `--train-query "not (benign_kind in ['hard_ai_note', 'hard_instruction'])"` | `runs/label_sensitivity/fusion/fusion_P4k1/` |
+| BrowseSafe-Bench (A16) | Download the test file at revision `b506fb5bc7fd4472c8738055a67a0ef6406afdc9` to `runs/browsesafe/download/test.parquet`, then `python -m fusion.browsesafe build`, `score`, the DeBERTa scorer with `--extra-texts runs/browsesafe/deberta_input.parquet --extra-out runs/browsesafe/deberta_scores.csv --save-model <folder>`, then `report` | `results/browsesafe.md` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 84 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module, so pytest reports 76 passed, 1 skipped |
+| Tests | `python -m pytest -q tests` | 157 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 

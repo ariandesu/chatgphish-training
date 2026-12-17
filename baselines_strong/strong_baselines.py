@@ -417,6 +417,7 @@ def parse_args():
     parser.add_argument("--no-bf16", action="store_true")
     parser.add_argument("--extra-texts", type=Path, help="Path to parquet with columns instance_id, split, text")
     parser.add_argument("--extra-out", type=Path, help="Path to output CSV with columns instance_id, score")
+    parser.add_argument("--save-model", type=Path, help="Folder to save the fine-tuned weights and tokenizer in (not committed)")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch < 1 or args.grad_accum < 1 or args.max_len < 2:
         parser.error("--epochs, --batch, --grad-accum, and --max-len must be positive")
@@ -538,6 +539,12 @@ def main():
     page, view_scores = evaluate_pages(
         sb, model, tokenizer, device, args.model, score_max_len, t1, t5
     )
+
+    if args.save_model is not None and args.model == "finetune":
+        args.save_model.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(args.save_model)
+        tokenizer.save_pretrained(args.save_model)
+        print(f"Saved the fine-tuned model to {args.save_model}", flush=True)
 
     # Score extra texts if requested
     if args.extra_texts is not None:

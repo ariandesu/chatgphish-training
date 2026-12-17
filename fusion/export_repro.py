@@ -184,6 +184,67 @@ def _indep_bank(root: Path, out: Path) -> None:
         _missing(payloads_path)
 
 
+def _browsesafe(root: Path, out: Path) -> None:
+    directory = root / "runs" / "browsesafe"
+    rows_path = directory / "rows.parquet"
+    if not rows_path.is_file():
+        return
+    rows = pd.read_parquet(rows_path, columns=["instance_id", "label"])
+    rows["instance_id"] = rows["instance_id"].astype(str)
+    scores = pd.read_parquet(directory / "scores.parquet",
+                             columns=["instance_id", "view", "model", "score"])
+    scores["instance_id"] = scores["instance_id"].astype(str)
+    scores["view"] = scores["view"].astype(str)
+    scores["model"] = scores["model"].astype(str)
+
+    deberta: pd.Series | None = None
+    deberta_path = directory / "deberta_scores.csv"
+    if deberta_path.is_file():
+        table = pd.read_csv(deberta_path, usecols=["instance_id", "score"])
+        table["instance_id"] = table["instance_id"].astype(str)
+        deberta = (table.drop_duplicates("instance_id", keep="first")
+                   .set_index("instance_id")["score"])
+
+    present_views = list(dict.fromkeys(scores["view"].tolist()))
+    views = [view for view in ("alltext", "visible") if view in present_views]
+    views.extend(view for view in present_views if view not in views)
+    preferred = ("fusion", "abl_sem_only", "abl_no_str", "lr_all", "deberta_v3_base_seed13")
+    frames: list[pd.DataFrame] = []
+    for view in views:
+        sub = scores.loc[scores["view"] == view]
+        wide = sub.pivot_table(index="instance_id", columns="model",
+                               values="score", aggfunc="first")
+        if deberta is not None:
+            suffix = f"::{view}"
+            mapping = {str(key)[:-len(suffix)]: value for key, value in deberta.items()
+                       if str(key).endswith(suffix)}
+            if not mapping:
+                mapping = {str(key): value for key, value in deberta.items()}
+            wide["deberta_v3_base_seed13"] = pd.Series(mapping, dtype=float)
+        wide = wide.reindex(pd.Index(rows["instance_id"].to_numpy(), name="instance_id"))
+        incomplete = sorted(str(column) for column in wide.columns if wide[column].isna().any())
+        if incomplete:
+            raise SystemExit(f"[export_repro] browsesafe {view}: rows without scores for "
+                             f"{', '.join(incomplete)}")
+        model_columns = [name for name in preferred if name in wide]
+        model_columns.extend(sorted(set(wide.columns) - set(model_columns)))
+        table = wide[model_columns].reset_index()
+        table.insert(1, "label", rows["label"].to_numpy())
+        table.insert(2, "view", view)
+        frames.append(table)
+    if not frames:
+        raise SystemExit("[export_repro] browsesafe: no scores found")
+    target = out / "browsesafe_scores.csv"
+    pd.concat(frames, ignore_index=True).to_csv(target, index=False)
+    _emit(target)
+
+    meta_path = directory / "build_meta.json"
+    if meta_path.is_file():
+        target = out / "browsesafe_build_meta.json"
+        shutil.copy2(meta_path, target)
+        _emit(target)
+
+
 def _a14(root: Path, out: Path) -> None:
     pages = root / "runs" / "newpages"
     rows_path = pages / "rows.parquet"
@@ -240,6 +301,16 @@ def _a14(root: Path, out: Path) -> None:
             _emit(target)
 
 
+def _human_audit(root: Path, out: Path) -> None:
+    source = root / "results" / "human_audit.json"
+    if not source.is_file():
+        _missing(source)
+        return
+    target = out / "human_audit.json"
+    shutil.copy2(source, target)
+    _emit(target)
+
+
 def _package_manifest(out: Path, root: Path = Path(".")) -> None:
     target = out / "MANIFEST.json"
     try:
@@ -288,6 +359,8 @@ def main() -> None:
     _checksums(out)
     _indep_bank(root, out)
     _a14(root, out)
+    _browsesafe(root, out)
+    _human_audit(root, out)
     _package_manifest(out, root)
 
 

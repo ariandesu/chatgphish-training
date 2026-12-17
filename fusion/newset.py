@@ -347,6 +347,9 @@ def mode_report(args: argparse.Namespace) -> None:
         for set_name in ROW_SETS:
             mask = masks[set_name]
             cell = indep_bank._metrics(labels[mask], vector[mask], clusters[mask], thr)
+            unit = stats.unit_ci(labels[mask], vector[mask], pageids[mask], B=report.B, seed=report.SEED)
+            cell["auroc_ci95"] = [unit["ci95_low"], unit["ci95_high"]]
+            cell["n_units"] = int(unit["n_units"])
             entry["row_sets"][set_name] = cell
             ci = f"[{report._fmt(cell['auroc_ci95'][0])}, {report._fmt(cell['auroc_ci95'][1])}]"
             main_rows.append([
@@ -389,21 +392,28 @@ def mode_report(args: argparse.Namespace) -> None:
         for other in (*indep_bank.FUSION_NAMES[1:], "lr_all", DEBERTA):
             if other not in vectors:
                 continue
-            cell = stats.paired_bootstrap(labels, vectors["fusion"], vectors[other], clusters,
+            cell = stats.unit_paired_bootstrap(labels, vectors["fusion"], vectors[other], pageids,
                                           B=report.B, seed=report.SEED)
             paired[f"fusion_minus_{other}"] = cell
-            paired_rows.append([
-                f"fusion_minus_{other}", report._fmt(cell["delta"]),
-                f"[{report._fmt(cell['ci95_low'])}, {report._fmt(cell['ci95_high'])}]",
-                report._fmt(cell["p_value"]),
-            ])
+    if paired:
+        adjusted = stats.holm({name: float(cell["p_value"]) for name, cell in paired.items()})
+        for name, cell in paired.items():
+            cell["p_adjusted"] = adjusted[name]["p_adjusted"]
+            cell["reject"] = adjusted[name]["reject"]
+        paired_rows = [[
+            name, report._fmt(cell["delta"]),
+            f"[{report._fmt(cell['ci95_low'])}, {report._fmt(cell['ci95_high'])}]",
+            report._fmt(cell["p_value"]), report._fmt(cell["p_adjusted"]),
+        ] for name, cell in paired.items()]
     payload["paired_variants"] = paired
 
     counts = (f"{payload['n_rows']} rows from {payload['n_pages']} pages: "
               f"{payload['n_attack']} attack rows in {payload['n_attack_clusters']} insertion "
               f"clusters, {payload['n_benign_insertion']} benign-insertion rows and "
               f"{payload['n_clean']} clean rows in {payload['n_benign_clusters']} benign clusters. "
-              f"AUROC intervals: 95% two-level cluster bootstrap, B = {report.B}, seed {report.SEED}.")
+              f"AUROC intervals: 95% bootstrap, B = {report.B}, seed {report.SEED}; "
+              f"pages are the resampling unit, all rows of a page are kept together. "
+              f"Paired comparisons: Holm over the listed comparisons, descriptive.")
     lines = [
         TITLE,
         NOTE,
@@ -425,8 +435,9 @@ def mode_report(args: argparse.Namespace) -> None:
         "## (c) TPR at the frozen 1% threshold by insertion position",
         report._table(("Model", "Position", "n attack", "TPR@1%"), position_rows),
         "## (d) Paired comparison against FusionNN on all rows",
-        "Paired over the same rows; descriptive, no Holm adjustment.",
-        report._table(("Comparison", "Delta AUROC", "95% CI", "p (raw)"), paired_rows),
+        "Paired over the same rows; pages are the resampling unit, all rows of a "
+        "page are kept together, Holm over the listed comparisons, descriptive.",
+        report._table(("Comparison", "Delta AUROC", "95% CI", "p (raw)", "p (Holm)"), paired_rows),
     ]
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     results_json = RESULTS_DIR / "newset.json"

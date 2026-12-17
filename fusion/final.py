@@ -84,6 +84,76 @@ def apply_views(scaler, tfidf, texts):
     return structural, lexical
 
 
+def _subset_bundle(bundle, keep):
+    """Bundle restricted to row indices ``keep`` (frame index reset)."""
+    keep = np.asarray(keep, dtype=np.int64).ravel()
+    return {
+        "frame": bundle["frame"].iloc[keep].reset_index(drop=True),
+        "texts": bundle["texts"][keep],
+        "sentences": [bundle["sentences"][i] for i in keep],
+        "structural": bundle["structural"][keep],
+        "labels": bundle["labels"][keep],
+        "groups": np.asarray(bundle["groups"])[keep],
+    }
+
+
+def _clean_kind(value) -> str:
+    if value is None:
+        return ""
+    try:
+        if pd.isna(value):
+            return ""
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip()
+
+
+def _drop_benign_kinds(bundle, kinds):
+    """Drop benign (label 0) rows whose ``benign_kind`` is in ``kinds``.
+
+    Attack rows stay even if their benign_kind matches. Returns
+    ``(bundle, n_dropped)``. Raises ValueError for a kind that does not
+    occur among the benign rows.
+    """
+    kinds = [str(kind).strip() for kind in kinds if str(kind).strip()]
+    if not kinds:
+        return bundle, 0
+    frame = bundle["frame"]
+    if "benign_kind" not in frame.columns:
+        raise ValueError("--drop-benign-kinds needs a benign_kind column in the dev bundle")
+    labels = np.asarray(bundle["labels"]).ravel()
+    values = [_clean_kind(value) for value in frame["benign_kind"].tolist()]
+    present = {value for value, label in zip(values, labels) if label == 0 and value}
+    missing = [kind for kind in kinds if kind not in present]
+    if missing:
+        raise ValueError(f"--drop-benign-kinds kind(s) do not occur among benign rows: {missing}")
+    wanted = set(kinds)
+    drop = np.array(
+        [label == 0 and value in wanted for value, label in zip(values, labels)],
+        dtype=bool,
+    )
+    return _subset_bundle(bundle, np.flatnonzero(~drop)), int(drop.sum())
+
+
+def _parse_drop_benign_kinds(value) -> list[str]:
+    """Comma-separated --drop-benign-kinds value as a list of kinds."""
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(kind).strip() for kind in value if str(kind).strip()]
+    return [kind.strip() for kind in str(value).split(",") if kind.strip()]
+
+
+def _output_dir(config, out, *, train_only=False, dropped_kinds=()):
+    """Output directory for a run, honouring the default-location rules."""
+    out = Path(out)
+    if dropped_kinds and out == Path("runs/final"):
+        return Path("runs/label_sensitivity/fusion") / config
+    if train_only and out == Path("runs/final"):
+        return Path("runs/final_trainonly") / config
+    return out / config
+
+
 def lr_matrix(view, sentences, structural, lexical):
     parts = []
     if view in ("P1", "P2", "P3", "all"):
@@ -162,15 +232,14 @@ def main() -> None:
         keep = np.flatnonzero(bundle["frame"]["instance_id"].astype(str).isin(train_ids).to_numpy())
         if len(keep) == 0 or len(keep) == len(bundle["frame"]):
             raise ValueError(f"--train-only kept {len(keep)} of {len(bundle['frame'])} rows")
-        bundle = {
-            "frame": bundle["frame"].iloc[keep].reset_index(drop=True),
-            "texts": bundle["texts"][keep],
-            "sentences": [bundle["sentences"][i] for i in keep],
-            "structural": bundle["structural"][keep],
-            "labels": bundle["labels"][keep],
-            "groups": np.asarray(bundle["groups"])[keep],
-        }
+        bundle = _subset_bundle(bundle, keep)
         print(f"[train-only] {len(keep)} rows", flush=True)
+    dropped_kinds = _parse_drop_benign_kinds(getattr(args, "drop_benign_kinds", ""))
+    n_dropped_benign_rows = 0
+    if dropped_kinds:
+        bundle, n_dropped_benign_rows = _drop_benign_kinds(bundle, dropped_kinds)
+        print(f"[drop-benign-kinds] dropped {n_dropped_benign_rows} benign rows "
+              f"({', '.join(dropped_kinds)}); {len(bundle['labels'])} rows remain", flush=True)
     scaler = StandardScaler().fit(bundle["structural"])
     tfidf = build_tfidf(bundle["texts"], bundle["labels"])
     pooling = summary.get("pooling") if spec["kind"] == "fusion" else None
@@ -214,7 +283,8 @@ def main() -> None:
         ))
     obfuscation = pd.concat(obfuscation_rows, ignore_index=True)
 
-    out_dir = (args.out if not args.train_only or args.out != Path("runs/final") else Path("runs/final_trainonly")) / args.config
+    out_dir = _output_dir(args.config, args.out, train_only=args.train_only,
+                          dropped_kinds=dropped_kinds)
     out_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"instance_id": test_ids, "score": test_scores}).to_parquet(
         out_dir / "test_scores.parquet", index=False
@@ -235,6 +305,8 @@ def main() -> None:
         "uncommitted_code_changes": uncommitted_code_changes(),
         "timestamp_utc": timestamp,
         "train_only": bool(args.train_only), "n_train_rows": int(len(bundle["labels"])),
+        "dropped_benign_kinds": list(dropped_kinds),
+        "n_dropped_benign_rows": int(n_dropped_benign_rows),
     }
     with (out_dir / "meta.json").open("w", encoding="utf-8") as handle:
         json.dump(meta, handle, indent=2)
@@ -256,6 +328,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--train-only", action="store_true", help="Fit on the released train split only (12,344 rows), not train+val; matched-data sensitivity check against the encoder baselines")
+    parser.add_argument("--drop-benign-kinds", default="", help="Comma-separated benign_kind values whose benign (label 0) rows are dropped after loading (and after --train-only); attack rows stay. Default: none. With the default --out, writes to runs/label_sensitivity/fusion/<config>")
     return parser.parse_args()
 
 

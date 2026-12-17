@@ -1,6 +1,6 @@
 # Provenance of the released results
 
-Each artefact records the git commit that was checked out when it was produced. Artefacts were produced over several commits as the experiments grew (amendments A1-A13), so different files name different commits. Old records are not rewritten; this page explains the chain.
+Each artefact records the git commit that was checked out when it was produced. Artefacts were produced over several commits as the experiments grew (amendments A1-A16), so different files name different commits. Old records are not rewritten; this page explains the chain.
 
 ## Code, data and release
 
@@ -9,7 +9,9 @@ Each artefact records the git commit that was checked out when it was produced. 
 | Released code and evidence package | `results/repro/MANIFEST.json` (`git_head`; `tracked_changes` false means no uncommitted code outside `results/`) | the release commit |
 | Report inputs and outputs | `results/RESULTS_MANIFEST.json` (`git_head`, `tracked_changes`, SHA-256 of every input and output, including internal `runs/` files that are not released) | regenerated at the release commit |
 | Dataset | `results/repro/dataset_checksums.json` | ChatGPhish 2026-12-09, `sha256(SHA256SUMS.txt)` = `78e8977e…7d73`, 107 of 107 files verified |
+| Human labels | `results/human_audit.md` (aggregates only) | Exported from the labelling site on 2026-12-17; aggregates released only, private labels and key not released |
 | Independent payloads | `results/repro/independent_payloads.py`, `tools_local/independent_bank/GENERATION.md`, `payloads_sha256` in `results/repro/independent_bank*_build_meta.json` | 200 payloads, written 2026-12-13 |
+| BrowseSafe-Bench | `results/browsesafe.md`, `results/browsesafe.json` | Test split revision `b506fb5bc7fd4472c8738055a67a0ef6406afdc9`, sha256 `00cbad96b60fee46e016d79af6981fb221384c61f12cf28b4f04b5a6420573d0`, card licence MIT; only ids, labels and scores are released, no page text |
 
 `tracked_changes` / `uncommitted_code_changes` ignore `results/`, which the report itself rewrites. Records written before 2026-12-13 have no such flag.
 
@@ -31,3 +33,5 @@ Code changes after a model was fitted did not touch its training path, except wh
 1. Check the dataset with `python -m fusion.export_repro` (it fails on any checksum mismatch).
 2. Recompute test metrics from `results/repro/test_unpaired_scores.csv` and the independent-payload metrics from `results/repro/independent_bank*_rows.csv` and `*_scores.csv` with `fusion.stats` (no dataset access needed).
 3. Retrain with the commands in `docs/REPRODUCIBILITY.md`; GPU results can differ slightly across hardware and library versions (`requirements.txt`, `requirements-deberta.txt`).
+
+The A15 label-sensitivity retrains and the A16 BrowseSafe-Bench scores were produced on 2026-12-17 from the working tree on top of `e2ad0b3`, before that code was committed; the same code was committed afterwards on the same day, with report text, a post hoc report section and tests added after the scoring runs. The reports were then regenerated from a clean checkout.

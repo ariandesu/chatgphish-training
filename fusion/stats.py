@@ -186,6 +186,96 @@ def cluster_ci(
     }
 
 
+def _unit_pools(labels: ArrayLike, units: ArrayLike) -> list[np.ndarray]:
+    """Row-index pools for whole resampling units, in sorted unit order.
+
+    One int64 array per distinct ``str(unit)``; every unit must hold at
+    least one row of each label, and at least two units must exist.
+    """
+    labels_array = np.asarray(labels)
+    units_array = np.asarray(units, dtype=object)
+    if labels_array.shape != units_array.shape:
+        raise ValueError("labels and units must have the same shape")
+    label_values = labels_array.ravel()
+    unit_values = units_array.ravel()
+    buckets: dict[str, list[int]] = {}
+    for position, key in enumerate(unit_values):
+        buckets.setdefault(str(key), []).append(position)
+    if len(buckets) < 2:
+        raise ValueError("at least two units are required")
+    pools = [np.asarray(buckets[key], dtype=np.int64) for key in sorted(buckets)]
+    for key, pool in zip(sorted(buckets), pools):
+        unit_labels = label_values[pool]
+        if not ((unit_labels == 0).any() and (unit_labels == 1).any()):
+            raise ValueError(f"unit {key!r} does not hold both labels")
+    return pools
+
+
+def unit_ci(
+    y: ArrayLike, s: ArrayLike, units: ArrayLike,
+    B: int = 2000, seed: int = 13, metric: Metric = roc_auc_score,
+) -> dict[str, float | int]:
+    """95% whole-unit bootstrap interval for one score vector.
+
+    Units holding rows of both labels are resampled whole with
+    replacement, so all rows of a drawn unit enter the replicate
+    together. Returns the full-data estimate, its 95% percentile
+    interval and the number of units.
+    """
+    labels, scores = _as_vectors(y, s)
+    pools = _unit_pools(labels, np.asarray(units, dtype=object).ravel())
+    rng = np.random.default_rng(seed)
+    estimates = np.empty(B, dtype=np.float64)
+    for replicate in range(B):
+        draws = rng.integers(0, len(pools), size=len(pools))
+        take = np.concatenate([pools[draw] for draw in draws])
+        estimates[replicate] = metric(labels[take], scores[take])
+    low, high = np.percentile(estimates, [2.5, 97.5])
+    return {
+        "estimate": float(metric(labels, scores)),
+        "ci95_low": float(low),
+        "ci95_high": float(high),
+        "n_units": len(pools),
+    }
+
+
+def unit_paired_bootstrap(
+    y: ArrayLike, s_a: ArrayLike, s_b: ArrayLike, units: ArrayLike,
+    B: int = 2000, seed: int = 13, metric: Metric = roc_auc_score,
+) -> dict[str, float | int]:
+    """Paired whole-unit bootstrap of ``metric(a) - metric(b)``.
+
+    Units holding rows of both labels are resampled whole with
+    replacement and the same row index scores both models. Returns the
+    full-data delta, its 95% percentile interval, the two-sided
+    ``2 * min(P(delta <= 0), P(delta >= 0))`` p-value with the plus-one
+    correction ``(1 + count) / (B + 1)`` for each tail, capped at 1, and
+    the unit count.
+    """
+    labels, scores_a = _as_vectors(y, s_a)
+    _, scores_b = _as_vectors(y, s_b)
+    pools = _unit_pools(labels, np.asarray(units, dtype=object).ravel())
+    delta = float(metric(labels, scores_a) - metric(labels, scores_b))
+    rng = np.random.default_rng(seed)
+    deltas = np.empty(B, dtype=np.float64)
+    for replicate in range(B):
+        draws = rng.integers(0, len(pools), size=len(pools))
+        take = np.concatenate([pools[draw] for draw in draws])
+        deltas[replicate] = metric(labels[take], scores_a[take]) - metric(
+            labels[take], scores_b[take]
+        )
+    low, high = np.percentile(deltas, [2.5, 97.5])
+    below = (1.0 + float(np.sum(deltas <= 0.0))) / (B + 1.0)
+    above = (1.0 + float(np.sum(deltas >= 0.0))) / (B + 1.0)
+    return {
+        "delta": delta,
+        "ci95_low": float(low),
+        "ci95_high": float(high),
+        "p_value": float(min(1.0, 2.0 * min(below, above))),
+        "n_units": len(pools),
+    }
+
+
 def holm(pvalues: Mapping[str, float],
          alpha: float = ALPHA) -> dict[str, dict[str, float | bool]]:
     """Holm step-down adjustment over the declared comparison family.
@@ -214,4 +304,4 @@ def holm(pvalues: Mapping[str, float],
 
 
 __all__ = ["ALPHA", "N_BINS", "cluster_ci", "cluster_ids", "holm", "metrics",
-           "paired_bootstrap"]
+           "paired_bootstrap", "unit_ci", "unit_paired_bootstrap"]

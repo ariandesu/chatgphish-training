@@ -99,10 +99,10 @@ def _main_table(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                          "auroc_ci95": [ci["ci95_low"], ci["ci95_high"]],
                          "n_attack_clusters": ci["n_attack_clusters"],
                          "n_benign_clusters": ci["n_benign_clusters"], "n_rows": int(mask.sum())}
-    keys = ("auroc", "auprc", "pauroc_0_05", "tpr_at_oof_1pct", "fpr_at_oof_1pct",
+    keys = ("auroc", "auprc", "pauroc_0_05", "tpr_at_fpr_1pct", "tpr_at_oof_1pct", "fpr_at_oof_1pct",
             "tpr_at_oof_5pct", "fpr_at_oof_5pct", "f1_at_oof_f1", "mcc_at_oof_f1",
             "ece", "brier")
-    header = ("Model", "AUROC", "95% CI", "AUPRC", "pAUROC@5%", "TPR@1%", "FPR@1%",
+    header = ("Model", "AUROC", "95% CI", "AUPRC", "pAUROC@5%", "TPR@FPR=1%", "TPR@1%", "FPR@1%",
               "TPR@5%", "FPR@5%", "F1", "MCC", "ECE", "Brier", "thr_1%", "thr_5%",
               "thr_F1", "attack cl.", "benign cl.")
     rows = []
@@ -116,12 +116,70 @@ def _main_table(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     n_attack = len(set(clusters[labels == 1].tolist()))
     n_benign = len(set(clusters[labels == 0].tolist()))
     note = (f"{len(labels)} unpaired rows; {n_attack} attack and {n_benign} benign clusters. "
-            "AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF.")
+            "AUROC intervals: 95% two-level cluster bootstrap; thresholds: frozen OOF."
+            " TPR@FPR=1% is read from each model's own test ROC curve at a common 1% FPR "
+            "(descriptive, not a deployable threshold); TPR@1% and FPR@1% use the frozen threshold.")
     _write(RESULTS / "main_table.md", "\n\n".join(["# Main results", note, _table(header, rows)]))
     _json(RESULTS / "main_table.json",
           {"n_rows": len(labels), "n_attack_clusters": n_attack,
            "n_benign_clusters": n_benign, "models": payload})
     return payload
+
+
+def _common_fpr(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
+                clusters: np.ndarray, labels: np.ndarray) -> None:
+    """Detection rate at a common test FPR (amendment A15)."""
+    note = ("Every model is read at the same false-positive rate on the unpaired test set. "
+            "With 664 benign rows, 1% FPR is about 6 false alarms, so these values have wide "
+            "intervals. Descriptive, no Holm adjustment.")
+    targets = (0.01, 0.05)
+    model_names = [name for name in models if name in frame]
+    fusion_name = next((name for name in model_names if name.startswith("fusion")), None)
+    per_model: dict[str, Any] = {}
+    model_rows: list[list[Any]] = []
+    for name in model_names:
+        values = frame[name].to_numpy(dtype=float)
+        mask = np.isfinite(values)
+        per_model[name] = {}
+        for target in targets:
+            def metric(labels, scores, target=target):
+                return stats._tpr_at_fpr(labels, scores, target)
+
+            ci = stats.cluster_ci(labels[mask], values[mask], clusters[mask],
+                                  B=B, seed=SEED, metric=metric)
+            per_model[name][str(target)] = ci
+            model_rows.append([name, _fmt(target), _fmt(ci["estimate"]),
+                               f"[{_fmt(ci['ci95_low'])}, {_fmt(ci['ci95_high'])}]"])
+    comparisons: dict[str, Any] = {}
+    comparison_rows: list[list[Any]] = []
+    if fusion_name is not None:
+        fusion_values = frame[fusion_name].to_numpy(dtype=float)
+        for other in model_names:
+            if other == fusion_name:
+                continue
+            other_values = frame[other].to_numpy(dtype=float)
+            mask = np.isfinite(fusion_values) & np.isfinite(other_values)
+            comparisons[other] = {}
+            for target in targets:
+                def metric(labels, scores, target=target):
+                    return stats._tpr_at_fpr(labels, scores, target)
+
+                cell = stats.paired_bootstrap(labels[mask], fusion_values[mask],
+                                              other_values[mask], clusters[mask],
+                                              B=B, seed=SEED, metric=metric)
+                comparisons[other][str(target)] = cell
+                comparison_rows.append([other, _fmt(target), _fmt(cell["delta"]),
+                                        f"[{_fmt(cell['ci95_low'])}, {_fmt(cell['ci95_high'])}]",
+                                        _fmt(cell["p_value"])])
+    payload = {"note": note, "B": B, "seed": SEED, "fpr_targets": list(targets),
+               "fusion_model": fusion_name, "models": per_model,
+               "comparisons": comparisons}
+    lines = ["# Detection rate at a common test FPR (amendment A15)", note,
+             _table(("Model", "FPR target", "TPR", "95% CI"), model_rows),
+             _table(("Comparator", "FPR target", "Delta TPR (FusionNN minus comparator)",
+                     "95% CI", "p (raw)"), comparison_rows)]
+    _write(RESULTS / "common_fpr.md", "\n\n".join(lines))
+    _json(RESULTS / "common_fpr.json", payload)
 
 
 def _decision(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
@@ -1039,6 +1097,7 @@ def main() -> None:
     clusters = stats.cluster_ids(frame)
     labels = frame["label"].to_numpy(dtype=np.int64)
     _main_table(frame, models, clusters, labels)
+    _common_fpr(frame, models, clusters, labels)
     _decision(frame, models, clusters, labels)
     bf16_files = _bf16_sensitivity(frame, models, clusters, labels, ROOT)
     human_subset_files = _human_subset(frame, models, clusters, labels, ROOT)
