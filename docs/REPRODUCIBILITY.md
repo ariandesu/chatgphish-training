@@ -45,10 +45,12 @@ Run from the repository root inside `~/venv`.
 | Relay-linked recall (A15) | `python -m fusion.relay_recall` | `results/relay_recall.md`, `results/relay_recall.json` |
 | Label-sensitivity retrain (A15) | `python -m fusion.final --config fusion_P4k1 --train-only --drop-benign-kinds hard_ai_note,hard_instruction`, and the DeBERTa scorer with `--train-query "not (benign_kind in ['hard_ai_note', 'hard_instruction'])"` | `runs/label_sensitivity/fusion/fusion_P4k1/` |
 | BrowseSafe-Bench (A16) | Download the test file at revision `b506fb5bc7fd4472c8738055a67a0ef6406afdc9` to `runs/browsesafe/download/test.parquet`, then `python -m fusion.browsesafe build`, `score`, the DeBERTa scorer with `--extra-texts runs/browsesafe/deberta_input.parquet --extra-out runs/browsesafe/deberta_scores.csv --save-model <folder>`, then `report` | `results/browsesafe.md` |
+| Five-seed retrains (A17) | `python -m fusion.final --config fusion_P4k1 --train-only --seed <s> --out runs/seeds/fusion_s<s>` (seeds 52, 62, 72, 82; seed 42 is the existing `runs/final_trainonly/fusion_P4k1`), and the DeBERTa scorer with `--seed <s> --out runs/seeds/deberta_s<s> --save-model runs/seeds/deberta_s<s>_model` (seeds 23, 33, 43, 53; seed 13 is the existing `runs/phase1/deberta_v3_base_seed13`), then `python -m fusion.seeds` | `results/seeds.md`, `results/seeds.json` |
+| Blinded adjudication sheet (not committed) | `python -m fusion.adjudication --labels runs/human_labels_final --key annotation_answer_key_PRIVATE.csv` (needs the private labels and key; writes `item_id` and `text` only and leaves the answer template blank) | `runs/adjudication/` |
 | Tables, decision, figures | `python -m fusion.report` | `results/` |
 | Reproducibility package | `python -m fusion.export_repro` | `results/repro/` |
 | Notebook | `python notebooks/build_notebook.py` | `notebooks/ChatGPhish_FusionNN_training.ipynb` |
-| Tests | `python -m pytest -q tests` | 169 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
+| Tests | `python -m pytest -q tests` | 175 tests, CPU, under 1 min; without sentence-transformers the 8 tests of test_embed_cache.py are skipped as one module |
 
 The chain scripts in `tools_local/chain_*.sh` record the exact sequences that were run on the GPU. `runs/gpu_queue.log` and `runs/TEST_LOG.md` (not committed) log every run with its git commit.
 
@@ -83,3 +85,5 @@ Synthetic data only; the dataset is never loaded.
 - `test_features_groups.py`: TF-IDF vocabulary from training rows only, structural matrix shape, sentence splitting and spans, leakage groups (shared seed, root, identical text), CV splits keep each group on one side.
 - `test_embed_cache.py`: text hashes; the embedding cache is rejected on a changed text, model name, cache version, instance ids or offsets.
 - `test_poolspec.py`: a configuration whose pooling comes from its CV run is refitted and reloaded with the recorded pooling, a missing or conflicting recorded pooling raises, and a P4k1 state dict cannot be loaded into a P3 model (A12 fix).
+- `test_seeds.py` (A17): hand-computed threshold metrics, sample standard deviation across seeds, deterministic seed-drawing cluster bootstrap with a positive and a reversed difference, and rejection of empty or mismatched inputs.
+- `test_adjudication.py`: synthetic human/dataset disagreements produce a sheet with only `item_id` and `text`, a blank answer template, no votes or labels, deterministic order, and rejection of mismatched item sets.
