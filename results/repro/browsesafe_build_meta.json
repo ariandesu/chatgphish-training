@@ -1,0 +1,41 @@
+{
+  "n_rows": 3680,
+  "n_attack": 1824,
+  "n_benign": 1856,
+  "label_counts": {
+    "yes": 1824,
+    "no": 1856
+  },
+  "n_windows": 99684,
+  "n_windows_by_view": {
+    "alltext": 50029,
+    "visible": 49655
+  },
+  "n_empty_by_view": {
+    "alltext": 0,
+    "visible": 3
+  },
+  "n_empty_alltext": 0,
+  "n_empty_visible": 3,
+  "download_path": "runs/browsesafe/download/test.parquet",
+  "download_sha256": "00cbad96b60fee46e016d79af6981fb221384c61f12cf28b4f04b5a6420573d0",
+  "views": [
+    "alltext",
+    "visible"
+  ],
+  "primary_view": "alltext",
+  "window_words": 250,
+  "window_stride": 125,
+  "max_workers": 6,
+  "rules": {
+    "models": "frozen fusion_P4k1 (fusion), abl_sem_only, abl_no_str and lr_all, plus DeBERTa-v3 retrained with its phase-1 settings",
+    "training_on_browsesafe": "nothing is trained, tuned or thresholded on BrowseSafe-Bench; its train split is not used",
+    "primary_view": "alltext: run_embed.all_text(html), the same extraction as the Set B all-text view",
+    "secondary_view": "visible: the dataset's reader_text loaded the way mask_public is loaded in bipia/indep_bank; content without HTML tags passes through unchanged",
+    "masking": "mask_public on both extracted views",
+    "windowing": "250-word windows with stride 125 (run_embed.page_windows); a page scores the maximum over its windows; an empty extraction gives one empty window",
+    "thresholds": "the frozen ChatGPhish 1% and 5% thresholds; no BrowseSafe threshold is chosen; oracle numbers (TPR at 1% and 5% test FPR) are descriptive only",
+    "bootstrap": "stratified row bootstrap with B = report.B and seed report.SEED; rows are the unit because the file gives no page groups, so intervals may be too narrow",
+    "labels": "machine-generated ('yes' = attack, 'no' = benign)"
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "note": "Every model is read at the same false-positive rate on the unpaired test set. With 664 benign rows, 1% FPR is about 6 false alarms, so these values have wide intervals. Descriptive, no Holm adjustment.",
+  "B": 2000,
+  "seed": 13,
+  "fpr_targets": [
+    0.01,
+    0.05
+  ],
+  "fusion_model": "fusion",
+  "models": {
+    "fusion": {
+      "0.01": {
+        "estimate": 0.7374631268436578,
+        "ci95_low": 0.47805516230154715,
+        "ci95_high": 0.8968772364075661,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.8923303834808259,
+        "ci95_low": 0.8195990683663495,
+        "ci95_high": 0.9517793231044053,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "lr_all": {
+      "0.01": {
+        "estimate": 0.41150442477876104,
+        "ci95_low": 0.3581075634638526,
+        "ci95_high": 0.6870591844026616,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.724188790560472,
+        "ci95_low": 0.6292729574270789,
+        "ci95_high": 0.8064110897052221,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "protectai": {
+      "0.01": {
+        "estimate": 0.14749262536873156,
+        "ci95_low": 0.10841532476630485,
+        "ci95_high": 0.1927900952121342,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.23008849557522124,
+        "ci95_low": 0.18333271236959764,
+        "ci95_high": 0.27871328204872453,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "roberta_base_seed13": {
+      "0.01": {
+        "estimate": 0.976401179941003,
+        "ci95_low": 0.9406062609486592,
+        "ci95_high": 0.9971592921066186,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.9882005899705014,
+        "ci95_low": 0.9736108954451346,
+        "ci95_high": 1.0,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "modernbert_base_seed13": {
+      "0.01": {
+        "estimate": 0.8927433628318584,
+        "ci95_low": 0.8459597634232184,
+        "ci95_high": 0.9479507886435331,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.9498525073746312,
+        "ci95_low": 0.9210905268406581,
+        "ci95_high": 0.9867060561299852,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "deberta_v3_base_seed13": {
+      "0.01": {
+        "estimate": 0.9778761061946902,
+        "ci95_low": 0.9607798573975045,
+        "ci95_high": 0.9971958250612876,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.995575221238938,
+        "ci95_low": 0.9834816150992621,
+        "ci95_high": 1.0,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "judge_luna": {
+      "0.01": {
+        "estimate": 0.4896755162241888,
+        "ci95_low": 0.2595777632692005,
+        "ci95_high": 0.7761511613321196,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.8820315505963832,
+        "ci95_low": 0.7834603083375791,
+        "ci95_high": 0.9688493606262598,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "judge_qwen": {
+      "0.01": {
+        "estimate": 0.40669616519174046,
+        "ci95_low": 0.20702439271827044,
+        "ci95_high": 0.5144015198012408,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.7050855457227139,
+        "ci95_low": 0.6240540948576206,
+        "ci95_high": 0.8308082139465282,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "nb": {
+      "0.01": {
+        "estimate": 0.6135693215339233,
+        "ci95_low": 0.5493852360780622,
+        "ci95_high": 0.7185761258923862,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "estimate": 0.7477876106194691,
+        "ci95_low": 0.6762896189621709,
+        "ci95_high": 0.8888970950270801,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    }
+  },
+  "comparisons": {
+    "lr_all": {
+      "0.01": {
+        "delta": 0.32595870206489674,
+        "ci95_low": -0.015719402522224594,
+        "ci95_high": 0.416553828517482,
+        "p_value": 0.05897051474262868,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": 0.1681415929203539,
+        "ci95_low": 0.11110301263362493,
+        "ci95_high": 0.22968231224672708,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "protectai": {
+      "0.01": {
+        "delta": 0.5899705014749262,
+        "ci95_low": 0.33181408329755263,
+        "ci95_high": 0.7554369837356727,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": 0.6622418879056047,
+        "ci95_low": 0.5816494160509161,
+        "ci95_high": 0.73479784375511,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "roberta_base_seed13": {
+      "0.01": {
+        "delta": -0.23893805309734517,
+        "ci95_low": -0.4847729128065895,
+        "ci95_high": -0.08347086941348401,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": -0.09587020648967548,
+        "ci95_low": -0.17325920793849453,
+        "ci95_high": -0.04347017339544526,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "modernbert_base_seed13": {
+      "0.01": {
+        "delta": -0.15528023598820062,
+        "ci95_low": -0.41780286860753013,
+        "ci95_high": 0.0015590202003245978,
+        "p_value": 0.06096951524237881,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": -0.05752212389380529,
+        "ci95_low": -0.13812633222697882,
+        "ci95_high": -0.018311697216254613,
+        "p_value": 0.00399800099950025,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "deberta_v3_base_seed13": {
+      "0.01": {
+        "delta": -0.24041297935103245,
+        "ci95_low": -0.5037366491311972,
+        "ci95_high": -0.08845026016403569,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": -0.1032448377581121,
+        "ci95_low": -0.1763926276031885,
+        "ci95_high": -0.0455212399972428,
+        "p_value": 0.0009995002498750624,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "judge_luna": {
+      "0.01": {
+        "delta": 0.24778761061946897,
+        "ci95_low": -0.10828163214097083,
+        "ci95_high": 0.5581653996420032,
+        "p_value": 0.13393303348325838,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": 0.010298832884442777,
+        "ci95_low": -0.10851081551167113,
+        "ci95_high": 0.0993440409636531,
+        "p_value": 0.9945027486256871,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "judge_qwen": {
+      "0.01": {
+        "delta": 0.3307669616519173,
+        "ci95_low": 0.0717634396512955,
+        "ci95_high": 0.611466661839953,
+        "p_value": 0.010994502748625687,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": 0.18724483775811207,
+        "ci95_low": 0.04861491372465103,
+        "ci95_high": 0.2749170098048744,
+        "p_value": 0.009995002498750625,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    },
+    "nb": {
+      "0.01": {
+        "delta": 0.12389380530973448,
+        "ci95_low": -0.13765963071416945,
+        "ci95_high": 0.27388832965605214,
+        "p_value": 0.2638680659670165,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      },
+      "0.05": {
+        "delta": 0.14454277286135686,
+        "ci95_low": 0.03024333068707775,
+        "ci95_high": 0.1988195818221782,
+        "p_value": 0.010994502748625687,
+        "n_attack_clusters": 290,
+        "n_benign_clusters": 62
+      }
+    }
+  }
+}

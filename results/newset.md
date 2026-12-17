@@ -4,25 +4,25 @@ Random English Wikipedia articles not in the dataset (CC BY-SA 4.0), cut to 240-
 
 ## (a) Metrics by row set
 
-441 rows from 147 pages: 147 attack rows in 147 insertion clusters, 147 benign-insertion rows and 147 clean rows in 294 benign clusters. AUROC intervals: 95% two-level cluster bootstrap, B = 2000, seed 13.
+441 rows from 147 pages: 147 attack rows in 147 insertion clusters, 147 benign-insertion rows and 147 clean rows in 294 benign clusters. AUROC intervals: 95% bootstrap, B = 2000, seed 13; pages are the resampling unit, all rows of a page are kept together. Paired comparisons: Holm over the listed comparisons, descriptive.
 
 | Model | Row set | n rows | AUROC | 95% CI | AUPRC | TPR@1% | FPR@1% | TPR@5% | FPR@5% | attack cl. | benign cl. |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| fusion | all | 441 | 0.6140 | [0.5567, 0.6686] | 0.4806 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 294 |
-| fusion | attack_vs_benign_insertion | 294 | 0.6150 | [0.5537, 0.6778] | 0.6357 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 147 |
-| fusion | attack_vs_clean | 294 | 0.6129 | [0.5485, 0.6744] | 0.6335 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 147 |
-| abl_sem_only | all | 441 | 0.6220 | [0.5607, 0.6784] | 0.5446 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 294 |
-| abl_sem_only | attack_vs_benign_insertion | 294 | 0.6222 | [0.5547, 0.6815] | 0.6797 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 147 |
-| abl_sem_only | attack_vs_clean | 294 | 0.6219 | [0.5525, 0.6825] | 0.6805 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 147 |
-| abl_no_str | all | 441 | 0.6327 | [0.5753, 0.6876] | 0.5060 | 0.0340 | 0.0000 | 0.0816 | 0.0034 | 147 | 294 |
-| abl_no_str | attack_vs_benign_insertion | 294 | 0.6358 | [0.5747, 0.6980] | 0.6595 | 0.0340 | 0.0000 | 0.0816 | 0.0000 | 147 | 147 |
-| abl_no_str | attack_vs_clean | 294 | 0.6296 | [0.5649, 0.6916] | 0.6524 | 0.0340 | 0.0000 | 0.0816 | 0.0068 | 147 | 147 |
-| lr_all | all | 441 | 0.5810 | [0.5240, 0.6372] | 0.4563 | 0.0408 | 0.0034 | 0.1361 | 0.0306 | 147 | 294 |
-| lr_all | attack_vs_benign_insertion | 294 | 0.5726 | [0.5071, 0.6363] | 0.6102 | 0.0408 | 0.0068 | 0.1361 | 0.0204 | 147 | 147 |
-| lr_all | attack_vs_clean | 294 | 0.5893 | [0.5221, 0.6528] | 0.6164 | 0.0408 | 0.0000 | 0.1361 | 0.0408 | 147 | 147 |
-| deberta_v3_base_seed13 | all | 441 | 0.7722 | [0.7206, 0.8214] | 0.7356 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 294 |
-| deberta_v3_base_seed13 | attack_vs_benign_insertion | 294 | 0.7490 | [0.6887, 0.8051] | 0.8099 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 147 |
-| deberta_v3_base_seed13 | attack_vs_clean | 294 | 0.7955 | [0.7396, 0.8433] | 0.8338 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 147 |
+| fusion | all | 441 | 0.6140 | [0.5749, 0.6530] | 0.4806 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 294 |
+| fusion | attack_vs_benign_insertion | 294 | 0.6150 | [0.5753, 0.6539] | 0.6357 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 147 |
+| fusion | attack_vs_clean | 294 | 0.6129 | [0.5726, 0.6524] | 0.6335 | 0.0068 | 0.0000 | 0.0680 | 0.0000 | 147 | 147 |
+| abl_sem_only | all | 441 | 0.6220 | [0.5740, 0.6707] | 0.5446 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 294 |
+| abl_sem_only | attack_vs_benign_insertion | 294 | 0.6222 | [0.5739, 0.6708] | 0.6797 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 147 |
+| abl_sem_only | attack_vs_clean | 294 | 0.6219 | [0.5718, 0.6723] | 0.6805 | 0.0272 | 0.0000 | 0.0476 | 0.0000 | 147 | 147 |
+| abl_no_str | all | 441 | 0.6327 | [0.5933, 0.6737] | 0.5060 | 0.0340 | 0.0000 | 0.0816 | 0.0034 | 147 | 294 |
+| abl_no_str | attack_vs_benign_insertion | 294 | 0.6358 | [0.5955, 0.6776] | 0.6595 | 0.0340 | 0.0000 | 0.0816 | 0.0000 | 147 | 147 |
+| abl_no_str | attack_vs_clean | 294 | 0.6296 | [0.5899, 0.6712] | 0.6524 | 0.0340 | 0.0000 | 0.0816 | 0.0068 | 147 | 147 |
+| lr_all | all | 441 | 0.5810 | [0.5474, 0.6170] | 0.4563 | 0.0408 | 0.0034 | 0.1361 | 0.0306 | 147 | 294 |
+| lr_all | attack_vs_benign_insertion | 294 | 0.5726 | [0.5360, 0.6110] | 0.6102 | 0.0408 | 0.0068 | 0.1361 | 0.0204 | 147 | 147 |
+| lr_all | attack_vs_clean | 294 | 0.5893 | [0.5578, 0.6248] | 0.6164 | 0.0408 | 0.0000 | 0.1361 | 0.0408 | 147 | 147 |
+| deberta_v3_base_seed13 | all | 441 | 0.7722 | [0.7273, 0.8157] | 0.7356 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 294 |
+| deberta_v3_base_seed13 | attack_vs_benign_insertion | 294 | 0.7490 | [0.7011, 0.7956] | 0.8099 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 147 |
+| deberta_v3_base_seed13 | attack_vs_clean | 294 | 0.7955 | [0.7502, 0.8371] | 0.8338 | 0.0816 | 0.0000 | 0.1701 | 0.0000 | 147 | 147 |
 
 All models scored.
 
@@ -62,11 +62,11 @@ False positive rates are computed on all rows, separately for clean rows and for
 
 ## (d) Paired comparison against FusionNN on all rows
 
-Paired over the same rows; descriptive, no Holm adjustment.
+Paired over the same rows; pages are the resampling unit, all rows of a page are kept together, Holm over the listed comparisons, descriptive.
 
-| Comparison | Delta AUROC | 95% CI | p (raw) |
-| --- | --- | --- | --- |
-| fusion_minus_abl_sem_only | -0.0080 | [-0.0729, 0.0574] | 0.8086 |
-| fusion_minus_abl_no_str | -0.0187 | [-0.0679, 0.0284] | 0.4398 |
-| fusion_minus_lr_all | 0.0330 | [-0.0253, 0.0908] | 0.2629 |
-| fusion_minus_deberta_v3_base_seed13 | -0.1582 | [-0.2301, -0.0845] | 0.0010 |
+| Comparison | Delta AUROC | 95% CI | p (raw) | p (Holm) |
+| --- | --- | --- | --- | --- |
+| fusion_minus_abl_sem_only | -0.0080 | [-0.0559, 0.0386] | 0.7746 | 0.7746 |
+| fusion_minus_abl_no_str | -0.0187 | [-0.0587, 0.0193] | 0.3818 | 0.7636 |
+| fusion_minus_lr_all | 0.0330 | [-0.0090, 0.0780] | 0.1459 | 0.4378 |
+| fusion_minus_deberta_v3_base_seed13 | -0.1582 | [-0.2147, -0.0990] | 0.0010 | 0.0040 |

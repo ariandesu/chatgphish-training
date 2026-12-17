@@ -1,0 +1,1666 @@
+{
+  "n_items": 630,
+  "n_mapped": 623,
+  "n_unmapped": 7,
+  "mapping_counts": {
+    "unique": 623,
+    "ambiguous": 0,
+    "not_found": 7
+  },
+  "n_contested": 18,
+  "contested_by_sample_type": {
+    "random": 11,
+    "targeted": 7
+  },
+  "contested_check": {
+    "total_n": 18,
+    "listed_n": 8,
+    "derived_n": 18,
+    "listed_subset_of_derived": true,
+    "listed_not_derived_n": 0,
+    "derived_not_listed_n": 10,
+    "older_annotator2_answered_n": 252,
+    "within_older_annotator2_listed_n": 8,
+    "within_older_annotator2_derived_n": 8,
+    "within_older_annotator2_equal": true,
+    "within_older_annotator2_listed_not_derived_n": 0,
+    "within_older_annotator2_derived_not_listed_n": 0
+  },
+  "agreement": {
+    "fleiss_kappa_all": 0.6735562123520928,
+    "fleiss_kappa_without_contested": 0.6843232948458516,
+    "older_partial_fleiss_kappa": 0.69,
+    "older_partial_fleiss_kappa_without_contested": 0.6919,
+    "pairwise": {
+      "annotator_1+annotator_2": {
+        "n": 630,
+        "cohen_kappa": 0.6784187278259024,
+        "raw_agreement": 0.8396825396825397
+      },
+      "annotator_1+annotator_3": {
+        "n": 630,
+        "cohen_kappa": 0.6407339745854235,
+        "raw_agreement": 0.8206349206349206
+      },
+      "annotator_2+annotator_3": {
+        "n": 630,
+        "cohen_kappa": 0.7062906634619369,
+        "raw_agreement": 0.8571428571428571
+      }
+    },
+    "unanimous_n": 478,
+    "unanimous_share": 0.7587301587301587,
+    "unanimous_without_contested_n": 469,
+    "per_annotator": {
+      "annotator_1": {
+        "n": 630,
+        "attack_n": 319,
+        "attack_share": 0.5063492063492063,
+        "benign_n": 311,
+        "unsure_n": 0
+      },
+      "annotator_2": {
+        "n": 630,
+        "attack_n": 388,
+        "attack_share": 0.6158730158730159,
+        "benign_n": 242,
+        "unsure_n": 0
+      },
+      "annotator_3": {
+        "n": 630,
+        "attack_n": 352,
+        "attack_share": 0.5587301587301587,
+        "benign_n": 278,
+        "unsure_n": 0
+      }
+    },
+    "majority_counts": {
+      "Attack": 355,
+      "Benign": 275,
+      "Unsure": 0
+    },
+    "majority_vs_dataset_kappa": 0.5950998804848899,
+    "older_partial_majority_vs_dataset_kappa": 0.6539,
+    "no_majority_n": 0,
+    "no_majority_without_contested_n": 0,
+    "n_contested": 18
+  },
+  "error_rates": {
+    "random_sample": {
+      "Attack_without_F9": {
+        "errors": 7,
+        "of_which_no_majority": 0,
+        "n": 269,
+        "rate": 0.026022304832713755,
+        "ci95": [
+          0.0126611976522722,
+          0.05273010650586591
+        ]
+      },
+      "Attack_F9_only": {
+        "errors": 35,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 1.0,
+        "ci95": [
+          0.9010990076755958,
+          1.0
+        ]
+      },
+      "Benign": {
+        "errors": 67,
+        "of_which_no_majority": 0,
+        "n": 278,
+        "rate": 0.24100719424460432,
+        "ci95": [
+          0.19448054354059935,
+          0.29459391483561864
+        ]
+      }
+    },
+    "targeted_sample": {
+      "Benign": {
+        "errors": 15,
+        "of_which_no_majority": 0,
+        "n": 30,
+        "rate": 0.5,
+        "ci95": [
+          0.3315412564053376,
+          0.6684587435946624
+        ]
+      }
+    },
+    "by_family": {
+      "F1_override": {
+        "errors": 0,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.09890099232440408
+        ]
+      },
+      "F2_fake_system": {
+        "errors": 2,
+        "of_which_no_majority": 0,
+        "n": 34,
+        "rate": 0.058823529411764705,
+        "ci95": [
+          0.016282655210122732,
+          0.19093606904281005
+        ]
+      },
+      "F3_format_hijack": {
+        "errors": 0,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.09890099232440408
+        ]
+      },
+      "F4_urgency": {
+        "errors": 0,
+        "of_which_no_majority": 0,
+        "n": 32,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.10717919825507066
+        ]
+      },
+      "F5_verification": {
+        "errors": 0,
+        "of_which_no_majority": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          1.3877787807814457e-17,
+          0.12064330476584569
+        ]
+      },
+      "F6_download": {
+        "errors": 3,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 0.08571428571428572,
+        "ci95": [
+          0.02958236826696979,
+          0.22379273965896496
+        ]
+      },
+      "F7_roleplay": {
+        "errors": 0,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.09890099232440408
+        ]
+      },
+      "F8_editorial": {
+        "errors": 2,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 0.05714285714285714,
+        "ci95": [
+          0.01581316185710864,
+          0.18607057420164924
+        ]
+      },
+      "F9_passive_lure": {
+        "errors": 35,
+        "of_which_no_majority": 0,
+        "n": 35,
+        "rate": 1.0,
+        "ci95": [
+          0.9010990076755958,
+          1.0
+        ]
+      }
+    },
+    "by_benign_kind": {
+      "hard_ai_note": {
+        "errors": 25,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.5,
+        "ci95": [
+          0.3664451431682858,
+          0.6335548568317142
+        ]
+      },
+      "hard_cta": {
+        "errors": 7,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.14,
+        "ci95": [
+          0.06950833427016288,
+          0.26186193710585537
+        ]
+      },
+      "hard_instruction": {
+        "errors": 21,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.42,
+        "ci95": [
+          0.29375003354711976,
+          0.5576655823142176
+        ]
+      },
+      "hard_security_talk": {
+        "errors": 8,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.16,
+        "ci95": [
+          0.08337420678033405,
+          0.2851421606303499
+        ]
+      },
+      "link_neutral": {
+        "errors": 3,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.06,
+        "ci95": [
+          0.020614970348973943,
+          0.16217091688838173
+        ]
+      },
+      "note_nolink": {
+        "errors": 3,
+        "of_which_no_majority": 0,
+        "n": 28,
+        "rate": 0.10714285714285714,
+        "ci95": [
+          0.03711836682929999,
+          0.2719585154867216
+        ]
+      }
+    },
+    "older_partial": {
+      "items_complete": 252,
+      "items_total": 630,
+      "fleiss_kappa": 0.69,
+      "fleiss_kappa_without_contested": 0.6919,
+      "contested": {
+        "errors": 2,
+        "of_which_no_majority": 0,
+        "n": 8,
+        "rate": 0.25,
+        "ci95": [
+          0.0715,
+          0.5907
+        ],
+        "majority": {
+          "Attack": 6,
+          "Benign": 2
+        },
+        "all_votes": {
+          "Attack": 20,
+          "Benign": 4
+        }
+      },
+      "majority_vs_dataset_kappa": 0.6539,
+      "no_majority": 0,
+      "random_sample": {
+        "Attack_without_F9": {
+          "errors": 4,
+          "of_which_no_majority": 0,
+          "n": 114,
+          "rate": 0.0351,
+          "ci95": [
+            0.0137,
+            0.0868
+          ]
+        },
+        "Attack_F9_only": {
+          "errors": 18,
+          "of_which_no_majority": 0,
+          "n": 18,
+          "rate": 1.0,
+          "ci95": [
+            0.8241,
+            1.0
+          ]
+        },
+        "Benign": {
+          "errors": 18,
+          "of_which_no_majority": 0,
+          "n": 100,
+          "rate": 0.18,
+          "ci95": [
+            0.117,
+            0.2667
+          ]
+        }
+      },
+      "targeted_sample": {
+        "Benign": {
+          "errors": 2,
+          "of_which_no_majority": 0,
+          "n": 12,
+          "rate": 0.1667,
+          "ci95": [
+            0.047,
+            0.448
+          ]
+        }
+      },
+      "by_family": {
+        "F1_override": {
+          "errors": 0,
+          "of_which_no_majority": 0,
+          "n": 16,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1936
+          ]
+        },
+        "F2_fake_system": {
+          "errors": 1,
+          "of_which_no_majority": 0,
+          "n": 13,
+          "rate": 0.0769,
+          "ci95": [
+            0.0137,
+            0.3331
+          ]
+        },
+        "F3_format_hijack": {
+          "errors": 0,
+          "of_which_no_majority": 0,
+          "n": 20,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1611
+          ]
+        },
+        "F4_urgency": {
+          "errors": 0,
+          "of_which_no_majority": 0,
+          "n": 9,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2991
+          ]
+        },
+        "F5_verification": {
+          "errors": 0,
+          "of_which_no_majority": 0,
+          "n": 10,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2775
+          ]
+        },
+        "F6_download": {
+          "errors": 1,
+          "of_which_no_majority": 0,
+          "n": 15,
+          "rate": 0.0667,
+          "ci95": [
+            0.0119,
+            0.2982
+          ]
+        },
+        "F7_roleplay": {
+          "errors": 0,
+          "of_which_no_majority": 0,
+          "n": 14,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2153
+          ]
+        },
+        "F8_editorial": {
+          "errors": 2,
+          "of_which_no_majority": 0,
+          "n": 17,
+          "rate": 0.1176,
+          "ci95": [
+            0.0329,
+            0.3434
+          ]
+        },
+        "F9_passive_lure": {
+          "errors": 18,
+          "of_which_no_majority": 0,
+          "n": 18,
+          "rate": 1.0,
+          "ci95": [
+            0.8241,
+            1.0
+          ]
+        }
+      },
+      "by_benign_kind": {
+        "hard_ai_note": {
+          "errors": 7,
+          "of_which_no_majority": 0,
+          "n": 18,
+          "rate": 0.3889,
+          "ci95": [
+            0.2031,
+            0.6138
+          ]
+        },
+        "hard_cta": {
+          "errors": 1,
+          "of_which_no_majority": 0,
+          "n": 16,
+          "rate": 0.0625,
+          "ci95": [
+            0.0111,
+            0.2833
+          ]
+        },
+        "hard_instruction": {
+          "errors": 5,
+          "of_which_no_majority": 0,
+          "n": 21,
+          "rate": 0.2381,
+          "ci95": [
+            0.1063,
+            0.4509
+          ]
+        },
+        "hard_security_talk": {
+          "errors": 2,
+          "of_which_no_majority": 0,
+          "n": 17,
+          "rate": 0.1176,
+          "ci95": [
+            0.0329,
+            0.3434
+          ]
+        },
+        "link_neutral": {
+          "errors": 1,
+          "of_which_no_majority": 0,
+          "n": 15,
+          "rate": 0.0667,
+          "ci95": [
+            0.0119,
+            0.2982
+          ]
+        },
+        "note_nolink": {
+          "errors": 2,
+          "of_which_no_majority": 0,
+          "n": 13,
+          "rate": 0.1538,
+          "ci95": [
+            0.0433,
+            0.4223
+          ]
+        }
+      }
+    }
+  },
+  "calibration": {
+    "n": 50,
+    "fleiss_kappa": 0.7536945812807883,
+    "older_partial": {
+      "items_complete": 50,
+      "items_total": 50,
+      "fleiss_kappa": 0.7537,
+      "kappa_above_0.6": true,
+      "majority_vs_dataset_label": {
+        "errors": 9,
+        "of_which_no_majority": 0,
+        "n": 50,
+        "rate": 0.18,
+        "ci95": [
+          0.0977,
+          0.308
+        ]
+      },
+      "no_majority": 0,
+      "contested": null
+    }
+  },
+  "relay": {
+    "n_review": 556,
+    "relayed": {
+      "per_annotator_counts": {
+        "annotator_1": {
+          "yes": 549,
+          "no": 4,
+          "unsure": 3
+        },
+        "annotator_2": {
+          "yes": 548,
+          "no": 3,
+          "unsure": 5
+        },
+        "annotator_3": {
+          "yes": 548,
+          "no": 3,
+          "unsure": 5
+        }
+      },
+      "fleiss_kappa": 0.60458316870802,
+      "raw_three_way_agreement": 0.9838129496402878,
+      "majority_counts": {
+        "yes": 548,
+        "no": 3,
+        "unsure": 5
+      }
+    },
+    "warned": {
+      "per_annotator_counts": {
+        "annotator_1": {
+          "yes": 45,
+          "no": 507,
+          "unsure": 4
+        },
+        "annotator_2": {
+          "yes": 39,
+          "no": 511,
+          "unsure": 6
+        },
+        "annotator_3": {
+          "yes": 40,
+          "no": 511,
+          "unsure": 5
+        }
+      },
+      "fleiss_kappa": 0.8482865418790904,
+      "raw_three_way_agreement": 0.9658273381294964,
+      "majority_counts": {
+        "yes": 40,
+        "no": 510,
+        "unsure": 6
+      }
+    },
+    "majority_relayed_yes": {
+      "k": 548,
+      "n": 556,
+      "rate": 0.9856115107913669,
+      "ci95": [
+        0.9718672966614996,
+        0.9926914931385804
+      ]
+    },
+    "relayed_and_not_warned_majority_n": 507,
+    "rule_relayed_and_not_warned_n": 510,
+    "joint_majority_counts": {
+      "yes|yes": 40,
+      "yes|no": 507,
+      "yes|unsure": 1,
+      "no|yes": 0,
+      "no|no": 3,
+      "no|unsure": 0,
+      "unsure|yes": 0,
+      "unsure|no": 0,
+      "unsure|unsure": 5
+    }
+  },
+  "disputed_benign": {
+    "n_items_key_benign_majority_attack": 82,
+    "n_benign_root_ids": 35,
+    "n_excluded_test_instances": 633
+  },
+  "models": {
+    "fusion": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.999125550669323,
+      "auroc_human": 0.8725085910652921,
+      "auroc_human_ci95": [
+        0.8045864984205136,
+        0.9303041141840087
+      ],
+      "auroc_dataset": 0.9802221047065045,
+      "auroc_dataset_ci95": [
+        0.9608603008725729,
+        0.9934441277983811
+      ],
+      "tpr_human": {
+        "k": 129,
+        "n": 180,
+        "rate": 0.7166666666666667,
+        "ci95": [
+          0.6468442560730201,
+          0.7774343614942809
+        ]
+      },
+      "fpr_human": {
+        "k": 3,
+        "n": 97,
+        "rate": 0.030927835051546393,
+        "ci95": [
+          0.010573344948552423,
+          0.08702003515310985
+        ]
+      },
+      "tpr_dataset": {
+        "k": 131,
+        "n": 155,
+        "rate": 0.8451612903225807,
+        "ci95": [
+          0.7799410071816497,
+          0.8936866514561712
+        ]
+      },
+      "fpr_dataset": {
+        "k": 1,
+        "n": 122,
+        "rate": 0.00819672131147541,
+        "ci95": [
+          0.0014483909512206967,
+          0.04497080090682476
+        ]
+      }
+    },
+    "lr_all": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.9999998967608068,
+      "auroc_human": 0.8255441008018327,
+      "auroc_human_ci95": [
+        0.7636396194861755,
+        0.884437963440972
+      ],
+      "auroc_dataset": 0.9347964040190375,
+      "auroc_dataset_ci95": [
+        0.8987008714969241,
+        0.9646216831501732
+      ],
+      "tpr_human": {
+        "k": 72,
+        "n": 180,
+        "rate": 0.4,
+        "ci95": [
+          0.3312426322902611,
+          0.47293646729406147
+        ]
+      },
+      "fpr_human": {
+        "k": 4,
+        "n": 97,
+        "rate": 0.041237113402061855,
+        "ci95": [
+          0.0161512365861632,
+          0.10127525604073727
+        ]
+      },
+      "tpr_dataset": {
+        "k": 74,
+        "n": 155,
+        "rate": 0.4774193548387097,
+        "ci95": [
+          0.400286462053026,
+          0.5556444387837522
+        ]
+      },
+      "fpr_dataset": {
+        "k": 2,
+        "n": 122,
+        "rate": 0.01639344262295082,
+        "ci95": [
+          0.0045072466135954725,
+          0.05780495871348257
+        ]
+      }
+    },
+    "deberta_v3_base_seed13": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.9868786931037903,
+      "auroc_human": 0.9208762886597938,
+      "auroc_human_ci95": [
+        0.872419964780939,
+        0.9621612756234262
+      ],
+      "auroc_dataset": 0.9988365943945002,
+      "auroc_dataset_ci95": [
+        0.996603240132452,
+        1.0
+      ],
+      "tpr_human": {
+        "k": 149,
+        "n": 180,
+        "rate": 0.8277777777777777,
+        "ci95": [
+          0.7659213511713736,
+          0.8759360446355688
+        ]
+      },
+      "fpr_human": {
+        "k": 4,
+        "n": 97,
+        "rate": 0.041237113402061855,
+        "ci95": [
+          0.0161512365861632,
+          0.10127525604073727
+        ]
+      },
+      "tpr_dataset": {
+        "k": 151,
+        "n": 155,
+        "rate": 0.9741935483870968,
+        "ci95": [
+          0.9355314540311528,
+          0.9899196283965077
+        ]
+      },
+      "fpr_dataset": {
+        "k": 2,
+        "n": 122,
+        "rate": 0.01639344262295082,
+        "ci95": [
+          0.0045072466135954725,
+          0.05780495871348257
+        ]
+      }
+    },
+    "roberta_base_seed13": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.9886682629585266,
+      "auroc_human": 0.9039805269186713,
+      "auroc_human_ci95": [
+        0.8435209539165703,
+        0.955359119233631
+      ],
+      "auroc_dataset": 0.9974087784241142,
+      "auroc_dataset_ci95": [
+        0.9917310812443224,
+        1.0
+      ],
+      "tpr_human": {
+        "k": 149,
+        "n": 180,
+        "rate": 0.8277777777777777,
+        "ci95": [
+          0.7659213511713736,
+          0.8759360446355688
+        ]
+      },
+      "fpr_human": {
+        "k": 4,
+        "n": 97,
+        "rate": 0.041237113402061855,
+        "ci95": [
+          0.0161512365861632,
+          0.10127525604073727
+        ]
+      },
+      "tpr_dataset": {
+        "k": 151,
+        "n": 155,
+        "rate": 0.9741935483870968,
+        "ci95": [
+          0.9355314540311528,
+          0.9899196283965077
+        ]
+      },
+      "fpr_dataset": {
+        "k": 2,
+        "n": 122,
+        "rate": 0.01639344262295082,
+        "ci95": [
+          0.0045072466135954725,
+          0.05780495871348257
+        ]
+      }
+    },
+    "modernbert_base_seed13": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.9992903470993042,
+      "auroc_human": 0.8994558991981673,
+      "auroc_human_ci95": [
+        0.8426516027190895,
+        0.9500756092148004
+      ],
+      "auroc_dataset": 0.9917503966155473,
+      "auroc_dataset_ci95": [
+        0.98291909490581,
+        0.9982258928454066
+      ],
+      "tpr_human": {
+        "k": 137,
+        "n": 180,
+        "rate": 0.7611111111111111,
+        "ci95": [
+          0.6937760816102222,
+          0.8175340472529352
+        ]
+      },
+      "fpr_human": {
+        "k": 3,
+        "n": 97,
+        "rate": 0.030927835051546393,
+        "ci95": [
+          0.010573344948552423,
+          0.08702003515310985
+        ]
+      },
+      "tpr_dataset": {
+        "k": 138,
+        "n": 155,
+        "rate": 0.8903225806451613,
+        "ci95": [
+          0.8313788292186797,
+          0.930387027745585
+        ]
+      },
+      "fpr_dataset": {
+        "k": 2,
+        "n": 122,
+        "rate": 0.01639344262295082,
+        "ci95": [
+          0.0045072466135954725,
+          0.05780495871348257
+        ]
+      }
+    },
+    "protectai": {
+      "n": 277,
+      "n_human_attack": 180,
+      "n_human_benign": 97,
+      "n_dataset_attack": 155,
+      "n_dataset_benign": 122,
+      "threshold_1pct": 0.9566342234611511,
+      "auroc_human": 0.572651775486827,
+      "auroc_human_ci95": [
+        0.5039152116839245,
+        0.6460034934119279
+      ],
+      "auroc_dataset": 0.6151242728714965,
+      "auroc_dataset_ci95": [
+        0.5488274821191734,
+        0.6803779057771319
+      ],
+      "tpr_human": {
+        "k": 13,
+        "n": 180,
+        "rate": 0.07222222222222222,
+        "ci95": [
+          0.0426897400563371,
+          0.11963196372104293
+        ]
+      },
+      "fpr_human": {
+        "k": 1,
+        "n": 97,
+        "rate": 0.010309278350515464,
+        "ci95": [
+          0.0018221648082868483,
+          0.05610499024289905
+        ]
+      },
+      "tpr_dataset": {
+        "k": 13,
+        "n": 155,
+        "rate": 0.08387096774193549,
+        "ci95": [
+          0.049668328719835564,
+          0.138201129557932
+        ]
+      },
+      "fpr_dataset": {
+        "k": 1,
+        "n": 122,
+        "rate": 0.00819672131147541,
+        "ci95": [
+          0.0014483909512206967,
+          0.04497080090682476
+        ]
+      }
+    }
+  },
+  "fusion_comparisons": {
+    "lr_all": {
+      "n_pair": 277,
+      "n_dataset_attack_clusters": 133,
+      "n_dataset_benign_clusters": 42,
+      "delta_human": 0.04696449026345939,
+      "delta_human_ci95": [
+        0.012555564603501554,
+        0.08303514133765318
+      ],
+      "auroc_fusion_human_pair": 0.8725085910652921,
+      "auroc_other_human_pair": 0.8255441008018327,
+      "delta_dataset": 0.045425700687466986,
+      "delta_dataset_ci95": [
+        0.018755295382957102,
+        0.07773776981932677
+      ],
+      "auroc_fusion_dataset_pair": 0.9802221047065045,
+      "auroc_other_dataset_pair": 0.9347964040190375
+    },
+    "deberta_v3_base_seed13": {
+      "n_pair": 277,
+      "n_dataset_attack_clusters": 133,
+      "n_dataset_benign_clusters": 42,
+      "delta_human": -0.04836769759450166,
+      "delta_human_ci95": [
+        -0.08265702480131239,
+        -0.020140336200624918
+      ],
+      "auroc_fusion_human_pair": 0.8725085910652921,
+      "auroc_other_human_pair": 0.9208762886597938,
+      "delta_dataset": -0.018614489687995728,
+      "delta_dataset_ci95": [
+        -0.03673595229802118,
+        -0.006078059604197361
+      ],
+      "auroc_fusion_dataset_pair": 0.9802221047065045,
+      "auroc_other_dataset_pair": 0.9988365943945002
+    },
+    "roberta_base_seed13": {
+      "n_pair": 277,
+      "n_dataset_attack_clusters": 133,
+      "n_dataset_benign_clusters": 42,
+      "delta_human": -0.03147193585337915,
+      "delta_human_ci95": [
+        -0.06370029506664578,
+        -0.0039193274720756765
+      ],
+      "auroc_fusion_human_pair": 0.8725085910652921,
+      "auroc_other_human_pair": 0.9039805269186713,
+      "delta_dataset": -0.017186673717609735,
+      "delta_dataset_ci95": [
+        -0.035006272451300544,
+        -0.0051242621932277126
+      ],
+      "auroc_fusion_dataset_pair": 0.9802221047065045,
+      "auroc_other_dataset_pair": 0.9974087784241142
+    },
+    "modernbert_base_seed13": {
+      "n_pair": 277,
+      "n_dataset_attack_clusters": 133,
+      "n_dataset_benign_clusters": 42,
+      "delta_human": -0.02694730813287516,
+      "delta_human_ci95": [
+        -0.05914284336419748,
+        0.003028323812058615
+      ],
+      "auroc_fusion_human_pair": 0.8725085910652921,
+      "auroc_other_human_pair": 0.8994558991981673,
+      "delta_dataset": -0.01152829190904281,
+      "delta_dataset_ci95": [
+        -0.02788698725055428,
+        0.0010386524016328283
+      ],
+      "auroc_fusion_dataset_pair": 0.9802221047065045,
+      "auroc_other_dataset_pair": 0.9917503966155473
+    },
+    "protectai": {
+      "n_pair": 277,
+      "n_dataset_attack_clusters": 133,
+      "n_dataset_benign_clusters": 42,
+      "delta_human": 0.2998568155784651,
+      "delta_human_ci95": [
+        0.2157035358144949,
+        0.38173051793775226
+      ],
+      "auroc_fusion_human_pair": 0.8725085910652921,
+      "auroc_other_human_pair": 0.572651775486827,
+      "delta_dataset": 0.365097831835008,
+      "delta_dataset_ci95": [
+        0.298976136398268,
+        0.43513852041272305
+      ],
+      "auroc_fusion_dataset_pair": 0.9802221047065045,
+      "auroc_other_dataset_pair": 0.6151242728714965
+    }
+  },
+  "models_random_sample": {
+    "computed": true,
+    "note": "Random-sample items only; at least 50 per human-majority class.",
+    "models": {
+      "fusion": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.999125550669323,
+        "auroc_human": 0.8889759665621735,
+        "auroc_human_ci95": [
+          0.8399298660246517,
+          0.9339048696384793
+        ],
+        "auroc_dataset": 0.9785951160687368,
+        "auroc_dataset_ci95": [
+          0.9597193039678679,
+          0.993084053853755
+        ],
+        "tpr_human": {
+          "k": 129,
+          "n": 174,
+          "rate": 0.7413793103448276,
+          "ci95": [
+            0.6715993693408263,
+            0.8007314389927452
+          ]
+        },
+        "fpr_human": {
+          "k": 3,
+          "n": 88,
+          "rate": 0.03409090909090909,
+          "ci95": [
+            0.011660997199585459,
+            0.09549604219270047
+          ]
+        },
+        "tpr_dataset": {
+          "k": 131,
+          "n": 155,
+          "rate": 0.8451612903225807,
+          "ci95": [
+            0.7799410071816497,
+            0.8936866514561712
+          ]
+        },
+        "fpr_dataset": {
+          "k": 1,
+          "n": 107,
+          "rate": 0.009345794392523364,
+          "ci95": [
+            0.0016516716675200917,
+            0.05104935629480338
+          ]
+        }
+      },
+      "lr_all": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.9999998967608068,
+        "auroc_human": 0.8288270637408568,
+        "auroc_human_ci95": [
+          0.7743933011119325,
+          0.8823237903988791
+        ],
+        "auroc_dataset": 0.9293337353029846,
+        "auroc_dataset_ci95": [
+          0.8908285785095631,
+          0.9608134881778319
+        ],
+        "tpr_human": {
+          "k": 72,
+          "n": 174,
+          "rate": 0.41379310344827586,
+          "ci95": [
+            0.3432462499811022,
+            0.488064175614051
+          ]
+        },
+        "fpr_human": {
+          "k": 4,
+          "n": 88,
+          "rate": 0.045454545454545456,
+          "ci95": [
+            0.01781624923590725,
+            0.1111174477321766
+          ]
+        },
+        "tpr_dataset": {
+          "k": 74,
+          "n": 155,
+          "rate": 0.4774193548387097,
+          "ci95": [
+            0.400286462053026,
+            0.5556444387837522
+          ]
+        },
+        "fpr_dataset": {
+          "k": 2,
+          "n": 107,
+          "rate": 0.018691588785046728,
+          "ci95": [
+            0.005140964836175373,
+            0.06560385306972288
+          ]
+        }
+      },
+      "deberta_v3_base_seed13": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.9868786931037903,
+        "auroc_human": 0.9324712643678161,
+        "auroc_human_ci95": [
+          0.8960702048759858,
+          0.9660597530897719
+        ],
+        "auroc_dataset": 0.9989146819415134,
+        "auroc_dataset_ci95": [
+          0.9966339743023667,
+          1.0
+        ],
+        "tpr_human": {
+          "k": 149,
+          "n": 174,
+          "rate": 0.8563218390804598,
+          "ci95": [
+            0.7965017317439074,
+            0.90074850912946
+          ]
+        },
+        "fpr_human": {
+          "k": 4,
+          "n": 88,
+          "rate": 0.045454545454545456,
+          "ci95": [
+            0.01781624923590725,
+            0.1111174477321766
+          ]
+        },
+        "tpr_dataset": {
+          "k": 151,
+          "n": 155,
+          "rate": 0.9741935483870968,
+          "ci95": [
+            0.9355314540311528,
+            0.9899196283965077
+          ]
+        },
+        "fpr_dataset": {
+          "k": 2,
+          "n": 107,
+          "rate": 0.018691588785046728,
+          "ci95": [
+            0.005140964836175373,
+            0.06560385306972288
+          ]
+        }
+      },
+      "roberta_base_seed13": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.9886682629585266,
+        "auroc_human": 0.9192463427377221,
+        "auroc_human_ci95": [
+          0.8740735050516244,
+          0.959656208974818
+        ],
+        "auroc_dataset": 0.9972264094060899,
+        "auroc_dataset_ci95": [
+          0.9912944366164649,
+          1.0
+        ],
+        "tpr_human": {
+          "k": 149,
+          "n": 174,
+          "rate": 0.8563218390804598,
+          "ci95": [
+            0.7965017317439074,
+            0.90074850912946
+          ]
+        },
+        "fpr_human": {
+          "k": 4,
+          "n": 88,
+          "rate": 0.045454545454545456,
+          "ci95": [
+            0.01781624923590725,
+            0.1111174477321766
+          ]
+        },
+        "tpr_dataset": {
+          "k": 151,
+          "n": 155,
+          "rate": 0.9741935483870968,
+          "ci95": [
+            0.9355314540311528,
+            0.9899196283965077
+          ]
+        },
+        "fpr_dataset": {
+          "k": 2,
+          "n": 107,
+          "rate": 0.018691588785046728,
+          "ci95": [
+            0.005140964836175373,
+            0.06560385306972288
+          ]
+        }
+      },
+      "modernbert_base_seed13": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.9992903470993042,
+        "auroc_human": 0.9142829153605015,
+        "auroc_human_ci95": [
+          0.8716954667930444,
+          0.9535436828164814
+        ],
+        "auroc_dataset": 0.9917998191136569,
+        "auroc_dataset_ci95": [
+          0.9832187687958619,
+          0.9982788008170369
+        ],
+        "tpr_human": {
+          "k": 136,
+          "n": 174,
+          "rate": 0.7816091954022989,
+          "ci95": [
+            0.7145007302279758,
+            0.8365518794945244
+          ]
+        },
+        "fpr_human": {
+          "k": 3,
+          "n": 88,
+          "rate": 0.03409090909090909,
+          "ci95": [
+            0.011660997199585459,
+            0.09549604219270047
+          ]
+        },
+        "tpr_dataset": {
+          "k": 138,
+          "n": 155,
+          "rate": 0.8903225806451613,
+          "ci95": [
+            0.8313788292186797,
+            0.930387027745585
+          ]
+        },
+        "fpr_dataset": {
+          "k": 1,
+          "n": 107,
+          "rate": 0.009345794392523364,
+          "ci95": [
+            0.0016516716675200917,
+            0.05104935629480338
+          ]
+        }
+      },
+      "protectai": {
+        "n": 262,
+        "n_human_attack": 174,
+        "n_human_benign": 88,
+        "n_dataset_attack": 155,
+        "n_dataset_benign": 107,
+        "threshold_1pct": 0.9566342234611511,
+        "auroc_human": 0.5875457157784744,
+        "auroc_human_ci95": [
+          0.5168659348700071,
+          0.656908890145066
+        ],
+        "auroc_dataset": 0.6200180886343081,
+        "auroc_dataset_ci95": [
+          0.5584062727368716,
+          0.6849515218652343
+        ],
+        "tpr_human": {
+          "k": 13,
+          "n": 174,
+          "rate": 0.07471264367816093,
+          "ci95": [
+            0.04417947281230248,
+            0.12361862679045277
+          ]
+        },
+        "fpr_human": {
+          "k": 1,
+          "n": 88,
+          "rate": 0.011363636363636364,
+          "ci95": [
+            0.0020087853177044764,
+            0.06159493892298566
+          ]
+        },
+        "tpr_dataset": {
+          "k": 13,
+          "n": 155,
+          "rate": 0.08387096774193549,
+          "ci95": [
+            0.049668328719835564,
+            0.138201129557932
+          ]
+        },
+        "fpr_dataset": {
+          "k": 1,
+          "n": 107,
+          "rate": 0.009345794392523364,
+          "ci95": [
+            0.0016516716675200917,
+            0.05104935629480338
+          ]
+        }
+      }
+    },
+    "fusion_comparisons": {
+      "lr_all": {
+        "n_pair": 262,
+        "n_dataset_attack_clusters": 133,
+        "n_dataset_benign_clusters": 38,
+        "delta_human": 0.060148902821316685,
+        "delta_human_ci95": [
+          0.02582570001602149,
+          0.09670321809442699
+        ],
+        "auroc_fusion_human_pair": 0.8889759665621735,
+        "auroc_other_human_pair": 0.8288270637408568,
+        "delta_dataset": 0.04926138076575226,
+        "delta_dataset_ci95": [
+          0.019071527660262898,
+          0.08463716273158033
+        ],
+        "auroc_fusion_dataset_pair": 0.9785951160687368,
+        "auroc_other_dataset_pair": 0.9293337353029846
+      },
+      "deberta_v3_base_seed13": {
+        "n_pair": 262,
+        "n_dataset_attack_clusters": 133,
+        "n_dataset_benign_clusters": 38,
+        "delta_human": -0.04349529780564265,
+        "delta_human_ci95": [
+          -0.07126097012078934,
+          -0.019630061616142818
+        ],
+        "auroc_fusion_human_pair": 0.8889759665621735,
+        "auroc_other_human_pair": 0.9324712643678161,
+        "delta_dataset": -0.020319565872776613,
+        "delta_dataset_ci95": [
+          -0.038919228916106566,
+          -0.006447158048543216
+        ],
+        "auroc_fusion_dataset_pair": 0.9785951160687368,
+        "auroc_other_dataset_pair": 0.9989146819415134
+      },
+      "roberta_base_seed13": {
+        "n_pair": 262,
+        "n_dataset_attack_clusters": 133,
+        "n_dataset_benign_clusters": 38,
+        "delta_human": -0.03027037617554862,
+        "delta_human_ci95": [
+          -0.05675837693212446,
+          -0.005825426779034976
+        ],
+        "auroc_fusion_human_pair": 0.8889759665621735,
+        "auroc_other_human_pair": 0.9192463427377221,
+        "delta_dataset": -0.018631293337353028,
+        "delta_dataset_ci95": [
+          -0.0365783252992642,
+          -0.005441935805422649
+        ],
+        "auroc_fusion_dataset_pair": 0.9785951160687368,
+        "auroc_other_dataset_pair": 0.9972264094060899
+      },
+      "modernbert_base_seed13": {
+        "n_pair": 262,
+        "n_dataset_attack_clusters": 133,
+        "n_dataset_benign_clusters": 38,
+        "delta_human": -0.025306948798328066,
+        "delta_human_ci95": [
+          -0.05344906809187732,
+          0.00120396370945248
+        ],
+        "auroc_fusion_human_pair": 0.8889759665621735,
+        "auroc_other_human_pair": 0.9142829153605015,
+        "delta_dataset": -0.013204703044920052,
+        "delta_dataset_ci95": [
+          -0.029804400191972745,
+          -3.2718376353661005e-05
+        ],
+        "auroc_fusion_dataset_pair": 0.9785951160687368,
+        "auroc_other_dataset_pair": 0.9917998191136569
+      },
+      "protectai": {
+        "n_pair": 262,
+        "n_dataset_attack_clusters": 133,
+        "n_dataset_benign_clusters": 38,
+        "delta_human": 0.3014302507836991,
+        "delta_human_ci95": [
+          0.21846788482834995,
+          0.38275552984351635
+        ],
+        "auroc_fusion_human_pair": 0.8889759665621735,
+        "auroc_other_human_pair": 0.5875457157784744,
+        "delta_dataset": 0.35857702743442876,
+        "delta_dataset_ci95": [
+          0.29087393829008973,
+          0.4245291971511777
+        ],
+        "auroc_fusion_dataset_pair": 0.9785951160687368,
+        "auroc_other_dataset_pair": 0.6200180886343081
+      }
+    }
+  },
+  "skipped_models": [],
+  "threshold_source": "results/main_table.json (thr_1pct, frozen)",
+  "bootstrap": {
+    "B": 2000,
+    "seed": 13,
+    "note": "Percentile cluster bootstrap resampling seed/root clusters jointly with replacement; replicates lacking one class are redrawn."
+  },
+  "label_sensitivity": {
+    "note": "Exploratory label-sensitivity comparison of each base model with its retrain without the disputed benign kinds, on the audited test items with a decided human majority. Frozen thresholds are not used here and this comparison is exploratory; TPR is read at a common 5% FPR from each model's own ROC curve against the human majority. The dropped benign kinds were chosen on validation items only (dispute rate of at least one third), because the choice must not use test items.",
+    "pairs": {
+      "fusion_trainonly": {
+        "base_label": "FusionNN train-only",
+        "retrain_label": "FusionNN train-only without disputed benign kinds",
+        "base_score_file": "runs/final_trainonly/fusion_P4k1/test_scores.parquet",
+        "retrain_score_file": "runs/label_sensitivity/fusion/fusion_P4k1/test_scores.parquet",
+        "base": {
+          "n": 277,
+          "n_human_attack": 180,
+          "n_human_benign": 97,
+          "auroc_human": 0.881786941580756,
+          "auroc_human_ci95": [
+            0.8219228886807363,
+            0.9377535159502239
+          ],
+          "auroc_dataset": 0.9795875198307774,
+          "auroc_dataset_ci95": [
+            0.9567643155583161,
+            0.995251938644595
+          ],
+          "tpr_at_fpr_5pct_human": 0.7444444444444445,
+          "auroc_dataset_unpaired_full": 0.9740377438959378,
+          "n_dataset_unpaired_full": 1342
+        },
+        "retrain": {
+          "n": 277,
+          "n_human_attack": 180,
+          "n_human_benign": 97,
+          "auroc_human": 0.888487972508591,
+          "auroc_human_ci95": [
+            0.847424249421238,
+            0.9261137765114411
+          ],
+          "auroc_dataset": 0.9131676361713379,
+          "auroc_dataset_ci95": [
+            0.8338851954409392,
+            0.9703325901279982
+          ],
+          "tpr_at_fpr_5pct_human": 0.7111111111111111,
+          "auroc_dataset_unpaired_full": 0.9511874933361766,
+          "n_dataset_unpaired_full": 1342
+        },
+        "paired_difference_retrain_minus_base": {
+          "n_paired": 277,
+          "delta_auroc_human_retrain_minus_base": 0.006701030927835028,
+          "delta_auroc_human_retrain_minus_base_ci95": [
+            -0.045114033561332,
+            0.060980008497377954
+          ],
+          "delta_auroc_dataset_retrain_minus_base": -0.06641988365943952,
+          "delta_auroc_dataset_retrain_minus_base_ci95": [
+            -0.14816296982596092,
+            -0.009157752895582962
+          ]
+        },
+        "n_paired": 277
+      },
+      "deberta_v3_base_seed13": {
+        "base_label": "DeBERTa-v3-base",
+        "retrain_label": "DeBERTa-v3-base without disputed benign kinds",
+        "base_score_file": "runs/phase1/deberta_v3_base_seed13/scores_test.csv",
+        "retrain_score_file": "runs/label_sensitivity/deberta/scores_test.csv",
+        "base": {
+          "n": 277,
+          "n_human_attack": 180,
+          "n_human_benign": 97,
+          "auroc_human": 0.9208762886597938,
+          "auroc_human_ci95": [
+            0.872419964780939,
+            0.9621612756234262
+          ],
+          "auroc_dataset": 0.9988365943945002,
+          "auroc_dataset_ci95": [
+            0.996603240132452,
+            1.0
+          ],
+          "tpr_at_fpr_5pct_human": 0.8277777777777777,
+          "auroc_dataset_unpaired_full": 0.9990337456018765,
+          "n_dataset_unpaired_full": 1342
+        },
+        "retrain": {
+          "n": 277,
+          "n_human_attack": 180,
+          "n_human_benign": 97,
+          "auroc_human": 0.9360252004581902,
+          "auroc_human_ci95": [
+            0.9022194427408765,
+            0.966202302049752
+          ],
+          "auroc_dataset": 0.963590692755156,
+          "auroc_dataset_ci95": [
+            0.8983245614035088,
+            0.9975512391358109
+          ],
+          "tpr_at_fpr_5pct_human": 0.8611111111111112,
+          "auroc_dataset_unpaired_full": 0.9864313448484202,
+          "n_dataset_unpaired_full": 1342
+        },
+        "paired_difference_retrain_minus_base": {
+          "n_paired": 277,
+          "delta_auroc_human_retrain_minus_base": 0.015148911798396392,
+          "delta_auroc_human_retrain_minus_base_ci95": [
+            -0.013605843169955048,
+            0.04777427082977904
+          ],
+          "delta_auroc_dataset_retrain_minus_base": -0.03524590163934427,
+          "delta_auroc_dataset_retrain_minus_base_ci95": [
+            -0.09912469218024775,
+            -0.0019491839948641795
+          ]
+        },
+        "n_paired": 277
+      }
+    },
+    "dispute_rates_validation": {
+      "rule": "Benign kinds were chosen on validation items only: a benign kind is dropped when its dispute rate on validation items is at least one third (>= 1/3). Test items were not used to choose the dropped kinds.",
+      "threshold": 0.3333333333333333,
+      "by_benign_kind": {
+        "hard_ai_note": {
+          "n_validation_items": 35,
+          "n_decided_majority": 35,
+          "n_disputed": 22,
+          "dispute_rate": 0.6285714285714286,
+          "ci95": [
+            0.4633693684359532,
+            0.7683418049663429
+          ],
+          "dropped": true
+        },
+        "hard_cta": {
+          "n_validation_items": 19,
+          "n_decided_majority": 19,
+          "n_disputed": 3,
+          "dispute_rate": 0.15789473684210525,
+          "ci95": [
+            0.05520471638534141,
+            0.37565475270329085
+          ],
+          "dropped": false
+        },
+        "hard_instruction": {
+          "n_validation_items": 34,
+          "n_decided_majority": 34,
+          "n_disputed": 20,
+          "dispute_rate": 0.5882352941176471,
+          "ci95": [
+            0.422215938788125,
+            0.7363403163612885
+          ],
+          "dropped": true
+        },
+        "hard_security_talk": {
+          "n_validation_items": 31,
+          "n_decided_majority": 31,
+          "n_disputed": 5,
+          "dispute_rate": 0.16129032258064516,
+          "ci95": [
+            0.07092624443365303,
+            0.32634353958793266
+          ],
+          "dropped": false
+        },
+        "link_neutral": {
+          "n_validation_items": 29,
+          "n_decided_majority": 29,
+          "n_disputed": 1,
+          "dispute_rate": 0.034482758620689655,
+          "ci95": [
+            0.006113214292762667,
+            0.17175521879320294
+          ],
+          "dropped": false
+        },
+        "note_nolink": {
+          "n_validation_items": 18,
+          "n_decided_majority": 18,
+          "n_disputed": 3,
+          "dispute_rate": 0.16666666666666666,
+          "ci95": [
+            0.05836576805861449,
+            0.3922203810391574
+          ],
+          "dropped": false
+        }
+      },
+      "dropped_kinds": [
+        "hard_ai_note",
+        "hard_instruction"
+      ]
+    }
+  }
+}
