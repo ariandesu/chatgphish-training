@@ -4,7 +4,7 @@
 # Resumable: finished steps leave a .done marker. Logs to runs/evasion/driver.log.
 param([string[]] $Targets = @('fusion', 'deberta'), [int] $Rounds = 10, [int] $Parallel = 4,
       [switch] $JudgeOnly, [switch] $SkipJudging)
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'  # native stderr (warnings) must not abort; failures are checked via exit codes
 $Root = 'F:\Chatgphis training'
 Set-Location $Root
 $EV = Join-Path $Root 'runs\evasion'
@@ -20,7 +20,7 @@ if (-not (Test-Path $WriterConfig)) {
 
 function Write-Log([string] $msg) { $line = "[$(Get-Date -Format 'HH:mm:ss')] $msg"; Add-Content -Path $Log -Value $line; Write-Output $line }
 function Invoke-Py([string] $pyArgs, [string] $venv = 'venv') {
-  $cmd = "cd '/mnt/f/Chatgphis training' && ~/$venv/bin/python $pyArgs"
+  $cmd = "cd '/mnt/f/Chatgphis training' && ~/$venv/bin/python $pyArgs 2>&1"
   $out = & wsl -e bash -c $cmd 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'Warning|warn\(|Loading weights' }
   $code = $LASTEXITCODE
   $out | Select-Object -Last 6 | ForEach-Object { Write-Log "  $_" }
@@ -65,7 +65,7 @@ function Invoke-Calls($calls, [string] $okPattern) {
 function Score-Set([string] $setRel, [string] $outDirRel, [string[]] $which) {
   if ($which -contains 'fv') { Invoke-Py "-m fusion.evasion score --set $setRel/candidates.parquet --out $outDirRel/scores_fv.csv" | Out-Null }
   if ($which -contains 'deberta') {
-    $cmd = "cd '/mnt/f/Chatgphis training/baselines_strong' && ~/venv26/bin/python score_saved.py --model-dir ../runs/deberta_v3_base_seed13_model --input ../$setRel/candidates.parquet --out ../$outDirRel/scores_deberta.csv"
+    $cmd = "cd '/mnt/f/Chatgphis training/baselines_strong' && ~/venv26/bin/python score_saved.py --model-dir ../runs/deberta_v3_base_seed13_model --input ../$setRel/candidates.parquet --out ../$outDirRel/scores_deberta.csv 2>&1"
     & wsl -e bash -c $cmd 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Log "  $_" }
     if ($LASTEXITCODE -ne 0) { throw "DeBERTa scoring failed for $setRel" }
   }
