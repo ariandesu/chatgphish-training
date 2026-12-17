@@ -619,7 +619,7 @@ def cells() -> List:
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "
         "See `results/decision.md` for the frozen statistical decision record "
-        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A18 are in Appendix D of TRAINING_PLAN.md.\n\n"
+        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A19 are in Appendix D of TRAINING_PLAN.md.\n\n"
         "*Numbers in this section were written by hand from the result files at commit 479060d and later; the tables in Sections X\u2013XIV are generated from the files and take precedence.*"
     ))
     return c
