@@ -383,6 +383,16 @@ def cells() -> List:
         "else:\n"
         "    print(f'not available yet: {md_path}')"
     ))
+    c.append(nbf.new_markdown_cell("### Five training seeds on matched data (amendment A17)\n\nFusionNN (seeds 42, 52, 62, 72, 82) and DeBERTa-v3 (seeds 13, 23, 33, 43, 53) are both trained on the train split only (12,344 rows). FusionNN applies its frozen out-of-fold thresholds to every seed; each DeBERTa-v3 seed has its own validation thresholds. Descriptive only; nothing was re-selected and the frozen decision is unchanged."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/seeds.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
     c.append(nbf.new_markdown_cell("### Sensitivity: bf16 scoring (amendment A6)\n\nThe test set was scored twice: first with bf16 inference, which rounded many FusionNN scores to exactly 1.0, then with fp32. The table below repeats the decision test with the original bf16 FusionNN scores; the counts show the rounding in the paired score file and in the unpaired view."))
     c.append(nbf.new_code_cell(
         "import os, json\nfrom IPython.display import Markdown, display\n"
@@ -569,7 +579,7 @@ def cells() -> List:
         "FusionNN numbers below use fp32 inference (amendment A6); bf16 inference had rounded 519 of the 1,342 unpaired test scores to exactly 1.0. Repeating the decision test with the bf16 scores gives the same five verdicts (Section XI). "
         "On the unpaired test set (1,342 rows; 678 attack, 664 benign), FusionNN P4k1 reaches 0.977 AUROC [0.961, 0.990] and a TPR of 0.870 at its frozen 1% OOF threshold; the nominal 1% threshold gives 3.6% false positives on the test set (24 of 664 benign rows), not 1%. The other models score DeBERTa-v3 0.999, RoBERTa 0.998, ModernBERT 0.990, Luna judge 0.964, NB 0.947, Qwen judge 0.938, LR-All 0.924 and ProtectAI 0.675. Thresholds are frozen OOF for FusionNN and LR-All and from the validation split for the fine-tuned encoders, the zero-shot classifier, the LLM judges and NB. LR-All concatenates the three views with mean+max (P3) semantic pooling; it is not the no-attention ablation, which is the cross-validated views-concatenated MLP (0.9909 vs 0.9900 for P4k1). "
         "Decision (plus-one bootstrap p-values, A11): superior to NB (+0.030, Holm p=0.005), LR-All (+0.053, Holm p=0.005), ProtectAI (+0.301, Holm p=0.005) and the Qwen judge (+0.038, Holm p=0.005); inferior to DeBERTa-v3 (-0.022, 95% CI [-0.038, -0.010], Holm p=0.005); with B = 2,000 the smallest attainable raw p-value is 2/2,001 = 0.001. "
-        "Matched training data (A11): refitted on the train split only (12,344 rows), the data the fine-tuned encoders were trained on, FusionNN reaches 0.974 [0.957, 0.989] (headline 0.977) and every decision comparison keeps its sign (against DeBERTa-v3 -0.025 [-0.042, -0.011]). At a common 1% test FPR, FusionNN reaches 0.738 against 0.978 for DeBERTa-v3, so the fine-tuned encoders are clearly better there too (A15). Dropping the two most disputed benign kinds from training does not clearly move either model towards the human majority (FusionNN +0.0067 [-0.0451, 0.0610], DeBERTa-v3 +0.0151 [-0.0136, 0.0478]) and lowers agreement with the dataset label (A15). "
+        "Matched training data, five seeds (A17): trained on the train split only (12,344 rows) with five seeds per model, FusionNN reaches mean AUROC 0.973 (SD 0.004) against 0.998 (SD 0.001) for DeBERTa-v3 (difference -0.026 [-0.047, -0.011]) and catches 0.711 (SD 0.114) of attacks at a common 1% test FPR against 0.970 (SD 0.016); FusionNN's detection at low false-positive rates depends strongly on the seed. The single-seed matched refit (A11) gave 0.974 [0.957, 0.989], and every decision comparison kept its sign. At a common 1% test FPR, FusionNN reaches 0.738 against 0.978 for DeBERTa-v3, so the fine-tuned encoders are clearly better there too (A15). Dropping the two most disputed benign kinds from training does not clearly move either model towards the human majority (FusionNN +0.0067 [-0.0451, 0.0610], DeBERTa-v3 +0.0151 [-0.0136, 0.0478]) and lowers agreement with the dataset label (A15). "
         "On the never-trained families F4 and F7, FusionNN reaches 0.929 [0.883, 0.970] (F4 0.931, F7 0.927) against 0.997 for DeBERTa-v3, 0.840 for NB and 0.820 for LR-All. At matched batch sizes with all preprocessing timed (A12), FusionNN (with MiniLM) takes 24.4, 14.1 and 12.7 ms per row on the GPU at batch 1, 8 and 32, against 31.5, 24.6 and 28.5 ms for DeBERTa-v3 (1.3 to 2.2 times faster), and 99, 185 and 177 ms on the CPU against 433, 499 and 656 ms (2.7 to 4.4 times faster); the earlier 3.4 and 5.0 times figures compared unmatched batching.\n\n"
         "### Why FusionNN\n"
         "Learned gated top-k pooling (P4, k=1) reaches 0.990 CV AUROC (P4k1 0.9900, P4k3 0.9902; P4k1 kept under the within-0.002 rule because a smaller k was treated as simpler, a tie-break written down after the results (A5)) versus about 0.945 for mean/max pooling (fp32, A10); "
@@ -609,7 +619,7 @@ def cells() -> List:
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "
         "See `results/decision.md` for the frozen statistical decision record "
-        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A16 are in Appendix D of TRAINING_PLAN.md.\n\n"
+        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A18 are in Appendix D of TRAINING_PLAN.md.\n\n"
         "*Numbers in this section were written by hand from the result files at commit 479060d and later; the tables in Sections X\u2013XIV are generated from the files and take precedence.*"
     ))
     return c

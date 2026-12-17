@@ -1,6 +1,6 @@
 # Provenance of the released results
 
-Each artefact records the git commit that was checked out when it was produced. Artefacts were produced over several commits as the experiments grew (amendments A1-A16), so different files name different commits. Old records are not rewritten; this page explains the chain.
+Each artefact records the git commit that was checked out when it was produced. Artefacts were produced over several commits as the experiments grew (amendments A1-A18), so different files name different commits. Old records are not rewritten; this page explains the chain.
 
 ## Code, data and release
 
@@ -23,6 +23,8 @@ Each artefact records the git commit that was checked out when it was produced. 
 | FusionNN P4k1, bf16 inference (superseded) | `f28b608` | 2026-12-11 04:58 | kept for the A6 sensitivity check |
 | LR-All | `ce6e9e1` | 2026-12-10 21:29 | deterministic |
 | FusionNN P4k1, train split only (A11) | `bc4a881` | 2026-12-12 16:22 | matched-data check |
+| FusionNN P4k1, train split only, seeds 52, 62, 72, 82 (A17) | `2c1e17f` (52), `58a3ab1` (62), `5c1e517` (72, 82), each with uncommitted changes (see below) | 2026-12-17 | seed 42 is the A11 fit; models under `runs/seeds/` (not released) |
+| DeBERTa-v3, seeds 23, 33, 43, 53 (A17) | working tree at `5c1e517` (the scorer records no commit) | 2026-12-17 | phase-1 settings; weights saved under `runs/seeds/` (not released); seed 13 is the phase-1 run |
 | Semantic-only, no-structural (A12) | `1767e9c` plus the uncommitted pooling fix | 2026-12-12 19:13 and 19:18 | the fix (fit with the pooling of the CV run) was committed in `b25d148`; the first refits with the wrong pooling were discarded and are not reported |
 | DeBERTa-v3 (encoder baselines) | trained in `baselines_strong`; weights not saved | | retrained with the phase-1 settings for BIPIA (A7) and for the independent payload sets (A12, A13); each retrain reproduces the original test AUROC within 0.002 (0.997-0.999; original 0.999) |
 
@@ -35,3 +37,5 @@ Code changes after a model was fitted did not touch its training path, except wh
 3. Retrain with the commands in `docs/REPRODUCIBILITY.md`; GPU results can differ slightly across hardware and library versions (`requirements.txt`, `requirements-deberta.txt`).
 
 The A15 label-sensitivity retrains and the A16 BrowseSafe-Bench scores were produced on 2026-12-17 from the working tree on top of `e2ad0b3`, before that code was committed; the same code was committed afterwards on the same day, with report text, a post hoc report section and tests added after the scoring runs. The reports were then regenerated from a clean checkout.
+
+The A17 seed runs (2026-12-17) record `uncommitted_code_changes: true`. The cause is the owner's uncommitted edit of `notebooks/build_notebook.py`, which is not on any training path, and, for FusionNN seed 52, `fusion/seeds.py`, `fusion/adjudication.py` and their tests, which were written but not yet committed (they were committed in `58a3ab1`). Between `2c1e17f` and `5c1e517` only these new scripts, their tests and documentation changed; the training code (`fusion/`, apart from the two new scripts, and `baselines_strong/`) is identical across all seed runs.
