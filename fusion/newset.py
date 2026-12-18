@@ -259,16 +259,15 @@ def _pair_accuracy(pageids: np.ndarray, kinds: np.ndarray,
     return float(wins.mean()), int(shared.size)
 
 
-def mode_report(args: argparse.Namespace) -> None:
-    """Write results/newset.json and results/newset.md."""
-    rows_path = RUNS_NEW / "rows.parquet"
-    scores_path = RUNS_NEW / "scores.parquet"
-    for path in (rows_path, scores_path):
-        if not path.is_file():
-            raise FileNotFoundError(f"{path} not found. Run 'build' and 'score' first.")
+def load_vectors(rows: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Stored-scores vectors for ``rows``, aligned to its instance ids.
 
-    rows = pd.read_parquet(rows_path, columns=[c for c in ROW_COLUMNS if c != "text_masked"])
-    rows["instance_id"] = rows["instance_id"].astype(str)
+    Reads ``scores.parquet`` for ``MODELS`` and ``deberta_scores.csv`` for
+    ``DEBERTA`` under ``runs/newpages/``; missing models are reported and
+    skipped, as in ``mode_report``.
+    """
+    identifiers = rows["instance_id"].astype(str).to_numpy()
+    scores_path = RUNS_NEW / "scores.parquet"
     scores = pd.read_parquet(scores_path, columns=["instance_id", "model", "score"])
     scores["instance_id"] = scores["instance_id"].astype(str)
 
@@ -279,18 +278,32 @@ def mode_report(args: argparse.Namespace) -> None:
             print(f"[report] no scores for {name}", flush=True)
             continue
         values = sub.drop_duplicates("instance_id", keep="first").set_index("instance_id")["score"]
-        vectors[name] = indep_bank._aligned(values, rows["instance_id"].to_numpy(), name, scores_path)
+        vectors[name] = indep_bank._aligned(values, identifiers, name, scores_path)
 
     deberta_path = RUNS_NEW / "deberta_scores.csv"
     if deberta_path.is_file():
         deberta = pd.read_csv(deberta_path, usecols=["instance_id", "score"])
         deberta["instance_id"] = deberta["instance_id"].astype(str)
         values = deberta.drop_duplicates("instance_id", keep="first").set_index("instance_id")["score"]
-        vectors[DEBERTA] = indep_bank._aligned(values, rows["instance_id"].to_numpy(), DEBERTA, deberta_path)
+        vectors[DEBERTA] = indep_bank._aligned(values, identifiers, DEBERTA, deberta_path)
     else:
         print(f"[report] skipped {DEBERTA}: missing {deberta_path}", flush=True)
     if not vectors:
         raise ValueError("no new-set scores found, nothing to report")
+    return vectors
+
+
+def mode_report(args: argparse.Namespace) -> None:
+    """Write results/newset.json and results/newset.md."""
+    rows_path = RUNS_NEW / "rows.parquet"
+    scores_path = RUNS_NEW / "scores.parquet"
+    for path in (rows_path, scores_path):
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} not found. Run 'build' and 'score' first.")
+
+    rows = pd.read_parquet(rows_path, columns=[c for c in ROW_COLUMNS if c != "text_masked"])
+    rows["instance_id"] = rows["instance_id"].astype(str)
+    vectors = load_vectors(rows)
 
     labels = rows["label"].to_numpy(dtype=np.int64)
     clusters = stats.cluster_ids(rows)

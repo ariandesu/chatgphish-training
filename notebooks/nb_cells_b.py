@@ -332,6 +332,16 @@ def cells() -> List:
         "else:\n"
         "    print(f'not available yet: {md_path}')"
     ))
+    c.append(nbf.new_markdown_cell("### Overlap between A14 and ChatGPhish (amendment A21)\n\nThe 294 A14 insertions and 147 A14 page windows are compared with every distinct ChatGPhish insertion and page text (exact, normalised, containment, character 5-gram Jaccard, MiniLM cosine, word 8-gram share, attribution list). Counts only; no text is shown."))
+    c.append(nbf.new_code_cell(
+        "import os\nfrom IPython.display import Markdown, display\n"
+        "md_path = 'results/a14_overlap.md'\n"
+        "if os.path.exists(md_path):\n"
+        "    with open(md_path) as f:\n"
+        "        display(Markdown(f.read()))\n"
+        "else:\n"
+        "    print(f'not available yet: {md_path}')"
+    ))
     c.append(nbf.new_markdown_cell("### Complete human label audit (amendment A15)\n\n630 items labelled by three annotators. Random-sample dispute rates against the construction key are 2.6% for attacks without F9 and 24.1% for benign items, and 50% for AI-addressed notes (hard_ai_note). The benign sample has 50 items per benign kind (28 for `note_nolink`), so 24.1% is not a dataset-wide rate; weighted by each kind's share of benign rows in validation plus test, the benign dispute rate is 22.5% (approximate 95% interval 17.7% to 27.3%). Both rates are reported. Aggregates only; no item text or item-level votes are shown."))
     c.append(nbf.new_code_cell(
         "import os\nfrom IPython.display import Markdown, display\n"
@@ -630,7 +640,7 @@ def cells() -> List:
         "Extend to multi-modal prompts, broader paraphraser families, "
         "and larger-scale deployment benchmarks. "
         "See `results/decision.md` for the frozen statistical decision record "
-        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A20 are in Appendix D of TRAINING_PLAN.md.\n\n"
+        "and `TRAINING_PLAN.md` for the full experimental specification. Amendments A1-A21 are in Appendix D of TRAINING_PLAN.md.\n\n"
         "*Numbers in this section were written by hand from the result files at commit 479060d and later; the tables in Sections X\u2013XIV are generated from the files and take precedence.*"
     ))
     return c
