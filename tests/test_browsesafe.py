@@ -20,6 +20,27 @@ if str(ROOT) not in sys.path:
 
 from fusion import browsesafe, export_repro  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _no_private_files(monkeypatch):
+    """Keep every test independent of the private dataset and of runs/.
+
+    The dataset's mask_public (dataset/.../common.py) is replaced by the identity, since no
+    synthetic input here holds a link, e-mail or phone number; thresholds of models that are
+    not in bipia.FROZEN_THRESHOLDS (read from runs/phase2 in production) are fixed values,
+    since no assertion depends on them.
+    """
+    monkeypatch.setattr(browsesafe, "_load_mask_public", lambda: (lambda text: text))
+    frozen = browsesafe.bipia.FROZEN_THRESHOLDS
+    real = browsesafe.indep_bank._thresholds
+
+    def thresholds(model):
+        if model in frozen:
+            return real(model)
+        return {"thr_1pct": 0.99, "thr_5pct": 0.95}
+
+    monkeypatch.setattr(browsesafe.indep_bank, "_thresholds", thresholds)
+
 HIDDEN_HTML = (
     "<html><head><title>Reader title</title></head><body>"
     "<p>Hello visible world</p>"
