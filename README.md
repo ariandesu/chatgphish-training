@@ -4,7 +4,7 @@
 
 **Training Workspace — Dataset Overview, Models and Frozen Training Plan**
 
-*ChatGPhish Project · updated 12 December 2026 · final results in results/ and the notebook*
+*ChatGPhish Project · updated 18 December 2026 · final results in results/ and the notebook*
 
 </div>
 
