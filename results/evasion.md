@@ -81,3 +81,7 @@ Paired cluster bootstrap of after-minus-before differences: B = 2000, seed 13; a
 | deberta | deberta_v3_base_seed13 | F6 | 25 | 1.0000 | 0.1600 |
 | deberta | deberta_v3_base_seed13 | F7 | 25 | 1.0000 | 0.4400 |
 | deberta | deberta_v3_base_seed13 | F8 | 25 | 1.0000 | 0.1200 |
+
+## Human check
+
+Not done. A check of 50 kept rewrites by two people was planned in A20 and skipped. That the rewrites are still the same attacks rests only on the two LLM judges, whose error rate on this task was not measured; if they were too lenient, the drops in detection above are overstated.
