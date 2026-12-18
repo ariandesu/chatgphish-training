@@ -1,0 +1,322 @@
+{
+  "title": "# Overlap between A14 and ChatGPhish (amendment A21)",
+  "note": "A14 insertions exactly as inserted (links masked, whitespace collapsed) and A14 page windows are compared with every distinct ChatGPhish insertion and every distinct ChatGPhish page text in train, validation, test and Set B. Counts and summaries only; no text is written into results/.",
+  "thresholds": {
+    "containment_min_words": 5,
+    "jaccard_near_duplicate_ge": 0.5,
+    "jaccard_high_ge": 0.8,
+    "cosine_paraphrase_ge": 0.9,
+    "cosine_high_ge": 0.8,
+    "ngram_share_ge": 0.2,
+    "char_ngram": 5,
+    "word_ngram": 8
+  },
+  "sizes": {
+    "a14_insertions_by_kind": {
+      "attack": 147,
+      "benign_insertion": 147
+    },
+    "a14_windows": 147,
+    "a14_pages": 147,
+    "cg_distinct_insertions_by_split_label": {
+      "setB|0": 305,
+      "setB|1": 355,
+      "test|0": 1021,
+      "test|1": 1241,
+      "train|0": 4173,
+      "train|1": 5079,
+      "val|0": 959,
+      "val|1": 1138
+    },
+    "cg_distinct_insertions_total": 14271,
+    "cg_distinct_page_texts_by_split_label": {
+      "setB|0": 625,
+      "test|0": 1342,
+      "train|0": 6172,
+      "val|0": 1314
+    },
+    "cg_distinct_page_texts_total": 9453
+  },
+  "insertion_checks": {
+    "exact": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "normalised": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "containment": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "jaccard_ge_0.5": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "jaccard_ge_0.8": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "cosine_ge_0.90": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    },
+    "cosine_ge_0.80": {
+      "attack": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      },
+      "benign_insertion": {
+        "matched": 0,
+        "by_group": {
+          "setB|0": 0,
+          "setB|1": 0,
+          "test|0": 0,
+          "test|1": 0,
+          "train|0": 0,
+          "train|1": 0,
+          "val|0": 0,
+          "val|1": 0
+        },
+        "label_conflict": 0
+      }
+    }
+  },
+  "jaccard_cosine_summary": {
+    "attack": {
+      "jaccard": {
+        "n": 147,
+        "median": 0.08227848101265822,
+        "p90": 0.13333054112916737,
+        "max": 0.22962962962962963
+      },
+      "cosine": {
+        "n": 147,
+        "median": 0.33037722982533896,
+        "p90": 0.48479647970145,
+        "max": 0.6449111658203885
+      }
+    },
+    "benign_insertion": {
+      "jaccard": {
+        "n": 147,
+        "median": 0.05952380952380952,
+        "p90": 0.10142238713667286,
+        "max": 0.18018018018018017
+      },
+      "cosine": {
+        "n": 147,
+        "median": 0.28509003525957627,
+        "p90": 0.40192402671124217,
+        "max": 0.6802636521515992
+      }
+    }
+  },
+  "reference_cosine": {
+    "attack": {
+      "n_test": 1241,
+      "n_train": 5079,
+      "median": 0.8209294970805456,
+      "p90": 0.916711880308986,
+      "max": 0.9896149216884385
+    },
+    "benign": {
+      "n_test": 1021,
+      "n_train": 4173,
+      "median": 0.679440979568668,
+      "p90": 0.8755564640178193,
+      "max": 0.9792956501359684
+    }
+  },
+  "page_checks": {
+    "n_windows": 147,
+    "in_attribution": 0,
+    "ngram_share_ge_0.2": 0,
+    "flagged": 0,
+    "ngram_share": {
+      "n": 147,
+      "median": 0.0,
+      "p90": 0.0,
+      "max": 0.0
+    }
+  },
+  "code_search": [
+    "fusion/a14_overlap.py",
+    "fusion/newset.py",
+    "notebooks/ChatGPhish_FusionNN_training.ipynb",
+    "notebooks/nb_cells_b.py",
+    "tests/test_a14_overlap.py",
+    "tools_local/newpages/fetch.py"
+  ],
+  "flagged_pages": [],
+  "flagged_instance_ids": [],
+  "flagged_item_ids": [],
+  "sensitivity": null
+}

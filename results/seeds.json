@@ -1,0 +1,263 @@
+{
+  "title": "# Five-seed matched retrains (amendment A17)",
+  "amendment": "A17",
+  "note": "Both models are trained on the 12,344-row train split only. FusionNN uses the frozen P4k1 configuration and epoch (E = 10); DeBERTa-v3-base uses its phase-1 settings, with the validation split picking the best epoch and the validation 1% and 5% FPR thresholds. Frozen thresholds are FusionNN's cross-validation out-of-fold thresholds, shared by all its seeds, and each DeBERTa-v3 seed's own validation thresholds. No model, pooling, epoch or threshold was selected from test results, and the frozen seed-42 model remains the paper's headline model. Metrics are on the frozen unpaired test view; TPR at a common 1% test FPR is read from each seed's own ROC curve and is descriptive. The FusionNN-minus-DeBERTa-v3 interval draws one seed for each model and resamples attack seed clusters and benign root clusters separately (B = 2,000, seed 13); positive values mean FusionNN is higher.",
+  "B": 2000,
+  "seed": 13,
+  "n_rows": 1342,
+  "n_attack": 678,
+  "n_benign": 664,
+  "n_attack_clusters": 290,
+  "n_benign_clusters": 62,
+  "models": {
+    "fusion_trainonly": {
+      "seeds": [
+        42,
+        52,
+        62,
+        72,
+        82
+      ],
+      "per_seed": [
+        {
+          "seed": 42,
+          "thresholds": {
+            "thr_1pct": 0.999125550669323,
+            "thr_5pct": 0.961006234231248
+          },
+          "metrics": {
+            "auroc": 0.9740377438959377,
+            "auprc": 0.9788281661312263,
+            "tpr_at_common_1pct_fpr": 0.8023598820058997,
+            "tpr_at_own_1pct": 0.8348082595870207,
+            "fpr_at_own_1pct": 0.015060240963855422,
+            "tpr_at_own_5pct": 0.9351032448377581,
+            "fpr_at_own_5pct": 0.12048192771084337
+          }
+        },
+        {
+          "seed": 52,
+          "thresholds": {
+            "thr_1pct": 0.999125550669323,
+            "thr_5pct": 0.961006234231248
+          },
+          "metrics": {
+            "auroc": 0.9755615381881508,
+            "auprc": 0.9781971853685274,
+            "tpr_at_common_1pct_fpr": 0.8156342182890856,
+            "tpr_at_own_1pct": 0.8849557522123894,
+            "fpr_at_own_1pct": 0.060240963855421686,
+            "tpr_at_own_5pct": 0.9469026548672567,
+            "fpr_at_own_5pct": 0.1280120481927711
+          }
+        },
+        {
+          "seed": 62,
+          "thresholds": {
+            "thr_1pct": 0.999125550669323,
+            "thr_5pct": 0.961006234231248
+          },
+          "metrics": {
+            "auroc": 0.9769320645413513,
+            "auprc": 0.9804004255295042,
+            "tpr_at_common_1pct_fpr": 0.7581120943952803,
+            "tpr_at_own_1pct": 0.8923303834808259,
+            "fpr_at_own_1pct": 0.03765060240963856,
+            "tpr_at_own_5pct": 0.9351032448377581,
+            "fpr_at_own_5pct": 0.10240963855421686
+          }
+        },
+        {
+          "seed": 72,
+          "thresholds": {
+            "thr_1pct": 0.999125550669323,
+            "thr_5pct": 0.961006234231248
+          },
+          "metrics": {
+            "auroc": 0.9666475637061521,
+            "auprc": 0.9660303060942467,
+            "tpr_at_common_1pct_fpr": 0.5737463126843658,
+            "tpr_at_own_1pct": 0.7300884955752213,
+            "fpr_at_own_1pct": 0.01957831325301205,
+            "tpr_at_own_5pct": 0.8982300884955752,
+            "fpr_at_own_5pct": 0.09186746987951808
+          }
+        },
+        {
+          "seed": 82,
+          "thresholds": {
+            "thr_1pct": 0.999125550669323,
+            "thr_5pct": 0.961006234231248
+          },
+          "metrics": {
+            "auroc": 0.9703726410065039,
+            "auprc": 0.971093895350361,
+            "tpr_at_common_1pct_fpr": 0.6032448377581121,
+            "tpr_at_own_1pct": 0.8628318584070797,
+            "fpr_at_own_1pct": 0.061746987951807226,
+            "tpr_at_own_5pct": 0.9454277286135693,
+            "fpr_at_own_5pct": 0.1355421686746988
+          }
+        }
+      ],
+      "mean": {
+        "auroc": 0.9727103102676192,
+        "auprc": 0.9749099956947731,
+        "tpr_at_common_1pct_fpr": 0.7106194690265486,
+        "tpr_at_own_1pct": 0.8410029498525073,
+        "fpr_at_own_1pct": 0.03885542168674698,
+        "tpr_at_own_5pct": 0.9321533923303834,
+        "fpr_at_own_5pct": 0.11566265060240966
+      },
+      "sd": {
+        "auroc": 0.004181398787580816,
+        "auprc": 0.006117883713563824,
+        "tpr_at_common_1pct_fpr": 0.11397754468294884,
+        "tpr_at_own_1pct": 0.06592276898377693,
+        "fpr_at_own_1pct": 0.02191252121851423,
+        "tpr_at_own_5pct": 0.019760709449814562,
+        "fpr_at_own_5pct": 0.018116161606862136
+      }
+    },
+    "deberta_v3_base": {
+      "seeds": [
+        13,
+        23,
+        33,
+        43,
+        53
+      ],
+      "per_seed": [
+        {
+          "seed": 13,
+          "thresholds": {
+            "thr_1pct": 0.9868786931037903,
+            "thr_5pct": 0.5122045874595642
+          },
+          "metrics": {
+            "auroc": 0.9990337456018765,
+            "auprc": 0.9991047286830597,
+            "tpr_at_common_1pct_fpr": 0.9778761061946902,
+            "tpr_at_own_1pct": 0.9882005899705014,
+            "fpr_at_own_1pct": 0.024096385542168676,
+            "tpr_at_own_5pct": 0.9970501474926253,
+            "fpr_at_own_5pct": 0.09789156626506024
+          }
+        },
+        {
+          "seed": 23,
+          "thresholds": {
+            "thr_1pct": 0.7796576023101807,
+            "thr_5pct": 0.011508150026202202
+          },
+          "metrics": {
+            "auroc": 0.9979753083128976,
+            "auprc": 0.998219795872315,
+            "tpr_at_common_1pct_fpr": 0.9778761061946902,
+            "tpr_at_own_1pct": 0.9778761061946902,
+            "fpr_at_own_1pct": 0.010542168674698794,
+            "tpr_at_own_5pct": 0.9896755162241888,
+            "fpr_at_own_5pct": 0.08885542168674698
+          }
+        },
+        {
+          "seed": 33,
+          "thresholds": {
+            "thr_1pct": 0.8289388418197632,
+            "thr_5pct": 0.10158944129943848
+          },
+          "metrics": {
+            "auroc": 0.9983318228666879,
+            "auprc": 0.9984279399195819,
+            "tpr_at_common_1pct_fpr": 0.965811209439528,
+            "tpr_at_own_1pct": 0.9926253687315634,
+            "fpr_at_own_1pct": 0.061746987951807226,
+            "tpr_at_own_5pct": 0.9985250737463127,
+            "fpr_at_own_5pct": 0.10692771084337349
+          }
+        },
+        {
+          "seed": 43,
+          "thresholds": {
+            "thr_1pct": 0.9740425944328308,
+            "thr_5pct": 0.00130450667347759
+          },
+          "metrics": {
+            "auroc": 0.9994924387816754,
+            "auprc": 0.9995182581359485,
+            "tpr_at_common_1pct_fpr": 0.9837758112094396,
+            "tpr_at_own_1pct": 0.9734513274336283,
+            "fpr_at_own_1pct": 0.0015060240963855422,
+            "tpr_at_own_5pct": 0.9985250737463127,
+            "fpr_at_own_5pct": 0.09036144578313253
+          }
+        },
+        {
+          "seed": 53,
+          "thresholds": {
+            "thr_1pct": 0.8423450589179993,
+            "thr_5pct": 0.01542455144226551
+          },
+          "metrics": {
+            "auroc": 0.9972267388136618,
+            "auprc": 0.9974301594961801,
+            "tpr_at_common_1pct_fpr": 0.943952802359882,
+            "tpr_at_own_1pct": 0.9882005899705014,
+            "fpr_at_own_1pct": 0.05421686746987952,
+            "tpr_at_own_5pct": 0.9985250737463127,
+            "fpr_at_own_5pct": 0.15963855421686746
+          }
+        }
+      ],
+      "mean": {
+        "auroc": 0.9984120108753599,
+        "auprc": 0.998540176421417,
+        "tpr_at_common_1pct_fpr": 0.9698584070796461,
+        "tpr_at_own_1pct": 0.9840707964601771,
+        "fpr_at_own_1pct": 0.030421686746987954,
+        "tpr_at_own_5pct": 0.9964601769911505,
+        "fpr_at_own_5pct": 0.10873493975903614
+      },
+      "sd": {
+        "auroc": 0.0008882409070657636,
+        "auprc": 0.0008097440026524221,
+        "tpr_at_common_1pct_fpr": 0.015888213402909666,
+        "tpr_at_own_1pct": 0.008038009789639351,
+        "fpr_at_own_1pct": 0.02654621132030579,
+        "tpr_at_own_5pct": 0.0038461371122139546,
+        "fpr_at_own_5pct": 0.029346223392559552
+      }
+    }
+  },
+  "fusion_train_val_reference": {
+    "seed": 42,
+    "thresholds": {
+      "thr_1pct": 0.999125550669323,
+      "thr_5pct": 0.961006234231248
+    },
+    "metrics": {
+      "auroc": 0.9765522266055372,
+      "auprc": 0.978472180796264,
+      "tpr_at_common_1pct_fpr": 0.7374631268436578,
+      "tpr_at_own_1pct": 0.8702064896755162,
+      "fpr_at_own_1pct": 0.03614457831325301,
+      "tpr_at_own_5pct": 0.9100294985250738,
+      "fpr_at_own_5pct": 0.09186746987951808
+    }
+  },
+  "comparison": {
+    "fusion_minus_deberta": {
+      "delta": -0.025701700607740685,
+      "ci95_low": -0.046846586439786814,
+      "ci95_high": -0.01129347049806959,
+      "p_value": 0.0009995002498750624,
+      "n_attack_clusters": 290,
+      "n_benign_clusters": 62,
+      "n_fusion_seeds": 5,
+      "n_deberta_seeds": 5,
+      "B": 2000,
+      "seed": 13,
+      "method": "each replicate draws one seed per model and resamples attack and benign clusters separately; point estimate is the mean per-seed AUROC difference; two-sided plus-one p-value"
+    }
+  }
+}
