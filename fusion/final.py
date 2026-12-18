@@ -18,13 +18,19 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 import torch
-from sentence_transformers import SentenceTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 from . import cv, cvdata, data, embed, poolspec, trainloop
 from .features import build_tfidf, split_sentences, structural_matrix, transform
 from .model import LEXICAL_DIM, SEMANTIC_DIM, STRUCTURAL_DIM, FusionNN
+
+
+def SentenceTransformer(*args, **kwargs):  # noqa: N802 - same name as the class it builds
+    """Build a sentence-transformers model; the package is imported only when a model is built."""
+    from sentence_transformers import SentenceTransformer as _SentenceTransformer
+
+    return _SentenceTransformer(*args, **kwargs)
 
 ZWSP = "\u200b"
 HOMOGLYPHS = {"a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у"}

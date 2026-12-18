@@ -51,11 +51,17 @@ from typing import Any, Callable, Sequence
 import numpy as np
 import pandas as pd
 import torch
-from sentence_transformers import SentenceTransformer
 from sklearn.metrics import average_precision_score, f1_score, precision_score, roc_auc_score
 
 from . import bipia, cvdata, data, embed, indep_bank, report, run_embed, stats
 from .final import score as final_score
+
+
+def SentenceTransformer(*args, **kwargs):  # noqa: N802 - same name as the class it builds
+    """Build a sentence-transformers model; the package is imported only when a model is built."""
+    from sentence_transformers import SentenceTransformer as _SentenceTransformer
+
+    return _SentenceTransformer(*args, **kwargs)
 
 REPO = Path(__file__).resolve().parents[1]
 RUNS_BS = REPO / "runs" / "browsesafe"

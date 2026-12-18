@@ -58,7 +58,26 @@ def _load_chatgphish_loader(root: Path) -> ModuleType:
     return module
 
 
-chatgphish_loader = _load_chatgphish_loader(DATA_ROOT)
+class _LazyLoader:
+    """Loads the dataset's ``chatgphish_loader.py`` on first use, not at import.
+
+    Importing this module (and the report helpers that import it) therefore
+    works without the private dataset; any data access still fails closed
+    with ``FileNotFoundError`` when the loader is missing.
+    """
+
+    def __init__(self) -> None:
+        self._module: ModuleType | None = None
+
+    def __getattr__(self, name: str):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        if self._module is None:
+            self._module = _load_chatgphish_loader(DATA_ROOT)
+        return getattr(self._module, name)
+
+
+chatgphish_loader = _LazyLoader()
 
 
 def set_data_root(path: str | Path) -> Path:

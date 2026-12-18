@@ -11,9 +11,15 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 import torch
-from sentence_transformers import SentenceTransformer
 
 from .features import sentence_spans, split_sentences
+
+
+def SentenceTransformer(*args, **kwargs):  # noqa: N802 - same name as the class it builds
+    """Build a sentence-transformers model; the package is imported only when a model is built."""
+    from sentence_transformers import SentenceTransformer as _SentenceTransformer
+
+    return _SentenceTransformer(*args, **kwargs)
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 EMBEDDING_BATCH_SIZE = 256
