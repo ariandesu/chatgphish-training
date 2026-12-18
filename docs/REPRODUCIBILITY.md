@@ -16,9 +16,9 @@ How to check and rerun the ChatGPhish-FusionNN experiments. Everything here is a
 ## 2. Environment
 
 - Windows 11 + WSL2 Ubuntu, NVIDIA RTX 4060 (8 GB).
-- Main environment (`~/venv`, Python 3.10): `requirements.txt` (torch 2.5.1+cu121, transformers, sentence-transformers, scikit-learn, pandas, pyarrow ≥ 23).
-- Encoder baselines (`venv26`): `requirements-deberta.txt` (torch 2.6.0+cu124).
-- Tests: `pip install pytest`.
+- Main environment (`~/venv`, Python 3.10): `pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121`, then `pip install -r requirements.txt` (all versions pinned).
+- Encoder baselines (`venv26`): the same steps with `torch==2.6.0`, index `cu124` and `requirements-deberta.txt`.
+- Tests: `pip install pytest` (the suite was run with pytest 9.2.0).
 - Seeds: CV seeds {42, 52, 62, 72, 82}; final FusionNN seed 42; A17 retrains FusionNN seeds {42, 52, 62, 72, 82} and DeBERTa-v3 seeds {13, 23, 33, 43, 53}. The frozen paired cluster bootstrap (`fusion/stats.py`) and the A17 seed-drawing bootstrap (`fusion/seeds.py`, one seed per model per replicate) both use B = 2,000 and seed 13.
 
 ## 3. Rerunning
