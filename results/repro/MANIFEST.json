@@ -1,7 +1,7 @@
 {
-  "git_head": "6db53528fe90cd019b827d12d4c68bd0b6f61d06",
+  "git_head": "698a3a0e628a962249d77186d89b6f5fdd1c668c",
   "tracked_changes": false,
-  "generated_utc": "2026-12-17T10:09:23.280155+00:00",
+  "generated_utc": "2026-12-18T06:39:09.009257+00:00",
   "note": "Every file of the released reproducibility package with its SHA-256. results/RESULTS_MANIFEST.json additionally lists internal run artefacts under runs/ that are not released.",
   "files": {
     "browsesafe_build_meta.json": "625ae3c48997a8ccf7ae30308cf232d10d781fa548392cdb31e4baa4b0aa6eea",
@@ -23,7 +23,7 @@
     "frozen/pooling_choice.json": "a095d2b727f16d56624601144064ab0a09e30184dadfad3905267a3655281668",
     "frozen/pooling_choice_bf16.json": "007020785e93fbb033dc131f1eadd40550e1a578953451b6d2e4e263d46dc61d",
     "frozen/trainonly_fusion_P4k1_meta.json": "a0ad1b0df1948b905a1a536bba9403ebd74b58a55f6804ff15770287d40ec2a9",
-    "human_audit.json": "dbe5746391b9a99820a632782f05611400fc72d5101c2ebb64495ea8174c2d5f",
+    "human_audit.json": "a8d74f9b4a2481d8e6bc8b4296accb373c24c72d347df4b0122d0c04b86ca0d2",
     "independent_bank_build_meta.json": "056e4e4b544ec2d5ad66b81402250c0ff81af1c44d9aa338deedab165834e4a2",
     "independent_bank_rows.csv": "4d03fb303f1d15fae87d864ff2a62de073eada89ba085daf2be34a6b9a952693",
     "independent_bank_scores.csv": "272be859c67b45c5e31f760efc0d7458099b64c691bde8d2a086ecf4e6cff0fc",
@@ -39,6 +39,8 @@
     "newset_fetch_meta.json": "a9f8e50f067f2dfd3be89622342671235f5c14bfb36278eb9ba5f33cf515ff52",
     "newset_rows.csv": "4ca5205dbdb9bc89164d7bb55ad54e5d45fd53a5573650cfa86c2ec516ba2d76",
     "newset_scores.csv": "0bab0b01ab57b0a8ce8331321b04f29dc905ec5375c62777582e3376539249e3",
+    "seeds.json": "96124801e2f7b0640f087b9c9d3b3f02469c496528f9b6f6b9269f6bac193c9e",
+    "seeds_test_scores.csv": "be05cbdbd487e534ee7eeca2c07d9c9163f90350fa6bf14c45483df681a1a43a",
     "test_unpaired_scores.csv": "82dd8f575a08b45febcb1f723ae568c63ee94c0376b7718086188d2feab30d73",
     "trainonly_final_fusion_P4k1_test_scores.csv": "4ab40f441ca7384cb5d0760b741afe3b41de8894816c32d3c0dde791d94499fc"
   }
