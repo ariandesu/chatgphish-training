@@ -1255,6 +1255,13 @@ REPORT_NOTE = (
 )
 
 
+HUMAN_CHECK_NOT_DONE = (
+    "Not done. A check of 50 kept rewrites by two people was planned in A20 and skipped. That the "
+    "rewrites are still the same attacks rests only on the two LLM judges, whose error rate on this "
+    "task was not measured; if they were too lenient, the drops in detection above are overstated."
+)
+
+
 def _tpr(values: np.ndarray, threshold: float) -> float:
     values = np.asarray(values, dtype=float)
     return float((values > threshold).mean()) if values.size else float("nan")
@@ -1471,8 +1478,10 @@ def _render_report_markdown(payload: dict[str, Any]) -> str:
         ("Attack target", "Model", "Family", "n attack", "TPR@1% before", "TPR@1% after"),
         family_rows))
     human = payload.get("human_check")
-    if human is not None:
-        lines.append("## Human check")
+    lines.append("## Human check")
+    if human is None:
+        lines.append(HUMAN_CHECK_NOT_DONE)
+    else:
         lines.append(
             f"Human acceptance {_fmt(human['acceptance'])} "
             f"[{_fmt(human['acceptance_wilson_95'][0])}, "

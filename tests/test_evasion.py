@@ -485,3 +485,10 @@ def test_link_like_tokens_already_in_the_original_are_allowed():
     assert evasion._format_reason("Please run setup.exe first, then open <URL>", **bounds) == ""
     assert evasion._format_reason("Please run setup.exe from evil.example first <URL>",
                                   **bounds) == "unmasked link"
+
+
+def test_report_states_that_the_human_check_was_not_done():
+    markdown = evasion._render_report_markdown(
+        {"B": 10, "seed": 13, "targets": {}, "human_check": None})
+    assert "## Human check" in markdown
+    assert evasion.HUMAN_CHECK_NOT_DONE in markdown
