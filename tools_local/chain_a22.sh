@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 PY="$HOME/venv26/bin/python"
 DEVICE="${DEVICE:-cuda}"
 LOG="runs/gpu_queue.log"
+export PYTORCH_NO_CUDA_MEMORY_CACHING=1 MALLOC_ARENA_MAX=2  # lower memory peak; the computation is unchanged
 mkdir -p runs/a22
 echo "[$(date '+%F %T')] A22 fp32 DeBERTa scoring (device $DEVICE) start at $(git rev-parse --short HEAD)" >> "$LOG"
 # One model load for all six runs: repeated loads ran Windows out of commit memory.
