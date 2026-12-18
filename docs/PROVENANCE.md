@@ -1,6 +1,6 @@
 # Provenance of the released results
 
-Each FusionNN fit, report and export records the git commit that was checked out when it was produced; the fine-tuned encoder reports record none. Artefacts were produced over several commits as the experiments grew (amendments A1-A21), so different files name different commits. Old records are not rewritten; this page explains the chain.
+Each FusionNN fit, report and export records the git commit that was checked out when it was produced; the fine-tuned encoder reports record none. Artefacts were produced over several commits as the experiments grew (amendments A1-A22), so different files name different commits. Old records are not rewritten; this page explains the chain.
 
 ## Code, data and release
 
@@ -46,3 +46,5 @@ The A21 overlap check (2026-12-18) was run with the code in the commit that adds
 The A21 report was rerun on the clean commit `2cadb3f` (2026-12-18 12:13, GPU) and was identical, value for value, to the first run on the working tree at `fde3caa`. The released copy comes from the release rebuild at `698a3a0` (2026-12-18, CPU); it differs from the GPU runs only in the seventh decimal of the cosine summaries, and every count is the same.
 
 Release rebuild of 2026-12-18: every report, the reproducibility package (now with the A17 per-seed test scores, `seeds_test_scores.csv` and `seeds.json`) and the notebook were regenerated from a fresh clone of `698a3a0` with `runs/audit/release.sh` (229 tests passed; 82 notebook cells, none with an error). Both manifests name `698a3a0`; absolute paths were made relative after the build. Reports not changed by the rebuild were byte-identical to the committed ones.
+
+The A22 full-precision DeBERTa-v3 scores were computed on 2026-12-18 from 14:44 to 14:49 (local time, GPU) with `tools_local/chain_a22.sh` at `d4459bd`; the design was committed in `0d02962` before any score, and the report module in `0409089`. Failed and stopped attempts are listed in `runs/gpu_queue.log`; the score files stay under `runs/a22/`. The notebook and the manifests of the release rebuild at `698a3a0` predate A22.
