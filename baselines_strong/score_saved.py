@@ -13,11 +13,13 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import strong_baselines  # noqa: E402
 from strong_baselines import score_finetuned  # noqa: E402
 
 
@@ -27,7 +29,13 @@ def main() -> None:
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--fp32", action="store_true",
+                        help="switch off bf16 autocast so inference runs in fp32 (A22)")
+    parser.add_argument("--order-seed", type=int, default=None,
+                        help="score the rows in a fixed random order, written back in input order (A22)")
     args = parser.parse_args()
+    if args.fp32:
+        strong_baselines.USE_BF16 = False
 
     if not (args.model_dir / "config.json").is_file():
         raise FileNotFoundError(f"no saved model in {args.model_dir}")
@@ -43,9 +51,16 @@ def main() -> None:
     device = torch.device(args.device)
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir)
     model = AutoModelForSequenceClassification.from_pretrained(args.model_dir).to(device)
-    scores = score_finetuned(frame["text"].astype(str).tolist(), model, tokenizer, device, 512)
-    if len(scores) != len(frame):
+    texts = frame["text"].astype(str).tolist()
+    order = (np.random.default_rng(args.order_seed).permutation(len(texts))
+             if args.order_seed is not None else np.arange(len(texts)))
+    permuted = score_finetuned([texts[i] for i in order], model, tokenizer, device, 512)
+    if len(permuted) != len(frame):
         raise ValueError("scorer returned a different number of scores")
+    scores = np.empty(len(texts), dtype=float)
+    scores[order] = permuted
+    print(f"[score_saved] precision={'fp32' if not strong_baselines.USE_BF16 else 'bf16 autocast'} "
+          f"batch={strong_baselines.INFERENCE_BATCH_SIZE} order_seed={args.order_seed}", flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"instance_id": frame["instance_id"].astype(str), "score": scores}).to_csv(
         args.out, index=False)
