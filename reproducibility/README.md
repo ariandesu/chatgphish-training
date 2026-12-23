@@ -15,6 +15,36 @@ p values for 2,000 and 100,000 resamples. The smallest possible raw p is 2/(B + 
 that floor mean "no resample crossed zero". Another seed changes the p values slightly:
 `node recompute.mjs 100000 8`.
 
+## How the planned comparisons are computed
+
+Input: `data/test_unpaired_scores.csv`, one line per test row. `label` is 1 for attack and 0 for harmless.
+`cluster_id` is the template cluster: `S:...` for the 290 attack templates, `R:...` for the 62 harmless ones.
+
+| Step | First calculation (B = 2,000) | Recalculation (B = 100,000) |
+| --- | --- | --- |
+| Code | `fusion/stats.py`, `paired_bootstrap` (Python) | `recompute.mjs` (Node.js), written separately |
+| Random numbers | NumPy `default_rng` (PCG64), seed 13 | mulberry32, seed 7 |
+| Result | `data/decision.json` | printed by the script |
+
+Both do the same thing:
+
+1. Draw 290 attack clusters and 62 harmless clusters separately, with replacement, and keep all their rows.
+   The same draw is used for both models of a comparison.
+2. Compute AUROC(FusionNN) minus AUROC(comparator) on those rows; ties count one half.
+3. Interval: the 2.5th and 97.5th percentiles of the B differences, with linear interpolation.
+4. Raw p: 2 x (1 + k) / (B + 1), at most 1, where k is the smaller of the number of differences <= 0 and >= 0.
+5. Holm step-down adjustment over the five comparisons.
+
+| Comparator | k of 100,000 | Raw p | Holm-adjusted p |
+| --- | --- | --- | --- |
+| Naive Bayes | 7 | 0.00016 | 0.00032 |
+| LR-All | 0 | 0.00002 | 0.00010 |
+| ProtectAI | 0 | 0.00002 | 0.00010 |
+| Qwen 3.7 judge | 71 | 0.00144 | 0.00144 |
+| DeBERTa-v3 | 0 | 0.00002 | 0.00010 |
+
+The seed was not chosen by its result: with seed 8 the adjusted values are 0.00044, 0.00010, 0.00010, 0.00110 and 0.00010.
+
 ## Contents
 
 | Path | What it is |
@@ -29,7 +59,7 @@ that floor mean "no resample crossed zero". Another seed changes the p values sl
 | `MODELS.md` | Exact model identifiers and the selection procedure of each model type |
 | `prompts/judge_prompt.txt` | Prompt of the two language-model judges |
 | `environment/` | Pinned Python requirements of the original runs |
-| `SHA256SUMS.txt` | Checksums of all files |
+| `SHA256SUMS.txt` | Checksums of all files (`sha256sum -c SHA256SUMS.txt`) |
 
 ## Left out of this package on purpose
 
