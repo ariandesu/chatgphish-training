@@ -7,9 +7,25 @@ FusionNN minus comparator: difference [95% Wald interval], SE, t | Wald p, Holm 
   judge_qwen              0.0382 [0.0164, 0.0600] 0.0109   3.50 | 0.000875 0.00263 | 113 0.00114 0.00114
   deberta_v3_base_seed13  -0.0225 [-0.0368, -0.0082] 0.0072  -3.14 | 0.00263 0.00526 | 0 0.0000100 0.0000500
 
-Share of null data sets rejected at 0.05: Wald (10,000 sets) | percentile bootstrap (500 sets, 1,000 resamples)
+Share of null data sets rejected at 0.05: Wald (10,000 sets) | percentile bootstrap (1,000 resamples)
+
+seed 11, 10,000 bootstrap sets (numbers in the paper; node null_tests.mjs --size all 11 10000)
+  nb                      3.24% | 7.5%
+  lr_all                  5.63% | 7.1%
+  protectai               7.23% | 6.2%
+  judge_qwen              4.85% | 5.5%
+  deberta_v3_base_seed13  3.27% | 8.2%
+
+seed 11, 500 bootstrap sets (as planned in A23; node null_tests.mjs --size)
   nb                      2.92% | 5.8%
   lr_all                  5.81% | 7.0%
   protectai               7.26% | 4.6%
   judge_qwen              5.38% | 5.2%
   deberta_v3_base_seed13  3.32% | 9.4%
+
+seed 12, 500 bootstrap sets (second seed; node null_tests.mjs --size all 12)
+  nb                      2.75% | 9.4%
+  lr_all                  5.67% | 11.0%
+  protectai               7.01% | 6.6%
+  judge_qwen              5.22% | 6.2%
+  deberta_v3_base_seed13  3.19% | 8.6%

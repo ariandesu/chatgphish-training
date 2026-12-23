@@ -3,8 +3,9 @@
 //   node recompute.mjs                 tables 3 and 4, then B = 2,000 and B = 100,000
 //   node recompute.mjs 2000            the same with B = 2,000 only
 //   node recompute.mjs 100000 8        another number of resamples and another seed
-// This code is independent of the project's Python module (fusion/stats.py) and uses
-// its own random generator, so intervals and p values agree up to resampling error.
+// This code is independent of the original Python module (original/stats.py, NumPy PCG64,
+// seed 13). It uses its own random generator (mulberry32, seed 7 by default), so intervals
+// and p values agree with data/decision.json up to resampling error, not digit for digit.
 import fs from 'node:fs';
 const DATA = new URL('./data/', import.meta.url);
 const read = (name) => {

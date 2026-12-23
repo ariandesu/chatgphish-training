@@ -22,9 +22,13 @@ Input: `data/test_unpaired_scores.csv`, one line per test row. `label` is 1 for 
 
 | Step | First calculation (B = 2,000) | Recalculation (B = 100,000) |
 | --- | --- | --- |
-| Code | `fusion/stats.py`, `paired_bootstrap` (Python) | `recompute.mjs` (Node.js), written separately |
+| Code | `original/stats.py`, function `paired_bootstrap` (Python; `fusion/stats.py` in the project repository) | `recompute.mjs` (Node.js), written separately |
 | Random numbers | NumPy `default_rng` (PCG64), seed 13 | mulberry32, seed 7 |
 | Result | `data/decision.json` | printed by the script |
+
+The two programs use different random generators and seeds. `node recompute.mjs` also prints a run with
+B = 2,000, but that run uses mulberry32 with seed 7. It will therefore be close to, not identical to,
+`data/decision.json`, which came from the Python program with PCG64 and seed 13.
 
 Both do the same thing:
 
@@ -49,16 +53,23 @@ The smallest possible raw p with 100,000 resamples is 2/100,001 = 0.00002; Holm 
 
 ## Tests with an explicit null hypothesis
 
-    node null_tests.mjs           # a few seconds
-    node null_tests.mjs --size    # with the error-rate check, about a minute
+    node null_tests.mjs                       # both tests, a few seconds
+    node null_tests.mjs --size                # also the error-rate check as planned, about 15 seconds
+    node null_tests.mjs --size nb             # error-rate check of one comparison only
+    node null_tests.mjs --size all 11 10000   # the error rates in the paper, several minutes
 
 The bootstrap p values come from inverting a percentile interval and have no explicit null distribution. After the
-results were known, two tests that have one were planned (amendment A23 of the project plan) and then run:
+results were known, two further tests were planned and then run. The dated plan is in `plan/amendment_A23.md`.
 
-- **Clustered Wald test** (Obuchowski 1997). Null: equal AUROC. Variance from the 290 attack and 62 harmless
-  clusters; t distribution with 61 degrees of freedom.
-- **Cluster swap test.** Null: the two models are exchangeable within every cluster. Scores are replaced by
-  midranks, and the two models are swapped at random for whole clusters, 100,000 times (mulberry32, seed 7).
+| | Clustered Wald test | Cluster swap test |
+| --- | --- | --- |
+| Role | Primary | Sensitivity analysis |
+| Null hypothesis | Both models have the same AUROC | Both models are exchangeable within every cluster |
+| Method | Variance from the 290 attack and 62 harmless clusters (Obuchowski 1997), t distribution with 61 degrees of freedom | Scores replaced by midranks; the two models swapped at random for whole clusters, 100,000 times (mulberry32, seed 7) |
+
+**The two null hypotheses are not the same.** Exchangeable models have the same AUROC, but models with the same
+AUROC need not be exchangeable. A small swap p value alone is therefore not proof of a difference in AUROC; it
+supports the Wald test but does not replace it.
 
 | Comparator | Difference | 95% Wald interval | Holm p, Wald | Holm p, swap | Holm p, bootstrap (B = 100,000) |
 | --- | --- | --- | --- | --- | --- |
@@ -68,8 +79,15 @@ results were known, two tests that have one were planned (amendment A23 of the p
 | Qwen 3.7 judge | 0.0382 | 0.0164 to 0.0600 | 0.0026 | 0.0011 | 0.0014 |
 | DeBERTa-v3 | -0.0225 | -0.0368 to -0.0082 | 0.0053 | 0.00005 | 0.00010 |
 
-On data sets made null by random swaps, a 5% test should reject 5%. The Wald test rejected 2.9 to 7.3% and the
-bootstrap 4.6 to 9.4% (highest for DeBERTa-v3), so the Wald p values are the ones to rely on.
+**Error rates.** On data sets made null by random swaps, a 5% test should reject 5%. The planned check used 500 null
+data sets for the bootstrap. A second seed moved its range from 4.6-9.4% to 6.2-11.0%, so the check was extended to
+10,000 sets (not part of the original plan). The bootstrap then rejected 5.5 to 8.2% and the Wald test 3.2 to 7.2%,
+so the Wald p values are the ones to rely on. All runs are in `tables/null_tests.txt`.
+
+## What this package does and does not show
+
+It recomputes the reported AUROC values, intervals and tests from the released model scores. It does not repeat the
+training of the models, the calls to hosted language models or the building of the dataset.
 
 ## Contents
 
@@ -83,6 +101,7 @@ bootstrap 4.6 to 9.4% (highest for DeBERTa-v3), so the Wald p values are the one
 | `data/decision.json` | The planned comparisons as first computed (B = 2,000) |
 | `tables/` | The full result reports |
 | `null_tests.mjs`, `tables/null_tests.txt` | The two tests with an explicit null, and their output |
+| `plan/amendment_A23.md` | The dated plan of the two added tests |
 | `original/stats.py` | The Python module that made the first bootstrap calculation |
 | `MODELS.md` | Exact model identifiers and the selection procedure of each model type |
 | `prompts/judge_prompt.txt` | Prompt of the two language-model judges |
