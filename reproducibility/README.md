@@ -97,7 +97,7 @@ training of the models, the calls to hosted language models or the building of t
 | `data/seeds_test_scores.csv` | Scores of the ten five-seed runs (Table 4) |
 | `data/newset_*.csv`, `independent_bank_*.csv`, `browsesafe_scores.csv` | Rows and scores of the external and new-payload tests |
 | `data/latency.json` | Raw timing summary behind Table 5 |
-| `data/human_majority_127.json` | Aggregates behind the 127-item column of Table 10 |
+| `data/human_majority_127.json` | Aggregates behind the 127-item column of Table 11 |
 | `data/decision.json` | The planned comparisons as first computed (B = 2,000) |
 | `tables/` | The full result reports |
 | `null_tests.mjs`, `tables/null_tests.txt` | The two tests with an explicit null, and their output |
