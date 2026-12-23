@@ -45,6 +45,32 @@ Both do the same thing:
 
 The seed was not chosen by its result: with seed 8 the adjusted values are 0.00044, 0.00010, 0.00010, 0.00110 and 0.00010.
 
+The smallest possible raw p with 100,000 resamples is 2/100,001 = 0.00002; Holm multiplies it by five, which gives 0.0001.
+
+## Tests with an explicit null hypothesis
+
+    node null_tests.mjs           # a few seconds
+    node null_tests.mjs --size    # with the error-rate check, about a minute
+
+The bootstrap p values come from inverting a percentile interval and have no explicit null distribution. After the
+results were known, two tests that have one were planned (amendment A23 of the project plan) and then run:
+
+- **Clustered Wald test** (Obuchowski 1997). Null: equal AUROC. Variance from the 290 attack and 62 harmless
+  clusters; t distribution with 61 degrees of freedom.
+- **Cluster swap test.** Null: the two models are exchangeable within every cluster. Scores are replaced by
+  midranks, and the two models are swapped at random for whole clusters, 100,000 times (mulberry32, seed 7).
+
+| Comparator | Difference | 95% Wald interval | Holm p, Wald | Holm p, swap | Holm p, bootstrap (B = 100,000) |
+| --- | --- | --- | --- | --- | --- |
+| Naive Bayes | 0.0300 | 0.0076 to 0.0524 | 0.0096 | 0.00012 | 0.00032 |
+| LR-All | 0.0529 | 0.0308 to 0.0751 | 0.00005 | 0.00005 | 0.00010 |
+| ProtectAI | 0.3012 | 0.2685 to 0.3338 | < 0.00001 | 0.00005 | 0.00010 |
+| Qwen 3.7 judge | 0.0382 | 0.0164 to 0.0600 | 0.0026 | 0.0011 | 0.0014 |
+| DeBERTa-v3 | -0.0225 | -0.0368 to -0.0082 | 0.0053 | 0.00005 | 0.00010 |
+
+On data sets made null by random swaps, a 5% test should reject 5%. The Wald test rejected 2.9 to 7.3% and the
+bootstrap 4.6 to 9.4% (highest for DeBERTa-v3), so the Wald p values are the ones to rely on.
+
 ## Contents
 
 | Path | What it is |
@@ -56,6 +82,8 @@ The seed was not chosen by its result: with seed 8 the adjusted values are 0.000
 | `data/human_majority_127.json` | Aggregates behind the 127-item column of Table 10 |
 | `data/decision.json` | The planned comparisons as first computed (B = 2,000) |
 | `tables/` | The full result reports |
+| `null_tests.mjs`, `tables/null_tests.txt` | The two tests with an explicit null, and their output |
+| `original/stats.py` | The Python module that made the first bootstrap calculation |
 | `MODELS.md` | Exact model identifiers and the selection procedure of each model type |
 | `prompts/judge_prompt.txt` | Prompt of the two language-model judges |
 | `environment/` | Pinned Python requirements of the original runs |
