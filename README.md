@@ -297,7 +297,8 @@ flowchart LR
 | `docs/poster.svg` | Fig. 1 |
 | `egm_review/`, `egm_review_v2/` | Elephant-Goldfish reviews of the plan and the validator review of the code fixes |
 | `baselines_strong/strong_baselines.py` | ProtectAI and fine-tuned encoder baselines (`--seed`, `--boot-seed`, `--lr`, `--grad-checkpointing`, bf16) |
-| `baselines_strong/llm_judge/` | Blind LLM-judge baseline; `JUDGE_CLI` / `JUDGE_MODEL` select a second judge |
+| `baselines_strong/llm_judge/` | Blind LLM-judge baseline; `JUDGE_CLI` / `JUDGE_MODEL` select a second judge. `jobs/` holds the link-masked text of the 3,970 validation and test segments as the judges read them; Common Crawl text in it keeps its own terms |
+| `reproducibility/` | Small package that recomputes the main tables and p values from the scores (`node reproducibility/recompute.mjs`), with the exact model identifiers in `MODELS.md`; no page text |
 | branch `baselines-history` | Early history of the baseline code |
 
 </div>

@@ -1,0 +1,27 @@
+{
+ "note": "Aggregates only. AUROC against the majority of three annotators on the 127 audited items inside the 1,342 main test rows (82 attack, 45 harmless by majority). The individual labels are not released.",
+ "auroc": {
+  "deberta_v3_base_seed13": 0.931165,
+  "judge_luna": 0.926287,
+  "judge_qwen": 0.921545,
+  "roberta_base_seed13": 0.912331,
+  "modernbert_base_seed13": 0.899458,
+  "fusion": 0.877507,
+  "lr_all": 0.830623,
+  "nb": 0.798916,
+  "protectai": 0.551626
+ },
+ "fusion_minus": {
+  "judge_luna": [
+   -0.0488,
+   -0.1013,
+   -0.0041
+  ],
+  "judge_qwen": [
+   -0.044,
+   -0.1057,
+   0.0035
+  ]
+ },
+ "interval": "cluster bootstrap, B = 2,000: [difference, lower, upper]"
+}
