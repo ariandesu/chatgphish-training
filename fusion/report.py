@@ -783,7 +783,7 @@ def _figures(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
 
 def _human_subset(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                   clusters: np.ndarray, labels: np.ndarray, root: Path) -> list[str]:
-    """Analyze the human-agreed subset if runs/phase4/human_subset.json exists."""
+    """Analyze the undisputed subset if runs/phase4/human_subset.json exists."""
     subset_path = root / "runs" / "phase4" / "human_subset.json"
     if not subset_path.is_file():
         return []
@@ -791,7 +791,7 @@ def _human_subset(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
     excluded_ids = set(str(x) for x in (doc.get("excluded_test_instance_ids") or []))
     if not excluded_ids:
         return []
-    # Restrict to rows NOT in excluded_ids (the human-agreed subset)
+    # Restrict to rows NOT in excluded_ids (the undisputed subset)
     frame_ids = frame["instance_id"].astype(str)
     mask = ~frame_ids.isin(excluded_ids)
     if mask.sum() == 0:
@@ -844,9 +844,9 @@ def _human_subset(frame: pd.DataFrame, models: dict[str, dict[str, Any]],
                      str(cell["n_attack_clusters_subset"]), str(cell["n_benign_clusters_subset"])])
     n_attack_total = len(set(sub_clusters[sub_labels == 1].tolist()))
     n_benign_total = len(set(sub_clusters[sub_labels == 0].tolist()))
-    note = (f"{len(sub_labels)} human-agreed subset rows; {n_attack_total} attack and "
+    note = (f"{len(sub_labels)} undisputed subset rows; {n_attack_total} attack and "
             f"{n_benign_total} benign clusters. AUROC intervals: 95% two-level cluster bootstrap.")
-    _write(RESULTS / "human_subset.md", "\n\n".join(["# Human-agreed subset", note, _table(header, rows)]))
+    _write(RESULTS / "human_subset.md", "\n\n".join(["# Undisputed subset", note, _table(header, rows)]))
     _json(RESULTS / "human_subset.json", {
         "n_rows": len(sub_labels), "n_attack_clusters": n_attack_total,
         "n_benign_clusters": n_benign_total, "models": payload})

@@ -1,6 +1,6 @@
-# Human-agreed subset
+# Undisputed subset
 
-1024 human-agreed subset rows; 290 attack and 48 benign clusters. AUROC intervals: 95% two-level cluster bootstrap.
+1024 undisputed subset rows; 290 attack and 48 benign clusters. AUROC intervals: 95% two-level cluster bootstrap.
 
 | Model | AUROC (subset) | 95% CI (subset) | AUROC (full) | rows (subset) | attack cl. (subset) | benign cl. (subset) |
 | --- | --- | --- | --- | --- | --- | --- |

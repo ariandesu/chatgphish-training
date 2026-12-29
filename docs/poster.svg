@@ -87,7 +87,7 @@
     <rect x="605" y="690" width="170" height="130" rx="8" fill="#fbefe3" stroke="#e8c9a6"/>
     <text x="617" y="714" font-weight="700" font-size="15">3 Generalisation</text><text x="617" y="736">LOFO · held-out F4/F7</text><text x="617" y="754">domains · paraphraser</text><text x="617" y="772">obfuscation · pages</text><text x="617" y="806" font-weight="700" fill="#2563eb">7–9 GPU-h</text>
     <rect x="790" y="690" width="170" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
-    <text x="802" y="714" font-weight="700" font-size="15">4 Label checks</text><text x="802" y="736">human-agreed subset</text><text x="802" y="754">review-flagged rows</text><text x="802" y="772">sentence-head check</text><text x="802" y="806" font-weight="700" fill="#2563eb">no GPU</text>
+    <text x="802" y="714" font-weight="700" font-size="15">4 Label checks</text><text x="802" y="736">undisputed subset</text><text x="802" y="754">review-flagged rows</text><text x="802" y="772">sentence-head check</text><text x="802" y="806" font-weight="700" fill="#2563eb">no GPU</text>
     <rect x="975" y="690" width="175" height="130" rx="8" fill="#eef1f6" stroke="#c7cfdc"/>
     <text x="987" y="714" font-weight="700" font-size="15">5 Results</text><text x="987" y="736">bootstrap + Holm</text><text x="987" y="754">error analysis</text><text x="987" y="772">figures · gates</text><text x="987" y="806" font-weight="700" fill="#2563eb">no GPU</text>
   </g>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRAINING_PLAN.md VII-F: human-agreed subset."""
+"""TRAINING_PLAN.md VII-F: undisputed subset (called the human-agreed subset in the plan)."""
 from __future__ import annotations
 import json, re, sys
 from pathlib import Path

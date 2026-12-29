@@ -170,7 +170,7 @@ flowchart TD
     end
 
     subgraph P4["Phase 4 · Label robustness"]
-        P4a["Human-agreed subset · sentence-head check"]
+        P4a["Undisputed subset · sentence-head check"]
     end
 
     subgraph P5["Phase 5 · Decision + reporting"]
